@@ -17,10 +17,10 @@ const PARTS = {
   ears: [["none", "None"], ["stud", "Studs"], ["hoop", "Hoops"]],
   neck: [["none", "None"], ["scarf", "Scarf"], ["chain", "Chain"], ["medal", "Medal"]],
   build: [["slim", "Slim"], ["athletic", "Athletic"], ["strong", "Strong"], ["heavy", "Heavy"]],
-  torso: [["tee", "T-shirt"], ["shirt", "Button shirt"], ["polo", "Polo"], ["stripe", "Striped top"], ["hoodie", "Hoodie"], ["jacket", "Open jacket"], ["suit", "Suit and tie"], ["dress", "Dress"], ["robe", "Fighter robe"], ["hero", "Hero suit"]],
+  torso: [["tee", "T-shirt"], ["shirt", "Button shirt"], ["polo", "Polo"], ["stripe", "Striped top"], ["hoodie", "Hoodie"], ["jacket", "Open jacket"], ["suit", "Suit and tie"], ["dress", "Dress"], ["robe", "Fighter robe"], ["hero", "Hero suit"], ["astro", "Space leotard"]],
   sleeves: [["none", "Sleeveless"], ["short", "Short"], ["long", "Long"]],
-  hands: [["bare", "Bare"], ["gloves", "Gloves"], ["wraps", "Hand wraps"], ["gaunt", "Gauntlets"]],
-  legs: [["trousers", "Trousers"], ["jeans", "Jeans"], ["cargo", "Cargo pants"], ["shorts", "Shorts"], ["fitted", "Leggings"], ["skirt", "Skirt"]],
+  hands: [["bare", "Bare"], ["gloves", "Gloves"], ["wraps", "Hand wraps"], ["gaunt", "Gauntlets"], ["long", "Long gloves"]],
+  legs: [["trousers", "Trousers"], ["jeans", "Jeans"], ["cargo", "Cargo pants"], ["shorts", "Shorts"], ["fitted", "Leggings"], ["skirt", "Skirt"], ["thigh", "Thigh boots"]],
   feet: [["sneakers", "Sneakers"], ["boots", "Boots"], ["heavy", "Armored boots"], ["dress", "Dress shoes"]],
   belt: [["none", "None"], ["belt", "Belt"], ["sash", "Sash"]],
   armor: [["none", "None"], ["pads", "Shoulders"], ["chest", "Chest plate"], ["knees", "Knees"], ["full", "Full set"]],
@@ -121,6 +121,7 @@ const drawHead = (g, L, t, w, f) => {
 };
 
 // ----- Body -----
+const cuff = (g, x, y, dx, dy, r, c) => { const l = Math.hypot(dx, dy) || 1, ox = -dy / l * r, oy = dx / l * r; g.lineCap = "butt"; g.strokeStyle = c; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x - ox, y - oy); g.lineTo(x + ox, y + oy); g.stroke(); };
 const BUILD = { slim: [.82, .9], athletic: [1, 1], strong: [1.2, 1.16], heavy: [1.34, 1.3] };
 const drawCustom = (g, c, p, t, f) => {
   const L = c.look, C = L.col, d0 = c.custom, [m, wide] = BUILD[L.build], s = 1.1 * L.tall, T = 29 * L.leg, A = 21, N = 36, wl = wide * .5 + .5;
@@ -152,16 +153,22 @@ const drawCustom = (g, c, p, t, f) => {
     if (L.sleeves == "long" && ["shirt", "suit", "jacket"].includes(L.torso)) tube(g, lx(.84), ly(.84), r - .6, lx(.96), ly(.96), r - .4, D(L.torso == "suit" ? C.top2 : shade22(C.sleeve), d), 0);
     if (L.hands == "gaunt" || plate) tube(g, lx(.28), ly(.28), r + 1, lx(.86), ly(.86), r + 1.2, D(C.armor, d), 1);
     if (L.hands == "wraps") for (let i = 2; i < 6; i++) { g.strokeStyle = D(mixHex(C.hands, "#f0e8d8", .5), d); g.lineWidth = 2.6; const x = lx(i / 6), y = ly(i / 6); g.beginPath(); g.moveTo(x - Math.cos(a) * r, y + Math.sin(a) * r - 1); g.lineTo(x + Math.cos(a) * r, y - Math.sin(a) * r + 1); g.stroke(); }
+    if (L.hands == "long") { const e = D(C.hands, d), ex = lerp(q[0], q[2], .72), ey = lerp(q[1], q[3], .72); tube(g, ex, ey, r + .9, q[2], q[3], r + .5, e, 1.4); tube(g, q[2], q[3], r + .6, q[4], q[5], r - .2, e, 1.6); cuff(g, ex, ey, q[2] - q[0], q[3] - q[1], r + .9, D(C.top2, d)); }
     hand(q[4] + Math.sin(a) * 4, q[5] + Math.cos(a) * 4, a, fr, d);
     if (pads) { const z = 10.5 + m * 1.4, e = D(C.armor, d); pg(g, [q[0] - z, q[1] + 4, q[0] - z * .9, q[1] - z * .6, q[0], q[1] - z, q[0] + z * .9, q[1] - z * .4, q[0] + z, q[1] + 5, q[0], q[1] + 1], e); pg(g, [q[0] - z * .7, q[1] - z * .4, q[0], q[1] - z * .8, q[0] + z * .3, q[1] - z * .5, q[0] - z * .4, q[1]], shade2(e, .4), 0); }
   };
   const leg = (q, o, d) => {
-    const r = 7.6 * wl * m, kx = o + q[0], ky = hy + q[1], bx = o + q[2], by = hy + q[3], P1 = D(C.pants, d), sk = D(C.skin, d), S1 = D(C.shoes, d), bareLeg = L.legs == "shorts" || L.legs == "skirt" && !dress, u = (k) => [lerp(kx, bx, k), lerp(ky, by, k)], big = L.legs == "cargo" ? 1.6 : L.legs == "fitted" ? -.8 : 0;
-    tube(g, o, hy - 1, r + 2 + big * .5, kx, ky, r - 1.2 + big, L.legs == "shorts" ? sk : P1, 2.2); tube(g, kx, ky, r - .8 + big, bx, by - 3, r - 3 + big * 1.3, bareLeg && L.legs == "shorts" ? sk : P1, 2.2);
+    const r = 7.6 * wl * m, kx = o + q[0], ky = hy + q[1], bx = o + q[2], by = hy + q[3], P1 = D(C.pants, d), sk = D(C.skin, d), high = L.legs == "thigh", S1 = D(high ? C.pants : C.shoes, d), bareLeg = L.legs == "shorts" || L.legs == "skirt" && !dress, u = (k) => [lerp(kx, bx, k), lerp(ky, by, k)], big = L.legs == "cargo" ? 1.6 : L.legs == "fitted" ? -.8 : 0;
+    tube(g, o, hy - 1, r + 2 + big * .5, kx, ky, r - 1.2 + big, L.legs == "shorts" || high ? sk : P1, 2.2); tube(g, kx, ky, r - .8 + big, bx, by - 3, r - 3 + big * 1.3, bareLeg && L.legs == "shorts" ? sk : P1, 2.2);
     if (L.legs == "shorts") tube(g, o, hy - 1, r + 2.6, lerp(o, kx, .82), lerp(hy, ky, .82), r + 1.4, P1, 1.4);
+    if (high) {
+      const hx = lerp(o, kx, .8), hy2 = lerp(hy, ky, .8);
+      tube(g, o, hy - 4, r + 1, o + (kx - o) * .03, hy - 3, r + 1, P1, 1.2); tube(g, hx, hy2, r + .7, kx, ky, r - .6, P1, 1.6); tube(g, kx, ky, r - .6, bx, by - 3, r - 2.6, P1, 1.6);
+      cuff(g, lerp(o, kx, .57), lerp(hy, ky, .57), kx - o, ky - hy, r - .2, D(C.top2, d)); g.strokeStyle = D(C.top2, d); g.lineWidth = 2; g.beginPath(); g.moveTo(kx + 3, ky + 2); g.lineTo(bx + 2, by - 7); g.stroke();
+    }
     if (L.legs == "jeans") { const [x, y] = u(.8); tube(g, x, y, r - 1.6, ...u(.92), r - 1.4, shade2(P1, .3)[0] == "#" ? P1 : mixHex(C.pants, "#ffffff", d ? .12 : .28), 0); }
     if (L.legs == "cargo") pg(g, [lerp(o, kx, .5) - 3, lerp(hy, ky, .5) - 3, lerp(o, kx, .5) + 6, lerp(hy, ky, .5) - 3, lerp(o, kx, .5) + 6, lerp(hy, ky, .5) + 7, lerp(o, kx, .5) - 3, lerp(hy, ky, .5) + 7], shade22(P1), 1.2);
-    if (L.feet == "boots" || L.feet == "heavy") tube(g, ...u(.42), r + .4, bx, by - 2, r - 1.8, S1, 1);
+    if (!high && (L.feet == "boots" || L.feet == "heavy")) tube(g, ...u(.42), r + .4, bx, by - 2, r - 1.8, S1, 1);
     pg(g, L.feet == "dress" ? [bx - 6, by - 4, bx + 4, by - 5, bx + 13, by + 1, bx + 19, by + 5, bx - 8, by + 5] : [bx - 7, by - 6, bx + 5, by - 6, bx + 16, by, bx + 18, by + 5, bx - 8, by + 5], S1);
     if (L.feet == "sneakers") { g.fillStyle = D("#f4f0e6", d); g.fillRect(bx - 8, by + 1.6, 26, 3.4); pg(g, [bx + 1, by - 5, bx + 6, by - 5, bx + 8, by + .6, bx + 3, by + .6], D("#f4f0e6", d), 0); } else { g.fillStyle = "#120b16"; g.fillRect(bx - 8, by + 3, 26, 2.4); if (L.feet != "dress") pg(g, [bx - 4, by - 5, bx + 3, by - 5, bx + 5, by - 2, bx - 4, by - 2], mixHex(S1, "#ffffff", .3), 0); }
     if (L.feet == "heavy") pg(g, [bx - 2, by - 7, bx + 8, by - 5, bx + 17, by, bx + 6, by + .6], D(C.armor, d), 1.2);
@@ -187,6 +194,11 @@ const drawCustom = (g, c, p, t, f) => {
   }
   if (robe) { neckline(.7, C.skin); pg(g, [-S * .5, -N - 7, -S * .1, -N - 7, B * .9, -N * .1, B * .4, 2], Y, 1.2); pg(g, [S * .8, -N - 7, S * .5, -N - 7, S * .02, -N * .62, S * .24, -N * .5], Y, 1.2); }
   if (L.torso == "hero") { pg(g, [-S, -N - 6, S, -N - 6, S * .8, -N * .72, 1, -N * .5, -S * .8, -N * .72], Y, 0); pg(g, [-S, -N * .8, 1, -N * .54, S, -N * .8, S, -N * .7, 1, -N * .42, -S, -N * .7], C.belt, 0); }
+  if (L.torso == "astro") {
+    // High neck, side panels, a slanted stripe and a shoulder clasp
+    pg(g, [-S, -N * .72, -S * .46, -N * .62, -B * .5, -N * .2, -B * .8, 8, -S, 8], Y, 0); pg(g, [S, -N * .72, S * .66, -N * .6, B * .62, -N * .2, B * .86, 8, S, 8], shade2(Y, -.3), 0);
+    pg(g, [-S * .7, -N * .94, -S * .34, -N - 2, B * .8, -N * .2, B * .5, -N * .08], C.belt, 1); pg(g, [-S * .3, -N - 8, S * .62, -N - 8, S * .5, -N * .9, -S * .2, -N * .9], shade22(Z), 1.2); orb3(g, -S * .56, -N * .9, 3.4, Y);
+  }
   if (chest) { const e = C.armor; pg(g, [-S * .84, -N * .98, S * .84, -N * .98, S * .8, -N * .52, B * .3, -N * .28, -B * .5, -N * .32, -S * .8, -N * .54], e, 1.4); pg(g, [-S * .66, -N * .9, -1, -N * .9, -2, -N * .56, -S * .6, -N * .6], shade2(e, .38), 0); pg(g, [S * .3, -N * .9, S * .74, -N * .9, S * .7, -N * .56, S * .24, -N * .4], shade2(e, -.36), 0); }
   g.restore();
   if (L.belt != "none") { pg(g, [-B - 1.5, -4, B + 1.5, -4, B + 1.5, 5, -B - 1.5, 5], L.belt == "sash" ? C.belt : shade22(C.belt)); if (L.belt == "belt") pg(g, [-1, -5.6, 8, -5.6, 8, 6.4, -1, 6.4], C.belt); else pg(g, [-B - 3, -5, -B + 5, -5, -B + 4, 6, -B - 2, 6], shade22(C.belt), 1.2); }
