@@ -223,6 +223,6 @@ const creature = (g, m, x, y, d) => {
   g.restore();
 };
 const magicFx = (g) => {
-  for (const s of [0, 1]) { const f = A(s); if (!f.gone) casterFx(g, f); ringFxAt(g, f); gearFx(g, f); }
+  for (const s of [0, 1]) { const f = A(s); if (!f.gone) casterFx(g, f); ringFxAt(g, f); gearFx(g, f); moveFx(g, f); }
   for (const e of magic) { g.save(); spellFx(g, e); g.restore(); }
 };

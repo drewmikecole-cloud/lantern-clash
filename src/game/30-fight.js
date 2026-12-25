@@ -172,6 +172,7 @@ function ctl2(f) {
   if (f.prison > 0) return;
   f.ix = i.x;
   fly(f, i, o);
+  moveCtl(f, i, o);
   const eat = (k) => {
     if (b[k] > 0) {
       b[k] = 0;
@@ -299,6 +300,7 @@ function move2(f) {
   if (!(f.slow > 0 && T % 3 == 0)) f.t++;
   status(f);
   magicStatus(f);
+  moveStep(f);
   if (f.prison > 0) return;
   if (f.inv > 0) f.inv--;
   if (f.fl > 0) f.fl--;
@@ -371,7 +373,7 @@ function pose2(f) {
   if (f.st == "atk" && f.mv.multi) k = 0.8;
   for (let i = 0; i < 9; i++) f.p[i] = lerp(f.p[i], q[i], k);
   const r = f.st == "down" ? -1.5 : f.st == "fall" ? clamp(-0.5 - f.vy * 0.09, -1.5, -0.2) : 0;
-  f.rot = lerp(f.rot, r, 0.25);
+  f.rot = f.flip > 0 ? -(26 - f.flip) / 26 * TAU : lerp(f.flip === 0 && Math.abs(f.rot) > 3 ? 0 : f.rot, r, 0.25);
 }
 function shots2() {
   for (const p of pr) {

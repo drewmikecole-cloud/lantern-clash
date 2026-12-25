@@ -17,7 +17,8 @@ function cpu2(side) {
       a.x = -fw;
       a.y = R() < 0.3 ? 1 : 0;
       a.t = 14;
-    } else if (d > 230) r < 0.5 ? a.x = fw : r < 0.72 ? b.s = 5 : r < 0.86 ? (a.x = fw, a.y = -1, a.t = 5) : r < 0.9 && t.mt >= 100 && f.c.su.k != "flurry" ? b.u = 5 : a.x = fw;
+    } else if (d > 230 && f.c.custom && dashOf(f) && R() < 0.2) dashMove(f, fw);
+    else if (d > 230) r < 0.5 ? a.x = fw : r < 0.72 ? b.s = 5 : r < 0.86 ? (a.x = fw, a.y = -1, a.t = 5) : r < 0.9 && t.mt >= 100 && f.c.su.k != "flurry" ? b.u = 5 : a.x = fw;
     else if (d > 96) r < 0.58 ? a.x = fw : r < 0.72 ? (a.x = fw, a.y = -1, a.t = 5) : r < 0.82 ? b.s = 5 : r < 0.9 ? (a.x = fw, b.s = 5) : a.x = -fw;
     else if (R() < [0.5, 0.75, 0.95][lv]) r < 0.38 ? b.l = 5 : r < 0.56 ? b.h = 5 : r < 0.68 ? (a.y = 1, b.l = 5) : r < 0.78 ? (a.y = 1, b.h = 5) : r < 0.88 && (o.st == "block" || o.st == "crouch") ? (b.l = 5, b.h = 5) : r < 0.94 ? b.s = 5 : t.mt >= 100 ? b.u = 5 : a.x = -fw;
     if (f.hp < f.c.hp * 0.28 && R() < 0.12) b.t = 5;

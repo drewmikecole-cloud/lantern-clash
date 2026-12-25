@@ -2,7 +2,7 @@
 const setMode = (m) => { mode = m; };
 const Ed = (() => {
   const root = $("cr"), pane = $("cpane"), pv = $("cpv"), ref = $("cref");
-  const LOOKTABS = [["photo", "Photo"], ["face", "Face"], ["eyes", "Eyes"], ["hair", "Hair"], ["body", "Body"], ["top", "Top"], ["arms", "Arms"], ["legs", "Legs"], ["gear", "Gear"]], MOVETABS = [["style", "Style"], ["powers", "Powers"], ["magic", "Magic"], ["rings", "Rings"], ["elements", "Elements"], ["super", "Super"], ["weapon", "Weapon"], ["shield", "Shield"], ["fx", "Effects"]];
+  const LOOKTABS = [["photo", "Photo"], ["face", "Face"], ["eyes", "Eyes"], ["hair", "Hair"], ["body", "Body"], ["top", "Top"], ["arms", "Arms"], ["legs", "Legs"], ["gear", "Gear"]], MOVETABS = [["style", "Style"], ["powers", "Powers"], ["magic", "Magic"], ["rings", "Rings"], ["elements", "Elements"], ["move", "Movement"], ["super", "Super"], ["weapon", "Weapon"], ["shield", "Shield"], ["fx", "Effects"]];
   let cur = 0, mode = "fighters", tab = "photo", photo = null, compare = false, busy = false, armed = -1, act = 0, past = [], next = [], lastKey = "", lastAt = 0, hold = 0, jobs = [];
   const el = (t, p = {}, ...k) => { const e = document.createElement(t); for (const a in p) if (a in e && !a.startsWith("aria") && a != "role" && a != "list") e[a] = p[a]; else e.setAttribute(a, p[a]); e.append(...k.flat().filter((v) => v != null)); return e; };
   const btn = (text, onclick, p = {}) => el("button", { type: "button", onclick, ...p }, text), D = () => customs[cur], L = () => D().look, M1 = () => D().moves, say3 = (t) => { $("cmsg").textContent = t; };
@@ -73,6 +73,13 @@ const Ed = (() => {
     gear: () => [...tiles("Headwear", "hat", "head"), look("Headwear color", "hat"), ...tiles("Earrings", "ears", "head"), look("Earring color", "ears"), ...tiles("Armor", "armor", "body"), look("Armor color", "armor"), ...tiles("Back", "back", "body"), look("Back color", "back")],
     style: () => [el("h3", {}, "Fighting style"), el("div", { className: "cards" }, OPTS.style.map((k) => btn([STYLES[k].n, el("small", {}, STYLES[k].t)], () => { change(() => { M1().style = k; }); draw(); }, { id: "y-" + k, "aria-pressed": M1().style == k }))), el("p", {}, "Style sets speed, health and stance. Looks never do.")],
     powers: () => { const on = actives(M1()), grid = (keys) => el("div", { className: "cards" }, keys.map((k) => { const has = M1().pw.includes(k), i = on.indexOf(k); return btn([POWERS[k][0], el("small", {}, POWERS[k][1]), i >= 0 ? el("small", {}, SLOT[i]) : null], () => { if (!has && ACTIVE.includes(k) && on.length > 7) return say3("8 attack powers is the most. Turn one off first."); say3(""); change(() => { const m = M1(); if (has) m.pw = m.pw.filter((v) => v != k); else { if (k == "toss" && m.shield == "none") m.shield = "round"; m.pw.push(k); } }); draw(); }, { id: "w-" + k, "aria-pressed": has }); })); return [el("h3", {}, "Always on"), grid(PASSIVE), el("h3", {}, "Special attacks"), el("p", {}, "Up to 8. They go on the Special button in the order you pick them."), grid(ACTIVE.filter((k) => !SPELLKEYS.includes(k) && !RINGKEYS.includes(k) && !ELEMKEYS.includes(k)))]; },
+    move: () => {
+      const pick = (table, key) => el("div", { className: "cards" }, OPTS[key].map((k) => btn([table[k][0], el("small", {}, table[k][1])], () => { change(() => { M1()[key] = k; }); draw(); }, { id: "v-" + key + "-" + k, "aria-pressed": M1()[key] == k })));
+      return [el("p", {}, "These do not use Special slots. Pick one of each, then press Test."),
+        el("h3", {}, "In the air: jump, then use Up"), pick(AIRS, "air"), el("h3", {}, "Double-tap left or right"), pick(DASHES, "dash"),
+        el("h3", {}, "Effect color"), el("label", { className: "csl" }, el("span", {}, "Movement color"), el("input", { type: "color", id: "mv-color", value: M1().mvc || "#60e8ff", oninput: (e) => change(() => { M1().mvc = e.target.value; }, "mvc") })),
+        el("div", { className: "crow" }, btn("Use normal colors", () => { change(() => { M1().mvc = ""; }); draw(); }, { id: "mv-reset" }))];
+    },
     elements: () => {
       const on = actives(M1());
       const card = (k) => { const has = M1().pw.includes(k), i = on.indexOf(k); return btn([POWERS[k][0], el("small", {}, POWERS[k][1]), i >= 0 ? el("small", {}, SLOT[i]) : null], () => { if (!has && on.length > 7) return say3("8 attack powers is the most. Turn one off first."); say3(""); change(() => { const m = M1(); if (has) m.pw = m.pw.filter((v) => v != k); else m.pw.push(k); }); draw(); }, { id: "w-" + k, "aria-pressed": has }); };

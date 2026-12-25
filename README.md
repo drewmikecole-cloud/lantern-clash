@@ -19,6 +19,7 @@ Every push to `main` is built, tested and published to the same address by `.git
 | Magic schools, spells and their effects | `src/game/59-magic.js` |
 | Energy ring types and constructs | `src/game/59-rings.js` |
 | Elemental powers | `src/game/59-z-elements.js` |
+| Movement powers (air and double-tap) | `src/game/59-z-movement.js` |
 | Custom fighter faces, hair, clothes and colors | `src/game/57-fighter-parts.js` |
 | Turning a photo into a fighter | `src/game/62-photo.js` |
 | The fighter creator screen | `src/game/65-creator-screen.js` |
