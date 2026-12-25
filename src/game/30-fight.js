@@ -390,6 +390,7 @@ function shots2() {
     if (Math.abs(p.x - o.x) < p.r + 17 * o.c.w && p.y + p.r > o.y - h * o.c.s && p.y - p.r < o.y) {
       if (o.mirror > 0 && !p.su && !p.ref) { p.ref = 1; p.s = o.side; p.vx *= -1.15; p.vy = 0; p.tr.length = 0; continue; }
       const hr = hurt2(A(p.s), o, { school: p.school, d: p.d, st: 20, kb: p.su ? 1 : 4, vx: p.vx, rk: p.su ? 5 : 4, el: p.el }, p.x, p.y, true);
+      if (hr && p.on) p.on(o, p, hr);
       if (hr == "b" && o.c.shield && !p.su && !p.ref) { p.ref = 1; p.s = o.side; p.vx *= -1.15; p.vy = 0; p.tr = []; }
       else if (hr) p.l = 0;
     }

@@ -1,0 +1,119 @@
+// Weapons and gadgets: gadgets are Special moves on the spell engine; held weapons get their
+// own shapes, materials and a third-hit finisher.
+
+const WMATS = { steel: ["Steel", "#cfd8e6"], gold: ["Gold", "#ffcf3a"], obsidian: ["Obsidian", "#3a2f52"], wood: ["Wood", "#a86a3a"], crystal: ["Crystal", "#8fe8ff"], crimson: ["Crimson", "#c8283a"] };
+const WSHAPES = { standard: "Standard", broad: "Broad", curved: "Curved", jagged: "Jagged" };
+const GTRAILS = { spark: "Sparks", smoke: "Smoke", glow: "Glow", none: "Clean" };
+
+// Third light attack in a row: each weapon ends its combo its own way
+const FINISH = {
+  sword: { multi: 2, ev: 6, a: 12, d: .75, p: "swing", w: "upW" }, great: { la: -10, d: 1.35, r: 10, w: "upW", p: "swing" }, hammer: { la: -11, d: 1.35, r: 10, w: "upW", p: "asmash", quake: 1 }, axe: { la: -9, d: 1.3, p: "swing", w: "upW" },
+  trident: { go: 8, a: 9, d: 1.2, re: 30 }, spear: { go: 10, a: 9, d: 1.15, re: 30 }, katana: { go: 11, a: 9, d: 1.25, p: "swing", w: "hvW" }, saber: { multi: 3, ev: 5, a: 16, d: .6, p: "swing", w: "upW", spin: 1 },
+  staff: { multi: 3, ev: 5, a: 18, d: .55, re: 16, p: "swing", w: "hvW", spin: 1 }, baton: { st: 34, d: 1.15, el: "bolt", p: "swing", w: "hvW" }, knife: { multi: 4, ev: 3, a: 14, d: .5, go: 3 }, claws: { multi: 3, ev: 4, a: 13, d: .6, go: 5 },
+  arms: { re: 40, kb: 9, d: 1.3, p: "asmash", w: "upW" }, relic: { kb: 12, d: 1.4, la: -7, r: 10 }
+};
+const finisher = (f, n) => {
+  const d = f.c.custom, F = d && FINISH[d.wp]; if (!F) return n;
+  const o = { ...n, ...F, d: n.d * F.d, r: n.r + (F.r || 0), re: n.re + (F.re || 0), finish: 1 };
+  if (F.spin) f.flip = 24;
+  if (F.quake) shake = 8;
+  return o;
+};
+
+const gstyle = (f) => {
+  const m = f.c.custom || {};
+  return { id: "", gad: true, c1: m.gc || "#ff5a3a", c2: "#ffe88a", trail: m.gtrail || "spark", portal: "swirl", ward: "bubble", ring: "hex", rune: "gears", spark: "shard", impact: "burst", glow: 1 };
+};
+const gmake = (f, k, life, more) => place(f, k, life, { st: gstyle(f), ...more });
+// A real projectile, so shields, walls and reflection all work on it
+const gshot = (f, shape, more) => { const st = gstyle(f); orb(f, { st, c: st.c1, c2: st.c2, school: "", shape, ...more }); };
+const boom = (f, x, y, d, reach, o) => {
+  const st = gstyle(f);
+  burst2(x, y, st.c1, 70); burst2(x, y, "#ffe88a", 40); shake = Math.max(shake, 9);
+  magic.push({ k: "gboom", side: -1, t: 0, life: 20, st, x, y, r: reach });
+  if (o && Math.hypot(o.x - x, o.y - 70 - y) < reach + 20) hurt2(f, o, { d, st: 22, kb: 7, la: -7, vx: Math.sign(o.x - x) || f.dir, rk: 4 }, o.x, o.y - 70, true);
+};
+const arrow = (f, mark, d, on, more) => gshot(f, "garrow", { vx: f.dir * 13, r: 10, d, mark, on, ...more });
+const lob = (f, k, life, o, more, land) => gmake(f, k, life, { x: f.x + f.dir * 30, y: -100, vx: clamp((o.x - f.x) / 36, -13, 13), vy: -7, ...more, step: (e, q) => { if (e.down) return; e.x += e.vx; e.y += e.vy; e.vy += .5; if (e.y >= -6 || Math.hypot(q.x - e.x, q.y - 60 - e.y) < 34) { e.down = e.t; land(e, q); } } });
+
+// name, text, startup, recovery, cooldown, go
+const GADGETS = {
+  cards: ["Charged cards", "Three playing cards that burst on contact.", 8, 18, 60, (f) => { for (const vy of [-1.6, 0, 1.6]) gshot(f, "gcard", { vx: f.dir * 10, vy, r: 9, d: 22, on: (o, p) => boom(f, p.x, p.y, 8, 34, o) }); }],
+  curve: ["Curved blades", "Two hooked blades, one high and one low.", 9, 20, 75, (f) => { gshot(f, "gcurve", { vx: f.dir * 11, y: f.y - 104, r: 12, d: 38 }); gshot(f, "gcurve", { vx: f.dir * 9, y: f.y - 46, r: 12, d: 38 }); }],
+  knives: ["Throwing knives", "Three fast knives. Little damage each.", 6, 16, 45, (f) => { for (let i = 0; i < 3; i++) gshot(f, "gknife", { x: f.x + f.dir * (40 - i * 26), y: f.y - 70 - i * 16, vx: f.dir * 16, r: 7, d: 19 }); }],
+  boomerang: ["Boomerang", "Flies out and comes back. It can hit both ways.", 10, 18, 120, (f) => gmake(f, "gboomer", 90, { x: f.x + f.dir * 40, y: -80, step: (e, o) => { e.x += e.dir * (13 - e.t * .3); if (e.t == 44) e.hit = 0; if (!e.hit && Math.abs(e.x - o.x) < 36 && o.y > -140) e.hit = rhit(e, o, 46); if (e.t > 50 && Math.abs(e.x - e.f.x) < 40) e.life = e.t; } })],
+  grenade: ["Grenade", "Lobbed in an arc. Big blast where it lands.", 12, 22, 180, (f, o) => lob(f, "gnade", 70, o, {}, (e, q) => { boom(f, e.x, e.y - 14, 96, 100, q); e.life = e.t; })],
+  mine: ["Proximity mine", "Stays on the floor until someone steps close.", 10, 16, 150, (f) => { const old = magic.filter((e) => e.k == "gmine" && e.side == f.side); if (old.length > 1) old[0].life = 0; gmake(f, "gmine", 700, { x: clamp(f.x + f.dir * 110, 40, SW - 40), step: (e, o) => { if (e.t > 30 && !o.air && Math.abs(o.x - e.x) < 46) { boom(f, e.x, -16, 90, 70, o); e.life = e.t; } } }); }],
+  smoke: ["Smoke bomb", "Vanish, step back, and leave the rival lost.", 6, 14, 300, (f, o) => { gmake(f, "gsmoke", 100, { x: f.x, step: (e, q) => { if (e.t == 4 && Math.abs(q.x - e.x) < 130) q.confuse = 90; } }); f.hideT = 20; f.inv = 24; f.x = clamp(f.x - f.dir * 190, 30, SW - 30); }],
+  xarrow: ["Explosive arrow", "An arrow with a blast on the tip.", 14, 22, 150, (f) => arrow(f, "#ff5a14", 46, (o, p) => boom(f, p.x, p.y, 46, 70, o))],
+  farrow: ["Frost arrow", "Freezes and slows.", 12, 20, 120, (f) => arrow(f, "#8fe8ff", 56, (o) => { o.chill = 150; }, { el: "ice" })],
+  sarrow: ["Shock arrow", "Stuns for longer.", 12, 20, 150, (f) => arrow(f, "#ffe04a", 50, (o) => { o.sn += 22; burst2(o.x, o.y - 70, "#5ad0ff", 40); }, { el: "bolt" })],
+  narrow: ["Net arrow", "Tangles the rival where they stand.", 14, 24, 300, (f) => arrow(f, "#d8d0b0", 24, (o, p, hr) => { if (hr === true) o.root = 100; })],
+  wrist: ["Wrist cannon", "A rapid burst from your forearm.", 7, 36, 90, (f) => gmake(f, "gwrist", 30, { step: (e) => { if (e.t % 6 == 1 && e.f.st == "atk") gshot(e.f, "gslug", { x: e.f.x + e.dir * 46, vx: e.dir * 15, r: 7, d: 17 }); } })],
+  missiles: ["Shoulder missiles", "Four small missiles that steer in.", 14, 22, 300, (f) => { for (let i = 0; i < 4; i++) gshot(f, "missile", { x: f.x - f.dir * 6, y: f.y - 124 - i * 10, vx: f.dir * (2 + i), vy: -4 + i * .5, r: 9, d: 24, l: 110 }); gmake(f, "gguide", 80, { step: (e, o) => { if (e.t > 14) for (const p of pr) if (p.s == e.side && p.shape == "missile") { p.vx = clamp(p.vx + Math.sign(o.x - p.x) * .5, -9, 9); p.vy = clamp(p.vy + Math.sign(o.y - 70 - p.y) * .4, -6, 6); } } }); }],
+  drone: ["Drone", "A flying helper that shoots for you.", 14, 18, 600, (f) => summon(f, { time: 500, creature: "drone", st: gstyle(f), every: 46, shot: { vx: 11, kind: "bullet", r: 7 }, d: 20 })],
+  mecha: ["Mechanical armor", "A powered suit: tougher, stronger, with shoulder guns.", 18, 14, 900, (f) => { const st = gstyle(f), c = f.base || f.c; transform(f, { time: 420, def: .65, dmg: 1.15, spd: .9, gear: "mecha", look: c.look && { armor: "full", col: { ...c.look.col, armor: st.c1 } } }); gmake(f, "gmecha", 420, { step: (e, o) => { if (!e.f.base || e.f.c.gear != "mecha") return e.life = e.t; if (e.t % 60 == 30 && phase == "go") gshot(e.f, "gslug", { x: e.f.x + e.f.dir * 30, y: e.f.y - 128, vx: e.f.dir * 12, vy: clamp((o.y - 70 - (e.f.y - 128)) / 20, -5, 5), r: 8, d: 22 }); } }); }],
+  armory: ["Summoned arsenal", "Weapons rain down where the rival stands.", 18, 24, 450, (f, o) => gmake(f, "garmory", 90, { x: o.x, step: (e, q) => { if (e.t % 12 == 0 && e.t <= 60) { const i = e.t / 12, x = e.x + [0, -60, 55, -28, 30][i - 1]; gshot(f, "gfall", { x, y: -300, vx: 0, vy: 15, r: 14, d: 30, n2: i }); } } })],
+  hook: ["Hook line", "Yanks the rival to you. A block stops it.", 10, 24, 150, (f) => gmake(f, "ghook", 30, { step: (e, o) => { if (e.t == 9 && inFront(e, o, 0, 370) && rhit(e, o, 30, { kb: 0, st: 34 }) === true) e.held = 1; if (e.held && e.t > 10) o.x = lerp(o.x, clamp(f.x + f.dir * 68, 28, SW - 28), .24); } })]
+};
+for (const id in GADGETS) {
+  const [n, t, s, r, cd, go] = GADGETS[id];
+  SPELLS["g_" + id] = { n, t, s, r, cd, go, gad: true };
+  ABILITIES["g_" + id] = { n, t, kind: "spell", spell: "g_" + id, gad: true };
+}
+
+// ---------- Pictures ----------
+const trailOf = (g, st, d, vy, t) => {
+  if (st.trail == "none") return;
+  for (let i = 1; i < 6; i++) {
+    const x = -d * (10 + i * 9), y = -vy * i * 1.4;
+    if (st.trail == "smoke") { g.save(); g.globalAlpha *= .5 - i * .07; orb3(g, x, y + Math.sin(t * .3 + i) * 3, 3 + i, "#b8b8c8"); g.restore(); }
+    else if (st.trail == "glow") bloom(g, x, y, 16 - i * 2, st.c1, .7 - i * .11);
+    else mote(g, x, y + Math.sin(t * .7 + i * 2) * 5, 3.4 - i * .5, "star", i % 2 ? st.c1 : st.c2);
+  }
+};
+const gadShot = (g, p, d) => {
+  const st = p.st, t = p.t, s = p.shape;
+  if (s == "gfall") { const i = p.n2 % 3; trailOf(g, st, 0, p.vy, t); if (i == 0) { pg(g, [-6, -30, 6, -30, 5, 12, 0, 24, -5, 12], "#cfd8e6"); pg(g, [-13, -32, 13, -32, 11, -26, -11, -26], st.c1); } else if (i == 1) { pg(g, [-3, -34, 3, -34, 3, 10, -3, 10], "#7a4a2c"); pg(g, [3, -4, 20, -12, 22, 14, 3, 8], "#cfd8e6"); } else { pg(g, [-2.5, -34, 2.5, -34, 2.5, 12, -2.5, 12], "#7a4a2c"); pg(g, [-9, 8, 0, 28, 9, 8, 0, 14], st.c1); } return; }
+  trailOf(g, st, d, p.vy, t);
+  if (s == "gcard") { g.rotate(t * .35 * d); pg(g, [-8, -12, 8, -12, 8, 12, -8, 12], "#f8f4ea", 1.6); pg(g, [0, -6, 4, 0, 0, 6, -4, 0], st.c1, 0); g.strokeStyle = st.c1; g.lineWidth = 1.4; g.strokeRect(-6, -10, 12, 20); bloom(g, 0, 0, 20, st.c1, .5); }
+  else if (s == "gcurve") { g.rotate(t * .5 * d); pg(g, [-16, 2, -9, -9, 3, -13, 16, -8, 5, -5, -3, 1, -6, 10], "#cfd8e6", 1.6); pg(g, [-6, 10, -3, 1, 4, 5, 0, 12], st.c1, 1); }
+  else if (s == "gslug") { g.rotate(Math.atan2(p.vy, p.vx)); pg(g, [-10, -3, 4, -4, 10, 0, 4, 4, -10, 3], st.c1, 1); pg(g, [-4, -1.4, 6, 0, -4, 1.4], "#ffffff", 0); }
+  else { g.rotate(Math.atan2(p.vy, p.vx)); const c = p.mark || st.c1; if (s == "gknife") { pg(g, [-6, -3.4, 12, -2, 18, 0, 12, 3, -6, 3.4], "#cfd8e6", 1.2); pg(g, [-14, -2.6, -6, -2.6, -6, 2.6, -14, 2.6], st.c1, 1); return; } line(g, [-26, 0, 8, 0], "#160d14", 5); line(g, [-26, 0, 8, 0], "#c8955a", 2.4); orb3(g, 12, 0, 6, c); bloom(g, 12, 0, 20, c, .8); for (const q of [-1, 1]) pg(g, [-28, 0, -20, q * 7, -14, 0], c, 1); }
+};
+const GFX = {
+  gboom: (g, e, x, y) => { const q = e.t / e.life; bloom(g, x, y, e.r * (.7 + q), "#ffb03a", 1 - q); ringAt(g, x, y, e.r * (.3 + q), e.r * (.3 + q), e.st.c1, 8 * (1 - q) + 1); for (let i = 0; i < 9; i++) { const a = i * .7; g.save(); g.globalAlpha = 1 - q; orb3(g, x + Math.cos(a) * e.r * q * .8, y + Math.sin(a) * e.r * q * .6 - q * 24, 6 + q * 10, i % 2 ? "#5a4a50" : e.st.c1); g.restore(); } },
+  gboomer: (g, e, x, y) => { g.translate(x, y); g.rotate(e.t * .6 * e.dir); trailOf(g, e.st, 1, 0, e.t); pg(g, [-22, -14, -12, -18, 4, -2, 20, 10, 16, 20, -4, 8], e.st.c1, 2); pg(g, [-16, -13, -12, -14, 2, 0, -1, 2], "#ffffff", 0); },
+  gnade: (g, e, x, y) => { g.translate(x, y); g.rotate(e.t * .3); orb3(g, 0, 0, 11, "#4a6a40"); pg(g, [-4, -16, 4, -16, 4, -9, -4, -9], "#cfd8e6", 1); if (e.t % 10 < 5) bloom(g, 0, -16, 14, e.st.c1, 1); },
+  gmine: (g, e, x) => { pg(g, [x - 22, FL + 4, x - 14, FL - 7, x + 14, FL - 7, x + 22, FL + 4], "#4a5060", 1.6); orb3(g, x, FL - 8, 6, e.t < 30 ? "#ffe04a" : e.t % 40 < 20 ? e.st.c1 : "#6a2a2a"); if (e.t > 30 && e.t % 40 < 20) bloom(g, x, FL - 8, 24, e.st.c1, .7); },
+  gsmoke: (g, e, x) => { const a = Math.min(1, e.t / 6, (e.life - e.t) / 30); g.globalAlpha = .85 * a; for (let i = 0; i < 16; i++) { const q = Math.min(1, e.t / 30), an = i * 2.4; orb3(g, x + Math.cos(an) * q * (30 + i * 6), FL - 40 - Math.abs(Math.sin(an)) * q * 80 - (e.t * .2) - (i % 3) * 8, 16 + (i % 4) * 6, i % 2 ? "#8a8a9a" : "#6a6a7c"); } },
+  gwrist: (g, e) => { const f = e.f, x = f.x + e.dir * 40, y = f.y + FL - 84; g.translate(x, y); g.scale(e.dir, 1); pg(g, [-18, -9, 6, -9, 14, -6, 14, 2, -18, 4], "#4a5060", 1.6); pg(g, [-14, -7, 2, -7, 2, -4, -14, -4], e.st.c1, 0); if (e.t % 6 < 3) bloom(g, 20, -3, 22, e.st.c2, 1); },
+  ghook: (g, e) => { const f = e.f, o = A(1 - e.side), x0 = f.x + e.dir * 34, y = f.y + FL - 84, len = e.held ? Math.abs(o.x - x0) : 370 * Math.sin(Math.PI * clamp(e.t / 28, 0, 1)), x1 = x0 + e.dir * len; line(g, [x0, y, x1, y], "#160d14", 5); line(g, [x0, y, x1, y], e.st.c1, 2); pg(g, [x1 - e.dir * 8, y - 12, x1 + e.dir * 10, y, x1 - e.dir * 8, y + 12, x1, y], "#cfd8e6", 1.6); },
+  gmecha: (g, e) => { const f = e.f; if (!f.base) return; const y = f.y + FL - 126 * f.c.s; for (const q of [-1, 1]) { const x = f.x + q * 30; pg(g, [x - 9, y - 9, x + 9, y - 9, x + 9, y + 7, x - 9, y + 7], e.st.c1, 2); pg(g, [x + f.dir * 6, y - 5, x + f.dir * 22, y - 5, x + f.dir * 22, y + 2, x + f.dir * 6, y + 2], "#4a5060", 1.4); } bloom(g, f.x, f.y + FL - 66, 66, e.st.c1, .3); },
+  garmory: (g, e, x) => { g.globalAlpha = Math.min(1, e.t / 8, (e.life - e.t) / 16) * .8; ringAt(g, x, FL + 4, 78, 16, e.st.c1, 3); ringAt(g, x, FL - 290, 90, 20, e.st.c1, 4); ringAt(g, x, FL - 290, 60, 13, e.st.c2, 2, e.t * .2, e.t * .2 + 4); }
+};
+
+// Materials and shapes for held weapons
+const blade = (g, d, len, b, tip) => {
+  const bend = d.wshape == "curved" ? 16 : 0, wide = d.wshape == "broad" ? 1.6 : 1, at = (x, y) => [x * wide + bend * Math.pow(Math.max(0, y) / len, 2), y], L = [], R = [];
+  for (let i = 0; i <= 5; i++) { const y = 4 + (len - tip - 4) * i / 5, t = d.wshape == "jagged" && i % 2 ? 1.75 : 1; L.push(...at(-b, y)); R.unshift(...at(b * t, y)); }
+  pg(g, [...L, ...at(0, len), ...R], d.wc);
+  pg(g, [...at(-b, 6), ...at(0, 6), ...at(0, len - 3), ...at(-b, len - tip)], shade2(d.wc, .5), 0);
+  if (d.wmat == "crystal") { g.strokeStyle = "#ffffff"; g.lineWidth = 1; g.beginPath(); g.moveTo(...at(-b, len * .3)); g.lineTo(...at(b, len * .5)); g.lineTo(...at(-b, len * .7)); g.stroke(); }
+  if (d.wmat == "wood") { g.strokeStyle = shade2(d.wc, -.4); g.lineWidth = 1; g.beginPath(); g.moveTo(...at(-b * .3, 8)); g.lineTo(...at(b * .3, len * .7)); g.stroke(); }
+  if (d.wmat == "gold") { g.fillStyle = "#ffffff"; g.fillRect(at(0, len * .55)[0] - 2, len * .55, 4, 4); }
+};
+const drawClaws = (g, d, z) => {
+  const b = d.wshape == "curved" ? 8 : d.wshape == "broad" ? 0 : 3, w = d.wshape == "broad" ? 3.6 : 2.4, len = d.wshape == "jagged" ? 26 : 22;
+  for (const x of [-z * .65, 0, z * .65]) { pg(g, [x - w, z * .5, x + w, z * .5, x + b + .6, z + len, x + b - .6, z + len], d.wc, 1.2); if (d.el != "plain") { g.fillStyle = (d.pcol || {}).weapon || ELEM[d.el][1]; g.fillRect(x + b - 1.5, z + len - 6, 3, 5); } }
+  pg(g, [-z, z * .3, z, z * .3, z * .9, z * .75, -z * .9, z * .75], d.c3, 1);
+};
+// Extra robot arms that reach over the shoulders
+const mechArms = (g, d, cx, cy, t, f) => {
+  const hit = f.st == "atk" && f.mv && !f.mv.spell && f.t >= f.mv.s && f.t < f.mv.s + f.mv.a + 4 ? 1 : 0;
+  for (const [i, q] of [[0, -1], [1, 1]]) {
+    const sway = Math.sin(t * .09 + i * 2) * 4, ex = cx - 30 + i * 8 + hit * 16, ey = cy - 34 - i * 6 + sway, hx = cx + (hit ? 62 + i * 14 : 6 + i * 30) + sway, hy = cy - (hit ? 8 - i * 30 : 46 - i * 4);
+    tube(g, cx - 8, cy + 10, 4.4, ex, ey, 3.8, d.wc, 1.6); tube(g, ex, ey, 3.8, hx, hy, 3.2, d.wc, 1.6); orb3(g, ex, ey, 5, d.c3);
+    pg(g, [hx - 4, hy - 7, hx + 12, hy - 9, hx + 5, hy - 2, hx + 12, hy + 7, hx - 4, hy + 6], d.c3, 1.6);
+  }
+};

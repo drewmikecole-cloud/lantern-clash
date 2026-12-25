@@ -151,18 +151,20 @@ const drawCustom = (g, c, p, t, f) => {
   const arm = (u, l, o) => { const x = cx + o, y = cy + 6 + br, ex = x + Math.sin(u) * A, ey = y + Math.cos(u) * A; return [x, y, ex, ey, ex + Math.sin(l) * A, ey + Math.cos(l) * A]; }, D = (k, d) => d ? shade22(k) : k;
   const plate = L.armor == "full", pads = L.armor == "pads" || plate, chest = L.armor == "chest" || plate, knees = L.armor == "knees" || plate, robe = L.torso == "robe", dress = L.torso == "dress";
   // Behind the body
+  if (d0 && d0.wp == "arms") mechArms(g, d0, cx, cy, t, f);
   if (L.back == "wings" || L.back == "jetpack") customBack(g, { back: L.back, c2: C.back, c3: C.belt }, cx, cy + 6, t, f);
   if (L.back == "cape") for (let i = 0; i < 4; i++) lock(g, cx - 6, cy + 4, -20 - i * 5 - wind * 2, hy + 24 + i * 7 + Math.sin(t * .1 + i * .9) * 5, 10, i % 2 ? shade22(C.back) : C.back, -10);
   if (robe) for (let i = 0; i < 3; i++) lock(g, -4 + i, hy - 6, -18 - i * 5 - wind * 1.8, hy + 28 + i * 6 + Math.sin(t * .1 + i) * 4 - Math.abs(wind), 8, i % 2 ? shade22(C.top) : C.top, -5);
   if (L.belt == "sash") locks(g, C.belt, [[-6, hy, -22 - wind * 1.6, hy + 22 + Math.sin(t * .12) * 4, 4.4, -5], [-6, hy, -14 - wind * 1.3, hy + 27 + Math.sin(t * .12 + 1) * 4, 4, -4]]);
   const hand = (x, y, a, front, d) => {
     g.save(); g.translate(x, y); g.rotate(-a);
-    if (d0 && d0.wp != "none" && d0.wp != "relic" && (front || d0.wp == "twin" || d0.wq == 2 && PAIRED[d0.wp])) drawWeapon(g, d0, t, f);
+    if (d0 && d0.wp != "none" && !["relic", "claws", "arms"].includes(d0.wp) && (front || d0.wp == "twin" || d0.wq == 2 && PAIRED[d0.wp])) drawWeapon(g, d0, t, f);
     const z = 5.4 + m * 1.7 + (L.hands == "gaunt" ? 1.6 : 0), col = L.hands == "bare" ? C.skin : L.hands == "wraps" ? mixHex(C.hands, "#f0e8d8", .5) : C.hands;
     pg(g, [-z * .8, -z * .7, z * .8, -z * .7, z, z * .5, z * .4, z, -z * .7, z * .9, -z, z * .1], D(col, d)); g.fillStyle = shade2(col, d ? -.1 : .36); g.fillRect(-z * .6, -z * .5, z * .8, z * .4);
     if (L.hands == "gaunt") pg(g, [-z, -z * 1.3, z, -z * 1.3, z * .9, -z * .4, -z * .9, -z * .4], D(C.armor, d), 1.2); if (L.hands == "bare" || L.hands == "wraps") { g.fillStyle = ink(C.skin); for (const k of [-.25, .3]) g.fillRect(z * k, z * .35, 1.4, z * .5); }
     if (front && d0 && ringOn(d0)) { const k = d0.rc1 || (RINGS[d0.ring] || RINGS.determination).c1, hi = d0.rc2 || (RINGS[d0.ring] || RINGS.determination).c2, q = d0.rstyle; g.fillStyle = k; g.fillRect(-z * .95, z * .05, z * 1.9, q == "twin" ? 1.8 : 3); if (q == "twin") g.fillRect(-z * .95, z * .5, z * 1.9, 1.8); g.fillStyle = hi; if (q == "signet") g.fillRect(z * .05, -z * .15, 5, 5); else if (q == "gem") pg(g, [z * .35, -z * .55, z * .75, z * .1, z * .35, z * .7, -z * .05, z * .1], hi, 1); else g.fillRect(z * .2, z * .1, 2.4, 2.4); }
     if (front && d0 && d0.wp == "relic") drawRelic(g, d0, z);
+    if (d0 && d0.wp == "claws" && (front || d0.wq == 2)) drawClaws(g, d0, z);
     g.restore();
   };
   const doArm = (q, d, fr) => {
