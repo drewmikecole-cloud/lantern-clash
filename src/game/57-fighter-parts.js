@@ -95,8 +95,6 @@ const drawHead = (g, L, t, w, f) => {
     const q = b == "short" ? 1.6 : 4.6; if (b == "long") locks(g, bc, [[0, cy, -2, cy + 15, 4.4], [4, cy, 4 + Math.sin(t * .08), cy + 19, 5], [8, cy - 1, 9, cy + 14, 4.4]]);
     pg(g, [-7, -9, -4, -5.4, 1.4, -5, 4, -6.6, 11, -7, 13, -5.4, jx + 1.6 + q * .5, .4 + my, 6 + q * .3, cy + q, 1, cy + q, bx - q * .4, .4 + my * .6], bc); pg(g, [-5.6, -6.6, -2, -3, 3, -2, 1, cy, bx + 1.4, -1], shade2(bc, .28), 0); tones.push(bc, shade2(bc, .28));
   }
-  if (b == "moustache" || b == "goatee") pg(g, [1.6, -4.4, 4, -6.8, 10.6, -6.8, 13, -4.6, 10, -4.4, 7, -5, 4, -4.2], bc, 1);
-  if (b == "goatee") pg(g, [3.4, -.8 + my, 9.4, -.8 + my, 8.6, cy + 2, 6, cy + 3.4, 4, cy + 2], bc, 1);
   // Hair, then headwear
   if (cover) { g.save(); g.beginPath(); g.rect(-60, -19, 120, 90); g.clip(); if (L.hat != "hood" && do_.front) do_.front(g, C.hair, t, w, C.skin); g.restore(); }
   else if (do_.front) do_.front(g, C.hair, t, w, C.skin);
@@ -112,11 +110,14 @@ const drawHead = (g, L, t, w, f) => {
   const q = g.getTransform(), at = (x, y) => [Math.round(q.a * x + q.c * y + q.e), Math.round(q.b * x + q.d * y + q.f)], turn = Math.round(Math.atan2(q.b, q.a) / (Math.PI / 2)), px = [], put = (x, y, rows, dy = 0, dx = 0) => rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] != ".") px.push([at(x, y), i + dx, j + dy, r[i]]); });
   if (L.marks == "freckles") put(-1, -8.4, ["S.S...S.", ".S...S.S"]); if (L.marks == "mole") put(11, -4.6, ["K"]); if (L.marks == "paint") { put(.2, -10, ["RRRR", ".RR."]); put(9, -10, ["RRR", ".R."]); }
   put(6.4, -11.4 + my * .4, NOSES[L.nose]); put(b == "none" || b == "stubble" ? 3.4 : 4, -3 + my * .9, MOUTHS[L.mouth]);
+  if (b == "moustache") put(3.4, -4.8 + my * .9, [".QQQQQ.", "QQ...QQ"]);
+  // Moustache joined to a chin patch in a ring around the mouth
+  if (b == "goatee") put(3.4, -4.8 + my * .9, [".QQQQQ.", "Q.....Q", "Q.....Q", ".QQQQQ.", "..QQQ.."]);
   const shut = [["....", "KKKK"], ["...", "KKK"]], ey = blink ? shut : EYES[L.eyes], ex = L.eyes == "wide" || L.eyes == "lash" ? -1 : 0;
   put(.6, -14, ey[0], 0, ex); put(9, -14, ey[1]); const B = BROWS[L.brows]; put(.6, -14, B[0], -1 - B[0].length); put(9, -14, B[1], -1 - B[1].length);
   if (L.marks == "scar") put(2.6, -17.4, ["R...", "R...", ".R..", ".R..", ".R..", "..R."]);
   if (L.glasses != "none") { const r = FRAMES[L.glasses]; put(.6, -14, r[0], -1, -1); put(9, -14, r[1], -1, -1); put(.6, -14, ["F"], 0, 5); put(.6, -14, ["FFF"], 0, -4); }
-  eyeQ.push({ px, turn, on: tones, pal: { K: "#120b16", W: "#ffffff", I: C.eye, P: "#120b16", D: shade2(C.eye, -.45), S: shade2(C.skin, -.34), H: shade2(C.skin, .34), B: C.brow, M: shade2(C.lips, -.45), T: "#fff8ec", R: C.lips, F: C.glasses, G: L.glasses == "shades" ? shade2(C.glasses, -.3) : C.glasses } });
+  eyeQ.push({ px, turn, on: tones, pal: { K: "#120b16", W: "#ffffff", I: C.eye, P: "#120b16", D: shade2(C.eye, -.45), S: shade2(C.skin, -.34), H: shade2(C.skin, .34), B: C.brow, M: shade2(C.lips, -.45), T: "#fff8ec", R: C.lips, Q: bc, F: C.glasses, G: L.glasses == "shades" ? shade2(C.glasses, -.3) : C.glasses } });
 };
 
 // ----- Body -----

@@ -127,6 +127,8 @@ const Ed = (() => {
   const close = () => { editing = false; root.hidden = true; photo = null; jobs = []; busy = false; S.ok(); };
   const test = () => { const i = BASE + cur; close(); setMode("train"); tour = null; const r = shuf([0, 1, 2, 3, 4, 5, 6, 7]); pick = [[i, r[0]], [r[1], r[2]]]; stI = R() * 3 | 0; kz = 1; newFight2(pick[0], pick[1]); };
   $("cdone").onclick = close;
+  // Back goes to the fighter list, and from there out to the main menu
+  $("cback").onclick = () => { if (mode == "fighters") return close(); mode = "fighters"; armed = -1; draw(true); $("h-fighters").focus(); };
   // Straight to the match with the fighter being edited already picked
   $("cfight").onclick = () => { const i = BASE + cur; close(); mode = "arcade"; tour = null; preset = i; openSetup(); };
   return { open, pad, read };
