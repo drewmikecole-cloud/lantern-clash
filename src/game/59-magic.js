@@ -136,7 +136,7 @@ for (const id in SPELLS) ABILITIES["m_" + id] = { n: SPELLS[id].n, t: SPELLS[id]
 KINDS.spell = (f, a) => {
   const s = SPELLS[a.spell], id = a.spell;
   if ((f.cds ||= {})[id] > 0) { spark2(f.x + f.dir * 30, f.y - 80, 5, "#9aa0b8", 2); return; }
-  const st = mstyle(f), [w, p] = s.ring ? GESTURE.point : GESTURE[st.gesture], cost = !s.ring && SCHOOLS[st.id].cost;
+  const st = mstyle(f), plain = s.ring || s.elem, [w, p] = plain ? GESTURE.point : GESTURE[st.gesture], cost = !plain && SCHOOLS[st.id].cost;
   if (cost) f.hp = Math.max(1, f.hp - cost);
   start2(f, { ...HIT, s: s.s, a: 1, r: s.r, d: 0, w, p, spell: id });
 };
@@ -167,7 +167,8 @@ const dodged = (v, x, y) => { if (!(v.clones > 0)) return false; v.clones--; v.i
 // ---------- Picture ----------
 const casterFx = (g, f) => {
   const st = mstyle(f), x = f.x, y = f.y + FL, m = f.st == "atk" ? f.mv : null;
-  if (m && m.spell && !SPELLS[m.spell].ring) { const k = clamp(f.t / m.s, 0, 1), a = f.t < m.s ? k : 1 - (f.t - m.s) / m.r; sigil(g, x, y + 2, 52 * (.4 + k * .6), st, .28, a); sigil(g, x + f.dir * 46, y - 82 * f.c.s, 22 * k, st, 1, a); bloom(g, x + f.dir * 40, y - 82 * f.c.s, 46 * st.glow, st.c1, .8 * a); for (let i = 0; i < 7; i++) { const q = i * .9 + T * .12, r = 44 * (1 - (k + i * .14) % 1); mote(g, x + f.dir * 40 + Math.cos(q) * r, y - 82 * f.c.s + Math.sin(q) * r, 3, st.spark, i % 2 ? st.c1 : st.c2); } }
+  if (m && m.spell && SPELLS[m.spell].elem) { const es = estyle(f, SPELLS[m.spell].elem), k = clamp(f.t / m.s, 0, 1), a = f.t < m.s ? 1 : Math.max(0, 1 - (f.t - m.s) / m.r), hx = x + f.dir * 44, hy = y - 82 * f.c.s; bloom(g, hx, hy, 46 * es.glow, es.c1, .85 * a); g.save(); g.globalAlpha = a; for (let i = 0; i < 8; i++) { const q = i * .8 + T * .15, r = 40 * (1 - (k + i * .12) % 1) + 4; mote(g, hx + Math.cos(q) * r, hy + Math.sin(q) * r, 3.4, es.spark, i % 2 ? es.c1 : es.c2); } g.restore(); }
+  if (m && m.spell && !SPELLS[m.spell].ring && !SPELLS[m.spell].elem) { const k = clamp(f.t / m.s, 0, 1), a = f.t < m.s ? k : 1 - (f.t - m.s) / m.r; sigil(g, x, y + 2, 52 * (.4 + k * .6), st, .28, a); sigil(g, x + f.dir * 46, y - 82 * f.c.s, 22 * k, st, 1, a); bloom(g, x + f.dir * 40, y - 82 * f.c.s, 46 * st.glow, st.c1, .8 * a); for (let i = 0; i < 7; i++) { const q = i * .9 + T * .12, r = 44 * (1 - (k + i * .14) % 1); mote(g, x + f.dir * 40 + Math.cos(q) * r, y - 82 * f.c.s + Math.sin(q) * r, 3, st.spark, i % 2 ? st.c1 : st.c2); } }
   if (f.base && f.c.disc) { const d = f.c.disc; bloom(g, x, y + 4, 50, d.c1, .7); sigil(g, x, y + 5, 42, d, .26, .95, T * .12); }
   if (f.clones > 0 && f.cloneImg) { g.save(); g.imageSmoothingEnabled = false; for (let i = 0; i < f.clones; i++) { g.save(); g.globalAlpha = .38 + .1 * Math.sin(T * .1 + i * 2); g.translate(x + (i ? 1 : -1) * (54 + Math.sin(T * .05 + i) * 8), y); g.scale(f.dir, 1); g.drawImage(f.cloneImg, -AX / UP, -AY / UP, SPW / UP, SPH / UP); g.restore(); } g.restore(); }
   const top = y - 140 * f.c.s;
@@ -177,11 +178,12 @@ const casterFx = (g, f) => {
   if (f.confuse > 0) for (let i = 0; i < 3; i++) mote(g, x + Math.cos(T * .15 + i * 2.1) * 26, top - 8 + Math.sin(T * .15 + i * 2.1) * 8, 4, "star", i % 2 ? "#ff6ad8" : "#c8fff4");
   if (f.runes > 0) for (let i = 0; i < f.runes; i++) glyph(g, x - 9 + i * 18, top - 18, 7, "runes", i, "#2fd8c0");
   if (f.mirror > 0) { g.save(); g.globalAlpha = .75; const mx = x + f.dir * 40; pg(g, [mx - 5, y - 150, mx + 7, y - 138, mx + 7, y - 6, mx - 5, y - 18], "#bfe8ff55", 0); line(g, [mx - 5, y - 150, mx + 7, y - 138, mx + 7, y - 6, mx - 5, y - 18, mx - 5, y - 150], st.c2, 2); g.restore(); }
-  if (f.ward) { const cy = y - 62 * f.c.s, rx = 46 * f.c.s, ry = 78 * f.c.s; if (st.ward == "hex") { const p = []; for (let i = 0; i <= 6; i++) p.push(x + Math.cos(i * TAU / 6) * rx * 1.1, cy + Math.sin(i * TAU / 6) * ry); line(g, p, st.c1, 5); line(g, p, st.c2, 2); } else if (st.ward == "runes") for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + T * .05; glyph(g, x + Math.cos(a) * rx, cy + Math.sin(a) * ry, 9, st.rune, i, st.c2); } else { g.save(); g.globalAlpha = .22; g.fillStyle = st.c1; g.beginPath(); g.ellipse(x, cy, rx, ry, 0, 0, TAU); g.fill(); g.restore(); ringAt(g, x, cy, rx, ry, st.c2, 2.4); ringAt(g, x, cy, rx * .9, ry * .9, st.c1, 2, T * .08, T * .08 + 2); } }
+  if (f.ward) { const stw = f.ward.st || st, cy = y - 62 * f.c.s, rx = 46 * f.c.s, ry = 78 * f.c.s; if (stw.ward == "hex") { const p = []; for (let i = 0; i <= 6; i++) p.push(x + Math.cos(i * TAU / 6) * rx * 1.1, cy + Math.sin(i * TAU / 6) * ry); line(g, p, stw.c1, 5); line(g, p, stw.c2, 2); } else if (stw.ward == "runes") for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + T * .05; glyph(g, x + Math.cos(a) * rx, cy + Math.sin(a) * ry, 9, stw.rune, i, stw.c2); } else { g.save(); g.globalAlpha = .22; g.fillStyle = stw.c1; g.beginPath(); g.ellipse(x, cy, rx, ry, 0, 0, TAU); g.fill(); g.restore(); ringAt(g, x, cy, rx, ry, stw.c2, 2.4); ringAt(g, x, cy, rx * .9, ry * .9, stw.c1, 2, T * .08, T * .08 + 2); } }
 };
 const spellFx = (g, e) => {
   const st = e.st, k = e.t / e.life, x = e.x, f = e.f, fade = Math.min(1, (e.life - e.t) / 8), y = (e.y || 0) + FL;
-  if (RFX[e.k]) return RFX[e.k](g, e, x, y);
+  const X = RFX[e.k] || EFX[e.k];
+  if (X) return X(g, e, x, y);
   if (e.k == "impact") { const r = 14 + k * 46; if (st.impact == "circle") sigil(g, x, y, r, st, 1, 1 - k); else if (st.impact == "shards") for (let i = 0; i < 8; i++) mote(g, x + Math.cos(i * .8) * r * 1.3, y + Math.sin(i * .8) * r, 7 * (1 - k), "shard", i % 2 ? st.c1 : st.c2); else { bloom(g, x, y, r * 1.6, st.c1, 1 - k); for (let i = 0; i < 9; i++) mote(g, x + Math.cos(i * .7) * r, y + Math.sin(i * .7) * r, 5 * (1 - k), st.spark, i % 2 ? st.c1 : st.c2); } return; }
   if (e.k == "sword") { const a = lerp(-2.2, .5, clamp((e.t - 3) / 9, 0, 1)); g.save(); g.translate(f.x + e.dir * 20, f.y + FL - 90); g.scale(e.dir, 1); g.rotate(a); g.globalAlpha = fade; bloom(g, 90, 0, 90, st.c1, .7 * st.glow); pg(g, [20, -12, 140, -10, 168, 0, 140, 10, 20, 12], st.c1); pg(g, [28, -4, 140, -4, 156, 0, 140, 2, 28, 2], st.c2, 0); pg(g, [12, -24, 22, -24, 22, 24, 12, 24], st.c2); for (let i = 0; i < 4; i++) glyph(g, 48 + i * 26, 0, 6, st.rune, i, st.c1); g.restore(); if (e.t > 5 && e.t < 16) ringAt(g, f.x + e.dir * 20, f.y + FL - 90, 130, 110, st.c2, 3, e.dir > 0 ? -1.4 : Math.PI - .4, e.dir > 0 ? .4 : Math.PI + 1.4); }
   else if (e.k == "whip" || e.k == "chain") { const reach = (e.k == "whip" ? 250 : 360) * Math.sin(Math.PI * clamp(e.t / (e.life * .9), 0, 1)), x0 = f.x + e.dir * 30, y0 = f.y + FL - 84, p = []; const o = A(1 - e.side), len = e.held ? Math.abs(o.x - x0) : reach; for (let i = 0; i <= 14; i++) p.push(x0 + e.dir * len * i / 14, y0 + (e.k == "whip" ? Math.sin(i * .6 - e.t * .7) * 22 * (1 - i / 16) : Math.sin(i + T * .3) * 2)); if (e.k == "whip") { line(g, p, st.c1, 7); line(g, p, st.c2, 2.4); mote(g, p[28], p[29], 6, st.spark, st.c2); } else { for (let i = 0; i < p.length - 2; i += 2) ringAt(g, (p[i] + p[i + 2]) / 2, (p[i + 1] + p[i + 3]) / 2, Math.max(5, len / 30), i % 4 ? 3 : 6, i % 4 ? st.c2 : st.c1, 3); pg(g, [p[28], p[29] - 9, p[28] + e.dir * 14, p[29], p[28], p[29] + 9], st.c1); } }
@@ -202,6 +204,7 @@ const spellFx = (g, e) => {
 // A spell shot, drawn around 0,0
 const magicShot = (g, p, d) => {
   const st = p.st, r = p.r, t = p.t;
+  if (st.elem) return elemShot(g, p, d);
   if (p.shape == "missile") { g.rotate(Math.atan2(p.vy, p.vx)); for (let i = 1; i < 5; i++) mote(g, -16 - i * 8, Math.sin(t * .6 + i) * 3, 5 - i, "wisp", st.c2); solid(g, [-15, -6, 6, -6, 17, 0, 6, 6, -15, 6], st); solid(g, [-15, -6, -22, -13, -8, -6], st); solid(g, [-15, 6, -22, 13, -8, 6], st); return; }
   if (p.shape == "blade") { g.rotate(Math.atan2(p.vy, p.vx)); pg(g, [-20, -4, 10, -4, 22, 0, 10, 4, -20, 4], st.c2); pg(g, [-20, -10, -15, -10, -15, 10, -20, 10], st.c1); return; }
   if (st.trail != "none") for (let i = 1; i < 6; i++) { const q = -d * r * i * .72; if (st.trail == "ribbon") line(g, [q + d * r * .7, Math.sin(t * .5 + i) * 7, q, Math.sin(t * .5 + i + 1) * 7], i % 2 ? st.c1 : st.c2, 7 - i); else mote(g, q, Math.sin(t * .4 + i * 2) * r * .5, r * (.34 - i * .04), st.spark, i % 2 ? st.c1 : st.c2); }
@@ -220,6 +223,6 @@ const creature = (g, m, x, y, d) => {
   g.restore();
 };
 const magicFx = (g) => {
-  for (const s of [0, 1]) { const f = A(s); if (!f.gone) casterFx(g, f); ringFxAt(g, f); }
+  for (const s of [0, 1]) { const f = A(s); if (!f.gone) casterFx(g, f); ringFxAt(g, f); gearFx(g, f); }
   for (const e of magic) { g.save(); spellFx(g, e); g.restore(); }
 };

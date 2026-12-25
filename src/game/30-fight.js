@@ -132,7 +132,7 @@ function hurt2(a, v, m, x, y, isP) {
     v.st = "fall";
     if (v.y >= 0) v.y = -1;
   }
-  if (m.school && v.hp > 0) (SCHOOLS[m.school] || RINGS[m.school]).hit(a, v, dm, x, y);
+  if (m.school && v.hp > 0) (SCHOOLS[m.school] || RINGS[m.school] || ELEMS[m.school]).hit(a, v, dm, x, y);
   const rv = ringOf(v);
   if (rv && rv.thorns && a.hp > 0) a.hp = Math.max(1, a.hp - dm * rv.thorns);
   tv.cT = 46;
