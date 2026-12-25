@@ -22,14 +22,14 @@ let bgL = [];
 let scene = "title", mode = "arcade", diff = 1, cur = 0, T = 0, paused = false, pcur = 0, showMoves = false, note = "", noteT = 0, teams, pr = [], fx = [], cam = 160, shake = 0, stop = 0, timer = 99, tk = 0, phase = "", pt = 0, msg = "", msgT = 0, tour = null, winner = 0, stI = 0, zoom = null, fin = null;
 let pick = [[], []], cs = [0, 3];
 // Match options: fighters per team (tags = size - 1), best-of rounds, and who picks the rival
-const match = { size: 2, rounds: 1, rival: "random" };
+const match = { size: 2, rounds: 1, rival: "choose" };
 let rno = 1, wins = [0, 0], need = 1, preset = null;
 const SIZES = [1, 2, 3], ROUNDS = [1, 3, 5, 7];
 const short = (s, n = 14) => s.length > n ? s.slice(0, n - 1) + ".." : s;
 // The next team-mate still standing, if any
 const nextUp = (t) => { for (let k = 1; k < t.m.length; k++) { const f = t.m[(t.a + k) % t.m.length]; if (f.hp > 0) return f; } return null; };
 const SK = "lanternclash.v1", sv = { diff: 1, mute: false, w: 0, l: 0, t: 0, tour: null };
-const save = () => { sv.diff = diff; sv.mute = mute; sv.gfx = gfx; sv.match = { ...match }; try { localStorage.setItem(SK, JSON.stringify(sv)); } catch (e) {} };
+const save = () => { sv.diff = diff; sv.mute = mute; sv.gfx = gfx; sv.match = { ...match, v: 2 }; try { localStorage.setItem(SK, JSON.stringify(sv)); } catch (e) {} };
 const load = () => {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(SK)); } catch (e) {}
@@ -38,7 +38,8 @@ const load = () => {
   const o = d.match || {};
   if (SIZES.includes(o.size)) match.size = o.size;
   if (ROUNDS.includes(o.rounds)) match.rounds = o.rounds;
-  if (o.rival == "choose") match.rival = o.rival;
+  // Older saves stored "random" without anyone choosing it, so only newer ones count
+  if (o.v == 2 && o.rival == "random") match.rival = o.rival;
   if ([0, 1, 2].includes(d.diff)) diff = d.diff;
   mute = d.mute === true;
   if (["auto", "high", "low"].includes(d.gfx)) gfx = d.gfx;

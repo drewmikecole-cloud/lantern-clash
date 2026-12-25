@@ -119,7 +119,6 @@ function go2(m) {
     const q = sv.tour;
     match.size = q.me.length;
     match.rounds = q.rounds || 1;
-    match.rival = "random";
     mode = "arcade";
     tour = { i: q.i, op: q.op };
     pick = [q.me, q.op[q.i]];
@@ -143,7 +142,7 @@ function setupRows() {
   const turn = (list, key) => (d) => { match[key] = list[(list.indexOf(match[key]) + d + list.length) % list.length]; save(); S.move(); };
   const rows = [["Fighters", ["1v1, no tags", "1v1, one tag", "1v1, two tags"][match.size - 1], turn(SIZES, "size")]];
   if (mode != "train") rows.push(["Rounds", match.rounds == 1 ? "One round" : "Best of " + match.rounds, turn(ROUNDS, "rounds")]);
-  if (mode != "vs") rows.push(["Rival", match.rival == "choose" ? "I choose" : mode == "arcade" ? "Random (3 matches)" : "Random", turn(["random", "choose"], "rival")]);
+  if (mode != "vs") rows.push(["Rival", match.rival == "choose" ? "I choose (1 match)" : mode == "arcade" ? "Random (3-match tour)" : "Random", turn(["random", "choose"], "rival")]);
   rows.push(["Choose fighters", "", toSelect], ["Back", "", () => { scene = "menu"; cur = 0; kz = Math.min(kz, 1); S.move(); }]);
   return rows;
 }
