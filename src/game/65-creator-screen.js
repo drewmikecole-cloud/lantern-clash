@@ -64,7 +64,7 @@ const Ed = (() => {
   const PANES = {
     photo: photoPane,
     face: () => [...tiles("Head shape", "shape", "head"), slide("jaw"), slide("len"), slide("head"), look("Skin tone", "skin", "skin"), ...tiles("Nose", "nose", "head"), ...tiles("Mouth", "mouth", "head"), look("Mouth color", "lips"), ...tiles("Marks", "marks", "head")],
-    eyes: () => [...tiles("Eyes", "eyes", "head"), look("Eye color", "eye", "eye"), ...tiles("Eyebrows", "brows", "head"), look("Eyebrow color", "brow", "hair"), ...tiles("Glasses and masks", "glasses", "head"), look("Glasses, mask or visor color", "glasses")],
+    eyes: () => [...tiles("Eyes", "eyes", "head"), look("Iris color", "eye", "eye"), look("Eye white color", "eye2", "eye"), el("p", {}, "Pick the same color for both to get solid eyes."), ...tiles("Eyebrows", "brows", "head"), look("Eyebrow color", "brow", "hair"), ...tiles("Glasses and masks", "glasses", "head"), look("Glasses, mask or visor color", "glasses")],
     hair: () => [...tiles("Hairstyle", "hair", "head"), look("Hair color", "hair", "hair"), ...tiles("Facial hair", "beard", "head"), look("Facial hair color", "beard", "hair")],
     body: () => [...tiles("Body type", "build", "body"), slide("tall"), slide("shoulders"), slide("leg"), el("p", {}, "Looks only. Size never changes reach, speed or health.")],
     top: () => [...tiles("Top", "torso", "torso"), look("Main color", "top"), look("Detail color", "top2"), ...tiles("Neck", "neck", "torso"), look("Neckwear and tie", "neck"), ...tiles("Belt", "belt", "torso"), look("Belt color", "belt")],
