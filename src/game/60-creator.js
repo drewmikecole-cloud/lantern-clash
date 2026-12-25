@@ -6,7 +6,7 @@ const POWERS = Object.fromEntries(Object.entries(ABILITIES).filter(([, a]) => !a
 const PASSIVE = ["fly", "speed", "strong", "tough", "heal", "energy"], ACTIVE = Object.keys(POWERS).filter((k) => !PASSIVE.includes(k));
 const SLOT = ["Special", "Forward + Special", "Down + Special", "Back + Special", "Air: Special", "Air: Forward + Special", "Air: Down + Special", "Air: Back + Special"];
 const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3] };
-const ELEM = { plain: ["Plain", ""], fire: ["Flaming", "#ff7a1f"], bolt: ["Electric", "#5ad0ff"], ice: ["Ice", "#a8f0ff"] };
+const ELEM = { plain: ["Plain", ""], fire: ["Flaming", "#ff7a1f"], bolt: ["Electric", "#5ad0ff"], ice: ["Ice", "#a8f0ff"], water: ["Water", "#2f9bff"] };
 const SUPERS = { beam: "Mega beam", rain: "Meteor storm", flurry: "Hyper combo" };
 const STYLES = {
   balanced: { n: "Balanced", t: "Even speed, strength and health.", spd: 3, hp: 1000, dmg: 1 },
@@ -86,6 +86,7 @@ const drawWeapon = (g, d, t, f) => {
   const z0 = w == "sword" || w == "great" ? 10 : len - 26, z1 = len;
   if (e == "fire") for (let i = 0; i < 6; i++) { const y = lerp(z0, z1, i / 5), q = i % 2 ? 1 : -1, k = 9 + (t * 3 + i * 5) % 9; lock(g, q * 4, y, q * (6 + k * .7), y - k * .5 + 9, 4.6, i % 3 ? "#ff7a1f" : "#ffd23a", q * 3); }
   if (e == "bolt") { g.lineWidth = 2; for (const [c, o] of [["#5ad0ff", 0], ["#ffffff", 3]]) { g.strokeStyle = c; g.beginPath(); for (let i = 0; i < 7; i++) g.lineTo(((i * 7 + (t >> 2) * 5 + o) % 5 - 2) * 5, lerp(z0 - 4, z1 + 4, i / 6)); g.stroke(); } }
+  if (e == "water") { g.lineWidth = 3; for (const [c, o] of [["#2f9bff", 0], ["#e8fbff", Math.PI]]) { g.strokeStyle = c; g.beginPath(); for (let i = 0; i <= 14; i++) g.lineTo(Math.sin(i * .9 - t * .3 + o) * 9, lerp(z0 - 4, z1 + 4, i / 14)); g.stroke(); } for (let i = 0; i < 4; i++) { const k = (t * .05 + i * .27) % 1; orb3(g, (i % 2 ? 1 : -1) * (8 + k * 8), lerp(z1, z0, i / 4) + k * 14, 3.4 * (1 - k * .5), "#2f9bff"); } }
   if (e == "ice") for (let i = 0; i < 5; i++) { const y = lerp(z0, z1, i / 4), q = i % 2 ? 1 : -1; pg(g, [q * 3, y - 4, q * (12 + i % 3 * 3), y + 4, q * 3, y + 4], i % 2 ? "#a8f0ff" : "#e8fdff", 1); }
 };
 const drawShield = (g, d, r = 20) => {
@@ -156,6 +157,8 @@ const newShots = (g, p, d) => {
   const r = p.r, t = p.t, k = p.k;
   if (k == "blast") { g.rotate(t * .3); pg(g, Array.from({ length: 12 }, (_, i) => { const a = i * TAU / 12, q = i % 2 ? r * .72 : r * 1.15; return [Math.cos(a) * q, Math.sin(a) * q]; }).flat(), p.c, 1); orb3(g, 0, 0, r * .62, "#ffffff"); return true; }
   if (k == "fireball") { g.scale(d, 1); for (let i = 0; i < 5; i++) lock(g, -r * .2, (i - 2) * r * .36, -r * (1.9 + (t + i * 2) % 4 * .22), (i - 2) * r * .3, r * .42, i % 2 ? "#ffb53a" : "#e8461a"); orb3(g, 0, 0, r, "#ff7a1f"); orb3(g, 2, 0, r * .55, "#ffe88a"); return true; }
+  if (k == "water") { g.scale(d, 1); for (let i = 0; i < 4; i++) orb3(g, -r * (1 + i * .65), Math.sin(t * .5 + i * 2) * r * .35, r * (.55 - i * .1), "#2f9bff"); orb3(g, 0, 0, r, "#2f9bff"); orb3(g, 3, -3, r * .42, "#e8fbff"); return true; }
+  if (k == "tide") { g.scale(d, 1); const q = Math.sin(t * .3) * 3; for (const [z, c] of [[1, "#14508f"], [.82, "#2f9bff"], [.55, "#8fd8ff"]]) { g.fillStyle = c; g.beginPath(); g.moveTo(-r * 2.2, r * 1.1); g.quadraticCurveTo(-r * .9, r * .8, -r * .5 * z, -r * 1.2 * z + q); g.quadraticCurveTo(r * .5 * z, -r * 1.9 * z + q, r * 1.3 * z, -r * .7 * z); g.quadraticCurveTo(r * .5 * z, -r * .8 * z, r * .7 * z, -r * .15 * z); g.quadraticCurveTo(r * 1.2 * z, r * .5, r * z, r * 1.1); g.closePath(); g.fill(); } for (let i = 0; i < 5; i++) orb3(g, r * (.2 + i * .25), -r * (1.25 - i * .16) + q + Math.sin(t * .6 + i) * 3, 3.6, "#e8fbff"); return true; }
   if (k == "bullet") { g.rotate(Math.atan2(p.vy, p.vx)); pg(g, [-16, -2.4, 4, -3.4, 10, 0, 4, 3.4, -16, 2.4], p.c, 1); pg(g, [-6, -1.2, 7, 0, -6, 1.2], "#fff", 0); return true; }
   if (k == "thunder") { g.save(); g.globalCompositeOperation = "lighter"; for (let i = 0; i < 3; i++) bolt(g, (R() - .5) * 40, -340, 0, 0, i ? "#5ad0ff" : p.c, 4 - i, 46); g.restore(); bloom(g, 0, 0, 90, "#8fdcff", 1); return true; }
   if (k == "shield") { g.scale(Math.cos(t * .5) * .35 + .75, 1); g.rotate(t * .5); if (p.own) drawShield(g, p.own, 17); return true; }

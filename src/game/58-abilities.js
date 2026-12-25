@@ -31,6 +31,8 @@ const ABILITIES = {
   fire: { n: "Fireball", t: "Sets the rival on fire.", kind: "projectile", move: { s: 11, a: 1, r: 22 }, shot: { r: 17, d: 72, kind: "fireball", el: "fire", c: "#ff6a1f" } },
   bolt: { n: "Lightning strike", t: "Thunder from the sky.", kind: "sky", move: { s: 13, a: 10, r: 18, p: "win" } },
   ice: { n: "Ice breath", t: "Freezes and slows.", kind: "beam", move: { s: 9, a: 28, r: 14, d: 21, re: 185, multi: 5, ev: 5, ray: "ice", el: "ice", col: "#a8f0ff", p: "eyes", w: "castW" } },
+  water: { n: "Water blast", t: "A pressure shot that shoves the rival back.", kind: "projectile", move: { s: 10, a: 1, r: 20 }, shot: { vx: 8, r: 15, d: 62, kind: "water", el: "water", c: "#38b6ff" } },
+  tide: { n: "Tidal wave", t: "A slow, low wave. Jump over it.", kind: "projectile", move: { s: 16, a: 1, r: 28, w: "upW" }, shot: { vx: 4.2, r: 30, d: 88, life: 130, low: 1, kind: "tide", el: "water", c: "#38b6ff" } },
   tele: { n: "Teleport strike", t: "Appear behind and hit.", kind: "teleport", d: 78 },
   slam: { n: "Ground slam", t: "Leap and crash down.", kind: "leap", d: 105 },
   dash: { n: "Power dash", t: "Charge through.", kind: "rush", v: 9, d: 82 },
@@ -45,6 +47,7 @@ const cast = (f, id) => { const a = ABILITIES[id]; KINDS[a.kind](f, a); };
 const STATUS = {
   fire: { key: "burn", time: 84, every: 12, dmg: 5 },
   ice: { key: "chill", time: 110, slow: .55 },
+  water: { push: 1.8, hit: (x, y) => { spark2(x, y, 12, "#38b6ff", 6); spark2(x, y, 5, "#e8fbff", 4); } },
   bolt: { stun: 7, hit: (x, y) => spark2(x, y, 10, "#5ad0ff", 7) }
 };
 

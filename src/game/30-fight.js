@@ -74,7 +74,7 @@ function superM2(f) {
 }
 function shoot2(f, o) {
   const n = o.fan ? o.n : 1;
-  for (let i = 0; i < n; i++) fire({ s: f.side, x: f.x + f.dir * 44, y: f.y - (o.low ? 18 : 82 * f.c.s * 0.95), vx: o.vx * f.dir, vy: (o.vy || 0) + (o.fan ? (i - (n - 1) / 2) * o.fan : 0), g: o.g || 0, r: o.r, d: o.d, l: o.life, k: o.kind, c: o.c || f.c.glow, c2: f.c.b, t: 0, el: o.el, own: f.c.custom });
+  for (let i = 0; i < n; i++) fire({ s: f.side, x: f.x + f.dir * 44, y: f.y - (o.low ? o.kind == "tide" ? 34 : 18 : 82 * f.c.s * 0.95), vx: o.vx * f.dir, vy: (o.vy || 0) + (o.fan ? (i - (n - 1) / 2) * o.fan : 0), g: o.g || 0, r: o.r, d: o.d, l: o.life, k: o.kind, c: o.c || f.c.glow, c2: f.c.b, t: 0, el: o.el, own: f.c.custom });
   if (f.c.custom && f.air) for (const p of pr.slice(-n)) { const e = opp(f), far = Math.abs(e.x - p.x) / Math.abs(p.vx) || 1; p.vy = clamp((e.y - 70 - p.y) / far, -6, 6); }
   S.proj();
 }
@@ -116,9 +116,9 @@ function hurt2(a, v, m, x, y, isP) {
   burst2(x, y, big ? "#ff8a2b" : "#fff1a0", big ? 30 : 19);
   spark2(x, y, big ? 20 : 9, R() > 0.5 ? "#fff1d0" : a.c.glow);
   v.fl = 4;
-  v.vx = dr * m.kb;
-  set(v, "hit");
   const e = STATUS[m.el];
+  v.vx = dr * m.kb * (e && e.push || 1);
+  set(v, "hit");
   v.sn = m.st - Math.min(8, ta.combo >> 1) + (e && e.stun || 0);
   v.flying = false;
   if (e && e.key) v[e.key] = e.time;
