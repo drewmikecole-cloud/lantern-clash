@@ -6,7 +6,9 @@ const POWERS = Object.fromEntries(Object.entries(ABILITIES).filter(([, a]) => !a
 const PASSIVE = ["fly", "speed", "strong", "tough", "heal", "energy"], ACTIVE = Object.keys(POWERS).filter((k) => !PASSIVE.includes(k));
 const SPELLKEYS = ACTIVE.filter((k) => ABILITIES[k].magic), RINGKEYS = ACTIVE.filter((k) => ABILITIES[k].ring), ELEMKEYS = ACTIVE.filter((k) => ABILITIES[k].elem);
 const SLOT = ["Special", "Forward + Special", "Down + Special", "Back + Special", "Air: Special", "Air: Forward + Special", "Air: Down + Special", "Air: Back + Special"];
-const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3], bow: ["Bow and arrow", 0, 1, 0, 0, 4] };
+const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3], bow: ["Bow and arrow", 0, 1, 0, 0, 4], katana: ["Katana", 34, 1.22, 0, 1], saber: ["Energy sword", 34, 1.25, 0, 1], relic: ["Relic gauntlet", 0, 1, 0, 0, 5] };
+// Weapons that can be carried one or two at a time
+const PAIRED = { katana: 1, saber: 1 };
 const ELEM = { plain: ["Plain", ""], fire: ["Flaming", "#ff7a1f"], bolt: ["Electric", "#5ad0ff"], ice: ["Ice", "#a8f0ff"], water: ["Water", "#2f9bff"] };
 const SUPERS = { beam: "Mega beam", rain: "Meteor storm", flurry: "Hyper combo", water: "Tsunami" };
 const STYLES = {
@@ -21,7 +23,7 @@ const OPTS = { style: Object.keys(STYLES), fx: Object.keys(AURAS), wp: Object.ke
 // Effects the player can recolor: [key, label, normal color]
 const PCOLORS = [["laser", "Laser vision", "#ff2a2a"], ["chest", "Chest blast", ""], ["fists", "Fist blasts", ""], ["fire", "Fireball", "#ff7a1f"], ["ice", "Ice breath", "#a8f0ff"], ["bolt", "Lightning strike", "#5ad0ff"], ["water", "Water blast", "#2f9bff"], ["tide", "Tidal wave", "#2f9bff"], ["super", "Super move", ""], ["weapon", "Weapon shots and glow", ""]];
 // A saved fighter: look (appearance only) and moves (combat only). Neither affects the other.
-const NEWMOVES = () => ({ style: "balanced", pw: ["laser", "fists", "chest"], su: "beam", fx: "flames", glow: "#38c8ff", wp: "none", el: "plain", wc: "#cfd8e6", shield: "none", s1: "#b3272f", s2: "#f0e6c8", em: "bolt", sz: 1, school: "arcane", mc1: "", mc2: "", glowAmt: 1, ring: "determination", rc1: "", rc2: "", rglow: 1, ecol: {}, eglow: 1, pcol: {}, ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1][0]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1][0]])) });
+const NEWMOVES = () => ({ style: "balanced", pw: ["laser", "fists", "chest"], su: "beam", fx: "flames", glow: "#38c8ff", wp: "none", el: "plain", wc: "#cfd8e6", shield: "none", s1: "#b3272f", s2: "#f0e6c8", em: "bolt", sz: 1, school: "arcane", mc1: "", mc2: "", glowAmt: 1, ring: "determination", rc1: "", rc2: "", rglow: 1, ecol: {}, eglow: 1, pcol: {}, wq: 1, bc: "#30d0ff", ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1][0]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1][0]])) });
 const NEWC = () => ({ v: 2, name: "New hero", look: NEWLOOK(), moves: NEWMOVES() });
 const HEX = /^#[0-9a-f]{6}$/i;
 // Fighters made with the first creator are converted: same colors, powers and gear, new art
@@ -45,6 +47,8 @@ const cleanC = (d) => {
   if (m.sz >= .7 && m.sz <= 1.4) n.moves.sz = +m.sz;
   if (m.rglow >= .3 && m.rglow <= 1.8) n.moves.rglow = +m.rglow;
   if (m.eglow >= .3 && m.eglow <= 1.8) n.moves.eglow = +m.eglow;
+  if (m.wq == 2) n.moves.wq = 2;
+  if (HEX.test(m.bc)) n.moves.bc = m.bc;
   n.moves.ecol = {};
   n.moves.pcol = {};
   for (const [k] of PCOLORS) if (m.pcol && HEX.test(m.pcol[k])) n.moves.pcol[k] = m.pcol[k];
@@ -79,8 +83,16 @@ const customBack = (g, d, x, y, t, f) => {
   else { for (const o of [-20, -9]) { pg(g, [x + o - 5, y - 10, x + o + 5, y - 10, x + o + 6, y + 20, x + o - 6, y + 20], "#8a93a8"); pg(g, [x + o - 5, y - 10, x + o, y - 19, x + o + 5, y - 10], d.c2); const k = f.flying || f.air ? 26 : 9; lock(g, x + o, y + 21, x + o - 3, y + 24 + k + (t >> 1) % 3 * 4, 5.4, "#ff7a2a"); lock(g, x + o, y + 21, x + o - 2, y + 22 + k * .5, 3, "#ffe45a"); } }
 };
 // Weapon along +y from the hand
+// An original armored glove with one large crystal in a claw setting
+const drawRelic = (g, d, z) => {
+  const m = d.wc, k = d.bc, q = z * 1.2;
+  pg(g, [-q, -q * 1.9, q, -q * 1.9, q * .75, -q * .5, q * 1.05, q * .5, q * .4, q * 1.15, -q * .7, q, -q * 1.05, 0, -q * .75, -q * .5], m, 1.4);
+  pg(g, [-q * .8, -q * 1.7, -q * .15, -q * 1.7, -q * .3, -q * .7, -q * .55, -q * .7], mixHex(m, "#ffffff", .5), 0);
+  pg(g, [-q * 1.35, -q * 2.3, -q * .6, -q * 1.7, -q * 1, -q * 1.3], m, 1.2); pg(g, [q * 1.35, -q * 2.3, q * .6, -q * 1.7, q * 1, -q * 1.3], m, 1.2);
+  pg(g, [0, -q * .6, q * .62, 0, 0, q * .8, -q * .62, 0], k, 1.4); pg(g, [0, -q * .35, q * .25, 0, -q * .2, q * .1], mixHex(k, "#ffffff", .8), 0);
+};
 const drawWeapon = (g, d, t, f) => {
-  const w = d.wp, m = d.wc, e = d.el, tr = d.c3, wood = "#7a4a2c", lit = shade2(m, .5), len = { sword: 52, great: 70, hammer: 54, axe: 56, trident: 68, spear: 74 }[w];
+  const w = d.wp, m = d.wc, e = d.el, tr = d.c3, wood = "#7a4a2c", lit = shade2(m, .5), len = { sword: 52, great: 70, hammer: 54, axe: 56, trident: 68, spear: 74, katana: 62, saber: 62 }[w];
   if (w == "bow") {
     // The limbs stand upright in the fist; the string draws back while aiming
     const pull = f.st == "atk" && f.mv && f.mv.sh && f.mv.sh.kind == "arrow" && f.t < f.mv.s ? Math.min(1, f.t / f.mv.s) : 0, hi = (d.pcol || {}).weapon || ELEM[e][1];
@@ -97,7 +109,15 @@ const drawWeapon = (g, d, t, f) => {
     pg(g, [-4, -8, 4, -8, 5, L, -4, L], m); pg(g, [-3, -6, 0, -6, 0, L - 2, -3, L - 2], lit, 0); pg(g, [4, -6, 13, -9, 14, -3, 5, 3], "#3a3f4e"); pg(g, [-2, L, 3, L, 3, L + 5, -2, L + 5], tr, 1); if (w == "rifle") { pg(g, [-8, 6, -4, 6, -4, 20, -8, 20], "#3a3f4e", 1); pg(g, [-4, -8, 5, -8, 8, -24, -2, -24], shade22(m)); }
     if (e != "plain") { g.fillStyle = (d.pcol || {}).weapon || ELEM[e][1]; for (let i = 0; i < 3; i++) g.fillRect(-1, 2 + i * 6, 4, 3); if (f.st == "atk") lock(g, 0, L + 5, (t % 3) * 2 - 2, L + 17, 4, (d.pcol || {}).weapon || ELEM[e][1]); } g.restore(); return;
   }
-  if (w == "sword" || w == "great") { const b = w == "great" ? 8 : 4.6; pg(g, [-b, 4, b, 4, b, len - 12, 0, len, -b, len - 12], m); pg(g, [-b, 5, 0, 5, 0, len - 2, -b, len - 12], lit, 0); pg(g, [-b * 2.1, 0, b * 2.1, 0, b * 1.8, 5, -b * 1.8, 5], tr, 1.2); pg(g, [-2, -11, 2, -11, 2, 0, -2, 0], wood, 1); }
+  if (w == "katana") {
+    pg(g, [-3.4, 4, 3.4, 4, 5.4, len * .55, 9, len, 2, len - 8, -2.6, len * .5], m); pg(g, [-3, 5, -.4, 5, 1.6, len * .55, 6, len - 5, 0, len - 12, -2.4, len * .5], lit, 0);
+    pg(g, [-7, 1, 7, 1, 7, 5, -7, 5], tr, 1.2); pg(g, [-2.8, -16, 2.8, -16, 2.8, 1, -2.8, 1], "#241a26", 1.2); g.fillStyle = tr; for (let i = 0; i < 3; i++) g.fillRect(-2.6, -13 + i * 4.6, 5.2, 1.8);
+  }
+  else if (w == "saber") {
+    pg(g, [-3.6, -14, 3.6, -14, 3.6, 5, -3.6, 5], m, 1.4); g.fillStyle = "#241a26"; for (let i = 0; i < 3; i++) g.fillRect(-3.6, -11 + i * 4.6, 7.2, 2);
+    pg(g, [-4.6, 5, 4.6, 5, 4.6, len - 4, 2.4, len + 2, -2.4, len + 2, -4.6, len - 4], d.bc, 1); pg(g, [-1.8, 6, 1.8, 6, 1.8, len - 3, 0, len - 1, -1.8, len - 3], mixHex(d.bc, "#ffffff", .85), 0);
+  }
+  else if (w == "sword" || w == "great") { const b = w == "great" ? 8 : 4.6; pg(g, [-b, 4, b, 4, b, len - 12, 0, len, -b, len - 12], m); pg(g, [-b, 5, 0, 5, 0, len - 2, -b, len - 12], lit, 0); pg(g, [-b * 2.1, 0, b * 2.1, 0, b * 1.8, 5, -b * 1.8, 5], tr, 1.2); pg(g, [-2, -11, 2, -11, 2, 0, -2, 0], wood, 1); }
   else {
     pg(g, [-2.2, -26, 2.2, -26, 2.2, len - 6, -2.2, len - 6], wood, 1.2);
     if (w == "hammer") { pg(g, [-17, len - 18, 17, len - 18, 19, len - 14, 19, len + 2, 17, len + 6, -17, len + 6, -19, len + 2, -19, len - 14], m); pg(g, [-17, len - 16, -3, len - 16, -3, len + 4, -17, len + 4], lit, 0); pg(g, [-5, len - 19, 5, len - 19, 5, len + 7, -5, len + 7], tr, 1.2); }
@@ -136,10 +156,12 @@ const tune = (f, m) => {
   if (c.kick && (m == M.H || m == M.FH)) n = { ...m, re: m.re + 14, y0: 30, w: "kickW", p: "kick" };
   if (c.jab && (m == M.L || m == M.CL || m == M.AL)) n = { ...m, s: 3, r: 6, re: m.re - 5, d: m.d * 1.1 };
   if (base && d.wp != "none") {
-    const col = (d.pcol || {}).weapon || ELEM[d.el][1] || undefined, el = d.el == "plain" ? "" : d.el;
-    if (W0[5]) { if (m == M.H || m == M.FH || m == M.AH) { const q = W0[5]; n = { ...m, s: 7, a: q == 1 ? 6 : 14, r: 14, re: 0, w: "cast", p: "cast", keep: 1, sh: q == 4 ? { vx: 14, vy: 0, r: 8, d: 72, life: 70, kind: "arrow", n: 1, gap: 4, el, c: col } : { vx: q == 3 ? 15 : 12, vy: 0, r: 7, d: q == 3 ? 34 : q == 2 ? 36 : 62, life: 60, kind: "bullet", n: q == 1 ? 1 : q, gap: 4, el, c: col } }; if (q == 4) n.s = 11; } }
+    const col = (d.wp == "saber" || d.wp == "relic" ? d.bc : (d.pcol || {}).weapon) || ELEM[d.el][1] || undefined, el = d.el == "plain" ? "" : d.el;
+    if (W0[5]) { if (m == M.H || m == M.FH || m == M.AH) { const q = W0[5]; n = { ...m, s: 7, a: q == 1 ? 6 : 14, r: 14, re: 0, w: "cast", p: "cast", keep: 1, sh: q == 5 ? { vx: 9, vy: 0, r: 18, d: 78, life: 80, kind: "blast", n: 1, gap: 4, el, c: d.bc } : q == 4 ? { vx: 14, vy: 0, r: 8, d: 72, life: 70, kind: "arrow", n: 1, gap: 4, el, c: col } : { vx: q == 3 ? 15 : 12, vy: 0, r: 7, d: q == 3 ? 34 : q == 2 ? 36 : 62, life: 60, kind: "bullet", n: q == 1 ? 1 : q, gap: 4, el, c: col } }; if (q == 4) n.s = 11; } }
     else n = { ...m, re: m.re + W0[1], d: m.d * W0[2], s: m.s + (m.d > 40 ? W0[3] : W0[3] >> 1), r: m.r + (m.d > 40 ? W0[4] : W0[4] >> 1), y0: m.y0 - 6, y1: m.y1 + 14, el, col, p: m == M.L || m == M.H || m == M.FH ? "swing" : m.p, w: m == M.H || m == M.FH ? "upW" : m.w };
   }
+  // A second blade recovers faster and hits a little harder
+  if (base && d.wq == 2 && PAIRED[d.wp]) n = { ...n, r: Math.max(4, n.r - 3), d: n.d * 1.08 };
   if (c.fast) n = { ...n, s: Math.max(2, Math.round(n.s * .65)), r: Math.round(n.r * .65) };
   return n;
 };

@@ -13,7 +13,7 @@ const PARTS = {
   beard: [["none", "None"], ["stubble", "Stubble"], ["moustache", "Mustache"], ["goatee", "Goatee"], ["short", "Short beard"], ["full", "Full beard"], ["long", "Long beard"], ["burns", "Sideburns"]],
   marks: [["none", "None"], ["freckles", "Freckles"], ["mole", "Beauty mark"], ["scar", "Scar"], ["paint", "War paint"]],
   glasses: [["none", "None"], ["round", "Round"], ["square", "Square"], ["shades", "Sunglasses"], ["domino", "Hero mask"], ["visor", "Visor"]],
-  hat: [["none", "None"], ["band", "Headband"], ["cap", "Cap"], ["beanie", "Beanie"], ["hood", "Hood"], ["phones", "Headphones"], ["crown", "Crown"], ["horns", "Horns"], ["halo", "Halo"]],
+  hat: [["none", "None"], ["band", "Headband"], ["cap", "Cap"], ["beanie", "Beanie"], ["hood", "Hood"], ["phones", "Headphones"], ["crown", "Crown"], ["horns", "Horns"], ["halo", "Halo"], ["cowl", "Cowl"], ["eared", "Eared cowl"], ["horned", "Horned cowl"], ["warhelm", "War helm"], ["helm", "Full helmet"]],
   ears: [["none", "None"], ["stud", "Studs"], ["hoop", "Hoops"]],
   neck: [["none", "None"], ["scarf", "Scarf"], ["chain", "Chain"], ["medal", "Medal"]],
   build: [["slim", "Slim"], ["athletic", "Athletic"], ["strong", "Strong"], ["heavy", "Heavy"]],
@@ -60,7 +60,9 @@ const HAIRDO = {
   locs: { back(g, c, t, w) { for (let i = 0; i < 6; i++) lock(g, -9 + i * .6, -22 + i * 2, -25 + i * 4 - w * .8, 12 + (i % 3) * 5 + Math.sin(t * .1 + i) * 2.4, 3.8, i % 2 ? shade22(c) : c, -5); }, front(g, c, t, w) { skull(g, c, 1.6, -19); locks(g, c, [[-7, -24, -13 - w * .2, 8, 3.4, 3], [-5, -25, -8, 11, 3.4, 2], [-2, -29, -4, -10, 3.2, 1], [4, -30, 8, -16, 3.2, -1], [9, -28, 16, -11, 3.2, -2]]); } }
 };
 // Hats that sit over the hair hide its top; the sides and back still show
-const COVERS = { cap: 1, beanie: 1, hood: 1 };
+const COVERS = { cap: 1, beanie: 1, hood: 1, warhelm: 1 };
+// These hide the hair completely; the eyes are painted onto them
+const SEALED = { cowl: 1, eared: 1, horned: 1, helm: 1 };
 
 // ----- Face details are placed pixel by pixel after the sprite is cleaned up, so they never blur -----
 // K line, W white, I iris, P pupil, D dark iris, S shade, H light, B brow, M mouth, T teeth, R lips, F frame, G glass
@@ -79,7 +81,8 @@ const drawHead = (g, L, t, w, f) => {
   const jx = 6 + L.jaw * 4.6, bx = -2.6 - L.jaw * 3.4, cy = 1.8 + L.len * 2.4, my = L.len * 1;
   if (L.hat == "halo") { const y = -44 + Math.sin(t * .08) * 1.5; for (const [c, q] of [[shade2(C.hat, -.6), 6], [C.hat, 3]]) { g.strokeStyle = c; g.lineWidth = q; g.beginPath(); g.ellipse(1, y, 14, 4.4, 0, 0, TAU); g.stroke(); } }
   if (L.hat == "hood") pg(g, [-8, 7, -17, 0, -19, -16, -13, -31, 0, -37, 12, -32, 12, -20, 4, 2], shade22(C.hat));
-  if (do_.back && !(cover && (L.hair == "spiky" || L.hair == "bun")) && L.hat != "hood") do_.back(g, C.hair, t, w, C.skin);
+  const sealed = SEALED[L.hat];
+  if (do_.back && !sealed && !(cover && (L.hair == "spiky" || L.hair == "bun")) && L.hat != "hood") do_.back(g, C.hair, t, w, C.skin);
   // Neck, ear, face
   tube(g, -2, 7, 5, 0, -3, 4.6, shade22(C.skin), 0);
   const face = [-10, -21, -7, -24, 9, -24, 13, -20, 14, -14, 13.4, -8, jx + 1.6, -.6 + my, 5.6, cy, 1.6, cy, bx, -1.8 + my * .6, -8.4, -9];
@@ -97,8 +100,16 @@ const drawHead = (g, L, t, w, f) => {
   }
   // Hair, then headwear
   if (cover) { g.save(); g.beginPath(); g.rect(-60, -19, 120, 90); g.clip(); if (L.hat != "hood" && do_.front) do_.front(g, C.hair, t, w, C.skin); g.restore(); }
-  else if (do_.front) do_.front(g, C.hair, t, w, C.skin);
+  else if (do_.front && !sealed) do_.front(g, C.hair, t, w, C.skin);
   const H = C.hat;
+  if (sealed) {
+    if (L.hat == "eared") for (const [x, d] of [[-8, -1], [7, 1]]) pg(g, [x - 5, -27, x + d * 3, -43, x + 5, -28], H);
+    if (L.hat == "horned") for (const x of [-6, 9]) pg(g, [x - 4, -28, x + 1, -38, x + 4, -28], shade2(H, -.2));
+    const shell = L.hat == "helm" ? [-13, 0, -15, -18, -10, -30, 2, -34, 13, -29, 16, -19, 15, -6, 12, 2 + my, 3, cy + 1.6, -7, 3] : [-11, -2, -14, -18, -9, -29, 2, -32.6, 12, -28, 15, -19, 14, -8, 7, -7, 2, -5, -1, -1, -6, 1];
+    pg(g, shell, H); pg(g, [-12, -16, -8, -27, 1, -30.6, -3, -26, -8, -16], shade2(H, .3), 0); tones.push(H, shade2(H, .3));
+    if (L.hat == "helm") { pg(g, [-2, -17, 15.6, -17, 15.4, -7.4, 0, -8.4], shade2(H, -.5), 0); pg(g, [1, -4, 13.6, -4, 12, 0, 3, 0], shade22(H), 1); tones.push(shade2(H, -.5)); }
+  }
+  if (L.hat == "warhelm") { pg(g, [-14, -8, -15.6, -22, -9, -33, 3, -36, 13, -31, 17, -20, 9, -22, -1, -20.6, -4, -14, -3, -2, -10, 1], H); pg(g, [-12.6, -20, -7, -30, 2, -33, -2, -27, -9, -18], shade2(H, .34), 0); pg(g, [-4, -35, 1, -41, 9, -39, 14, -31, 8, -33, 1, -34], shade22(H), 1.3); pg(g, [-12, -23, 16.6, -23.6, 17, -20, -12, -19], shade22(H), 1); pg(g, [8, -2, 14, -10, 15.4, -3, 11, 2.4], shade22(H), 1); }
   if (L.hat == "band") { pg(g, [-13, -21.4, 0, -23, 15, -22, 15.4, -17.6, 0, -18.4, -13, -16.6], H, 1.3); pg(g, [-11, -20.6, 0, -22, 4, -22, 4, -20.6, -11, -19], shade2(H, .4), 0); locks(g, H, [[-12, -19, -32 - w, -21 + Math.sin(t * .14) * 5, 3.2, 4], [-12, -18, -27 - w, -12 + Math.sin(t * .14 + 1) * 5, 2.8, 3]]); }
   if (L.hat == "cap") { pg(g, [-13.6, -17, -13, -27, -6, -33.4, 5, -33.4, 13, -28, 15, -19, 1, -20.4], H); pg(g, [-11, -21, -9.6, -27, -4, -31.4, 1, -31.4, -4, -26, -6, -20.6], shade2(H, .34), 0); pg(g, [5, -21.6, 14.6, -21.6, 25, -17.4, 24, -14.6, 10, -17.4], shade22(H)); }
   if (L.hat == "beanie") { pg(g, [-13, -19, -12.6, -29, -5, -36, 5, -36, 12.6, -30, 14.4, -19], H); pg(g, [-11, -22, -9.6, -29, -4, -33.6, 0, -33.6, -5, -28, -6, -22], shade2(H, .34), 0); pg(g, [-14, -22.6, 15.4, -22.6, 15.8, -16.4, 0, -17.8, -14, -15.6], shade22(H), 1.3); }
@@ -109,12 +120,13 @@ const drawHead = (g, L, t, w, f) => {
   // Pixel details
   const q = g.getTransform(), at = (x, y) => [Math.round(q.a * x + q.c * y + q.e), Math.round(q.b * x + q.d * y + q.f)], turn = Math.round(Math.atan2(q.b, q.a) / (Math.PI / 2)), px = [], put = (x, y, rows, dy = 0, dx = 0) => rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] != ".") px.push([at(x, y), i + dx, j + dy, r[i]]); });
   if (L.marks == "freckles") put(-1, -8.4, ["S.S...S.", ".S...S.S"]); if (L.marks == "mole") put(11, -4.6, ["K"]); if (L.marks == "paint") { put(.2, -10, ["RRRR", ".RR."]); put(9, -10, ["RRR", ".R."]); }
-  put(6.4, -11.4 + my * .4, NOSES[L.nose]); put(b == "none" || b == "stubble" ? 3.4 : 4, -3 + my * .9, MOUTHS[L.mouth]);
+  if (!sealed) put(6.4, -11.4 + my * .4, NOSES[L.nose]);
+  if (L.hat != "helm") put(b == "none" || b == "stubble" ? 3.4 : 4, -3 + my * .9, MOUTHS[L.mouth]);
   if (b == "moustache") put(3.4, -4.8 + my * .9, [".QQQQQ.", "QQ...QQ"]);
   // Moustache joined to a chin patch in a ring around the mouth
   if (b == "goatee") put(3.4, -4.8 + my * .9, [".QQQQQ.", "Q.....Q", "Q.....Q", ".QQQQQ.", "..QQQ.."]);
   const shut = [["....", "KKKK"], ["...", "KKK"]], ey = blink ? shut : EYES[L.eyes], ex = L.eyes == "wide" || L.eyes == "lash" ? -1 : 0;
-  put(.6, -14, ey[0], 0, ex); put(9, -14, ey[1]); const B = BROWS[L.brows]; put(.6, -14, B[0], -1 - B[0].length); put(9, -14, B[1], -1 - B[1].length);
+  put(.6, -14, ey[0], 0, ex); put(9, -14, ey[1]); const B = BROWS[L.brows]; if (!sealed) { put(.6, -14, B[0], -1 - B[0].length); put(9, -14, B[1], -1 - B[1].length); }
   if (L.marks == "scar") put(2.6, -17.4, ["R...", "R...", ".R..", ".R..", ".R..", "..R."]);
   if (L.glasses == "visor") { const r = FRAMES.visor; put(.6, -14, r[0].map((v) => v.replace(/H/g, "Z")), -1, -2); put(9, -14, r[1].map((v) => v.replace(/H/g, "Z")), -1, -1); put(.6, -14, ["FFF"], 0, -4); }
   else if (L.glasses == "domino") { const r = FRAMES.domino; put(.6, -14, r[0], -1, -2); put(9, -14, r[1], -1, -1); put(.6, -14, ["F", "F"], 0, 5); put(.6, -14, ["FFF"], 0, -4); }
@@ -143,11 +155,12 @@ const drawCustom = (g, c, p, t, f) => {
   if (L.belt == "sash") locks(g, C.belt, [[-6, hy, -22 - wind * 1.6, hy + 22 + Math.sin(t * .12) * 4, 4.4, -5], [-6, hy, -14 - wind * 1.3, hy + 27 + Math.sin(t * .12 + 1) * 4, 4, -4]]);
   const hand = (x, y, a, front, d) => {
     g.save(); g.translate(x, y); g.rotate(-a);
-    if (d0 && d0.wp != "none" && (front || d0.wp == "twin")) drawWeapon(g, d0, t, f);
+    if (d0 && d0.wp != "none" && d0.wp != "relic" && (front || d0.wp == "twin" || d0.wq == 2 && PAIRED[d0.wp])) drawWeapon(g, d0, t, f);
     const z = 5.4 + m * 1.7 + (L.hands == "gaunt" ? 1.6 : 0), col = L.hands == "bare" ? C.skin : L.hands == "wraps" ? mixHex(C.hands, "#f0e8d8", .5) : C.hands;
     pg(g, [-z * .8, -z * .7, z * .8, -z * .7, z, z * .5, z * .4, z, -z * .7, z * .9, -z, z * .1], D(col, d)); g.fillStyle = shade2(col, d ? -.1 : .36); g.fillRect(-z * .6, -z * .5, z * .8, z * .4);
     if (L.hands == "gaunt") pg(g, [-z, -z * 1.3, z, -z * 1.3, z * .9, -z * .4, -z * .9, -z * .4], D(C.armor, d), 1.2); if (L.hands == "bare" || L.hands == "wraps") { g.fillStyle = ink(C.skin); for (const k of [-.25, .3]) g.fillRect(z * k, z * .35, 1.4, z * .5); }
     if (front && d0 && ringOn(d0)) { const k = d0.rc1 || (RINGS[d0.ring] || RINGS.determination).c1, hi = d0.rc2 || (RINGS[d0.ring] || RINGS.determination).c2, q = d0.rstyle; g.fillStyle = k; g.fillRect(-z * .95, z * .05, z * 1.9, q == "twin" ? 1.8 : 3); if (q == "twin") g.fillRect(-z * .95, z * .5, z * 1.9, 1.8); g.fillStyle = hi; if (q == "signet") g.fillRect(z * .05, -z * .15, 5, 5); else if (q == "gem") pg(g, [z * .35, -z * .55, z * .75, z * .1, z * .35, z * .7, -z * .05, z * .1], hi, 1); else g.fillRect(z * .2, z * .1, 2.4, 2.4); }
+    if (front && d0 && d0.wp == "relic") drawRelic(g, d0, z);
     g.restore();
   };
   const doArm = (q, d, fr) => {
