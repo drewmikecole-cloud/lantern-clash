@@ -22,7 +22,7 @@ try {
   assert.equal(await page.evaluate(() => LC.scene), "title"); step("title screen");
 
   await page.touchscreen.tap(420, 150); await page.waitForFunction(() => LC.scene == "menu" && LC.cam == 1);
-  await page.touchscreen.tap(80, 105); await page.waitForFunction(() => LC.scene == "setup"); await page.waitForTimeout(300); await page.keyboard.press("Enter"); await page.waitForFunction(() => LC.scene == "select" && LC.zoom == 1); step("menu, match setup and zoom to fighter select");
+  await page.touchscreen.tap(80, 105); await page.waitForFunction(() => LC.scene == "setup"); await page.waitForTimeout(500); await page.keyboard.press("Enter", { delay: 150 }); await page.waitForFunction(() => LC.scene == "select" && LC.zoom == 1); step("menu, match setup and zoom to fighter select");
 
   await page.evaluate(() => { requestAnimationFrame = () => 0; }); await page.waitForTimeout(80);
   await page.evaluate(() => {
@@ -61,8 +61,11 @@ try {
   // Creator: open it, make a fighter from a picture with no face, move around with the arrow keys
   await page.reload(); await page.waitForTimeout(300);
   await page.touchscreen.tap(420, 150); await page.waitForFunction(() => LC.scene == "menu" && LC.cam == 1);
-  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter"); await page.waitForFunction(() => LC.editing); step("creator opens");
+  // Held briefly and spaced out, so a slow machine still sees each press
+  const tap = async (k) => { await page.keyboard.press(k, { delay: 150 }); await page.waitForTimeout(250); };
+  await page.waitForTimeout(300);
+  for (let i = 0; i < 3; i++) await tap("ArrowDown");
+  await tap("Enter"); await page.waitForFunction(() => LC.editing); step("creator opens");
   const blank = await page.evaluate(() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.fillStyle = "#789"; g.fillRect(0, 0, 256, 256); return c.toDataURL().split(",")[1]; });
   await page.setInputFiles("#cfile", { name: "wall.png", mimeType: "image/png", buffer: Buffer.from(blank, "base64") });
   await page.waitForFunction(() => /face/i.test(document.getElementById("cmsg").textContent), null, { timeout: 60000 }); step("photo reader loads and runs on this device");
