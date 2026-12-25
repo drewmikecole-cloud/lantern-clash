@@ -64,6 +64,8 @@ function special2(f, d) {
   KINDS[{ rush: "rush", rise: "rise", tele: "teleport", leap: "leap" }[q.k]](f, { ...q, d: q.d || 60 });
 }
 const superTint = (f) => ((f.c.custom || {}).pcol || {}).super || "";
+// The color of everything a super draws
+const superGlow = (f) => superTint(f) || f.c.glow;
 function superM2(f) {
   const t = teams[f.side];
   t.mt -= 100;
@@ -118,7 +120,7 @@ function hurt2(a, v, m, x, y, isP) {
   shake = Math.max(shake, big ? 6 : 2);
   S.hit(big ? 1 : 0);
   burst2(x, y, big ? "#ff8a2b" : "#fff1a0", big ? 30 : 19);
-  spark2(x, y, big ? 20 : 9, R() > 0.5 ? "#fff1d0" : a.c.glow);
+  spark2(x, y, big ? 20 : 9, R() > 0.5 ? "#fff1d0" : a.mv && a.st == "atk" && a.mv.sup ? superGlow(a) : a.c.glow);
   v.fl = 4;
   const e = STATUS[m.el];
   v.vx = dr * m.kb * (e && e.push || 1);

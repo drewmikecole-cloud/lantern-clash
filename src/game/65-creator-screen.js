@@ -111,7 +111,9 @@ const Ed = (() => {
         el("label", { className: "csl" }, el("span", {}, "Glow"), el("input", { type: "range", id: "r-glow", min: .3, max: 1.8, step: .1, value: M1().glowAmt, oninput: (e) => change(() => { M1().glowAmt = +e.target.value; }, "glow") })),
         ...Object.entries(MLOOK).flatMap(([key, [title]]) => row(title, key, (v) => v == "auto" ? "School" : v[0].toUpperCase() + v.slice(1)))];
     },
-    super: () => [...row("Super move", "su", (v) => SUPERS[v]), el("p", {}, "Costs one bar of meter.")],
+    super: () => [...row("Super move", "su", (v) => SUPERS[v]), el("p", {}, "Costs one bar of meter."),
+      el("h3", {}, "Super color"), el("label", { className: "csl" }, el("span", {}, "Color"), el("input", { type: "color", id: "su-color", value: (M1().pcol || {}).super || M1().glow, oninput: (e) => change(() => { M1().pcol = { ...M1().pcol, super: e.target.value }; }, "pcsuper"), onchange: () => draw() })),
+      el("div", { className: "crow" }, btn("Use normal color", () => { change(() => { const p = { ...M1().pcol }; delete p.super; M1().pcol = p; }); draw(); }, { id: "su-reset" }))],
     weapon: () => { const w = M1().wp; const pair = PAIRED[w] ? [el("h3", {}, "How many"), el("div", { className: "crow" }, [1, 2].map((n) => btn(n == 1 ? "One" : "Two", () => { change(() => { M1().wq = n; }); draw(); }, { id: "m-wq-" + n, "aria-pressed": M1().wq == n })))] : [];
       const glow = w == "saber" || w == "relic" ? [mcolor(w == "saber" ? "Blade color" : "Crystal color", "bc")] : [];
       return [...row("Weapon", "wp", (v) => WEAPONS[v][0]), ...pair, ...glow, ...(w == "none" ? [] : [el("p", {}, WEAPONS[w][5] ? "Heavy fires. Light still punches." : "Light and Heavy swing it. Longer weapons reach farther, heavier ones hit harder but slower."), ...row("Element", "el", (v) => ELEM[v][0]), el("p", {}, { plain: "No extra effect.", fire: "Burns the rival for a moment.", bolt: "The rival recovers slower.", water: "Splashes and shoves the rival back.", ice: "The rival walks slower." }[M1().el]), mcolor("Metal color", "wc")])]; },

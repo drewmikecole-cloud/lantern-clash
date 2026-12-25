@@ -57,7 +57,7 @@ function hud2() {
     tx2(msg, VW / 2, 172, z, "#fff1d0", "center", 6);
   }
   if (zoom) {
-    const c = zoom.f.c, s = zoom.f.side, k = clamp((46 - zoom.t) / 8, 0, 1) * clamp(zoom.t / 6, 0, 1);
+    const c = { ...zoom.f.c, glow: superGlow(zoom.f) }, s = zoom.f.side, k = clamp((46 - zoom.t) / 8, 0, 1) * clamp(zoom.t / 6, 0, 1);
     G.save();
     G.globalAlpha = k;
     const lean = 26, top = 84, bh = 162;
