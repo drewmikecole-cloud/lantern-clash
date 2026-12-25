@@ -6,7 +6,7 @@ const POWERS = Object.fromEntries(Object.entries(ABILITIES).filter(([, a]) => !a
 const PASSIVE = ["fly", "speed", "strong", "tough", "heal", "energy"], ACTIVE = Object.keys(POWERS).filter((k) => !PASSIVE.includes(k));
 const SPELLKEYS = ACTIVE.filter((k) => ABILITIES[k].magic), RINGKEYS = ACTIVE.filter((k) => ABILITIES[k].ring), ELEMKEYS = ACTIVE.filter((k) => ABILITIES[k].elem);
 const SLOT = ["Special", "Forward + Special", "Down + Special", "Back + Special", "Air: Special", "Air: Forward + Special", "Air: Down + Special", "Air: Back + Special"];
-const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3] };
+const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3], bow: ["Bow and arrow", 0, 1, 0, 0, 4] };
 const ELEM = { plain: ["Plain", ""], fire: ["Flaming", "#ff7a1f"], bolt: ["Electric", "#5ad0ff"], ice: ["Ice", "#a8f0ff"], water: ["Water", "#2f9bff"] };
 const SUPERS = { beam: "Mega beam", rain: "Meteor storm", flurry: "Hyper combo", water: "Tsunami" };
 const STYLES = {
@@ -18,8 +18,10 @@ const STYLES = {
 };
 const AURAS = { flames: "Flames", bolt: "Lightning", ice: "Frost", water: "Water", stars: "Star dust", shadow: "Shadow", none: "None" };
 const OPTS = { style: Object.keys(STYLES), fx: Object.keys(AURAS), wp: Object.keys(WEAPONS), el: Object.keys(ELEM), shield: ["none", "round", "kite", "tower", "hex"], em: ["none", "bolt", "star", "cross", "flame", "eye"], su: Object.keys(SUPERS), school: Object.keys(SCHOOLS), ring: Object.keys(RINGS), ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1]])) };
+// Effects the player can recolor: [key, label, normal color]
+const PCOLORS = [["laser", "Laser vision", "#ff2a2a"], ["chest", "Chest blast", ""], ["fists", "Fist blasts", ""], ["fire", "Fireball", "#ff7a1f"], ["ice", "Ice breath", "#a8f0ff"], ["bolt", "Lightning strike", "#5ad0ff"], ["water", "Water blast", "#2f9bff"], ["tide", "Tidal wave", "#2f9bff"], ["super", "Super move", ""], ["weapon", "Weapon shots and glow", ""]];
 // A saved fighter: look (appearance only) and moves (combat only). Neither affects the other.
-const NEWMOVES = () => ({ style: "balanced", pw: ["laser", "fists", "chest"], su: "beam", fx: "flames", glow: "#38c8ff", wp: "none", el: "plain", wc: "#cfd8e6", shield: "none", s1: "#b3272f", s2: "#f0e6c8", em: "bolt", sz: 1, school: "arcane", mc1: "", mc2: "", glowAmt: 1, ring: "determination", rc1: "", rc2: "", rglow: 1, ecol: {}, eglow: 1, ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1][0]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1][0]])) });
+const NEWMOVES = () => ({ style: "balanced", pw: ["laser", "fists", "chest"], su: "beam", fx: "flames", glow: "#38c8ff", wp: "none", el: "plain", wc: "#cfd8e6", shield: "none", s1: "#b3272f", s2: "#f0e6c8", em: "bolt", sz: 1, school: "arcane", mc1: "", mc2: "", glowAmt: 1, ring: "determination", rc1: "", rc2: "", rglow: 1, ecol: {}, eglow: 1, pcol: {}, ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1][0]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1][0]])) });
 const NEWC = () => ({ v: 2, name: "New hero", look: NEWLOOK(), moves: NEWMOVES() });
 const HEX = /^#[0-9a-f]{6}$/i;
 // Fighters made with the first creator are converted: same colors, powers and gear, new art
@@ -44,6 +46,8 @@ const cleanC = (d) => {
   if (m.rglow >= .3 && m.rglow <= 1.8) n.moves.rglow = +m.rglow;
   if (m.eglow >= .3 && m.eglow <= 1.8) n.moves.eglow = +m.eglow;
   n.moves.ecol = {};
+  n.moves.pcol = {};
+  for (const [k] of PCOLORS) if (m.pcol && HEX.test(m.pcol[k])) n.moves.pcol[k] = m.pcol[k];
   for (const k in ELEMS) for (const q of [1, 2]) if (m.ecol && HEX.test(m.ecol[k + q])) n.moves.ecol[k + q] = m.ecol[k + q];
   for (const k of ["mc1", "mc2", "rc1", "rc2"]) if (HEX.test(m[k])) n.moves[k] = m[k];
   if (m.glowAmt >= .3 && m.glowAmt <= 1.8) n.moves.glowAmt = +m.glowAmt;
@@ -77,10 +81,21 @@ const customBack = (g, d, x, y, t, f) => {
 // Weapon along +y from the hand
 const drawWeapon = (g, d, t, f) => {
   const w = d.wp, m = d.wc, e = d.el, tr = d.c3, wood = "#7a4a2c", lit = shade2(m, .5), len = { sword: 52, great: 70, hammer: 54, axe: 56, trident: 68, spear: 74 }[w];
+  if (w == "bow") {
+    // The limbs stand upright in the fist; the string draws back while aiming
+    const pull = f.st == "atk" && f.mv && f.mv.sh && f.mv.sh.kind == "arrow" && f.t < f.mv.s ? Math.min(1, f.t / f.mv.s) : 0, hi = (d.pcol || {}).weapon || ELEM[e][1];
+    g.save(); g.translate(0, 8);
+    const limb = (c, q) => { g.strokeStyle = c; g.lineWidth = q; g.lineCap = "round"; g.beginPath(); g.moveTo(-27, -5); g.quadraticCurveTo(-14, 12, 0, 7); g.quadraticCurveTo(14, 12, 27, -5); g.stroke(); };
+    limb("#160d14", 8); limb(m, 4.6); limb(lit, 1.4); pg(g, [-6, 5, 6, 5, 6, 11, -6, 11], tr, 1);
+    g.strokeStyle = "#e8e4d8"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-26, -5); g.lineTo(0, -5 - pull * 16); g.lineTo(26, -5); g.stroke();
+    if (pull) { pg(g, [-1.2, -6 - pull * 16, 1.2, -6 - pull * 16, 1.2, 22, -1.2, 22], wood, 1); pg(g, [-4, 20, 0, 30, 4, 20], hi || "#cfd8e6", 1); }
+    if (hi) for (const x of [-26, 26]) { g.fillStyle = hi; g.fillRect(x - 2.5, -9, 5, 5); }
+    g.restore(); return;
+  }
   if (!len) {
     const L = w == "rifle" ? 40 : 22; g.save(); g.translate(0, 2);
     pg(g, [-4, -8, 4, -8, 5, L, -4, L], m); pg(g, [-3, -6, 0, -6, 0, L - 2, -3, L - 2], lit, 0); pg(g, [4, -6, 13, -9, 14, -3, 5, 3], "#3a3f4e"); pg(g, [-2, L, 3, L, 3, L + 5, -2, L + 5], tr, 1); if (w == "rifle") { pg(g, [-8, 6, -4, 6, -4, 20, -8, 20], "#3a3f4e", 1); pg(g, [-4, -8, 5, -8, 8, -24, -2, -24], shade22(m)); }
-    if (e != "plain") { g.fillStyle = ELEM[e][1]; for (let i = 0; i < 3; i++) g.fillRect(-1, 2 + i * 6, 4, 3); if (f.st == "atk") lock(g, 0, L + 5, (t % 3) * 2 - 2, L + 17, 4, ELEM[e][1]); } g.restore(); return;
+    if (e != "plain") { g.fillStyle = (d.pcol || {}).weapon || ELEM[e][1]; for (let i = 0; i < 3; i++) g.fillRect(-1, 2 + i * 6, 4, 3); if (f.st == "atk") lock(g, 0, L + 5, (t % 3) * 2 - 2, L + 17, 4, (d.pcol || {}).weapon || ELEM[e][1]); } g.restore(); return;
   }
   if (w == "sword" || w == "great") { const b = w == "great" ? 8 : 4.6; pg(g, [-b, 4, b, 4, b, len - 12, 0, len, -b, len - 12], m); pg(g, [-b, 5, 0, 5, 0, len - 2, -b, len - 12], lit, 0); pg(g, [-b * 2.1, 0, b * 2.1, 0, b * 1.8, 5, -b * 1.8, 5], tr, 1.2); pg(g, [-2, -11, 2, -11, 2, 0, -2, 0], wood, 1); }
   else {
@@ -121,8 +136,8 @@ const tune = (f, m) => {
   if (c.kick && (m == M.H || m == M.FH)) n = { ...m, re: m.re + 14, y0: 30, w: "kickW", p: "kick" };
   if (c.jab && (m == M.L || m == M.CL || m == M.AL)) n = { ...m, s: 3, r: 6, re: m.re - 5, d: m.d * 1.1 };
   if (base && d.wp != "none") {
-    const col = ELEM[d.el][1] || undefined, el = d.el == "plain" ? "" : d.el;
-    if (W0[5]) { if (m == M.H || m == M.FH || m == M.AH) { const q = W0[5]; n = { ...m, s: 7, a: q == 1 ? 6 : 14, r: 14, re: 0, w: "cast", p: "cast", keep: 1, sh: { vx: q == 3 ? 15 : 12, vy: 0, r: 7, d: q == 3 ? 34 : q == 2 ? 36 : 62, life: 60, kind: "bullet", n: q == 1 ? 1 : q, gap: 4, el, c: col } }; } }
+    const col = (d.pcol || {}).weapon || ELEM[d.el][1] || undefined, el = d.el == "plain" ? "" : d.el;
+    if (W0[5]) { if (m == M.H || m == M.FH || m == M.AH) { const q = W0[5]; n = { ...m, s: 7, a: q == 1 ? 6 : 14, r: 14, re: 0, w: "cast", p: "cast", keep: 1, sh: q == 4 ? { vx: 14, vy: 0, r: 8, d: 72, life: 70, kind: "arrow", n: 1, gap: 4, el, c: col } : { vx: q == 3 ? 15 : 12, vy: 0, r: 7, d: q == 3 ? 34 : q == 2 ? 36 : 62, life: 60, kind: "bullet", n: q == 1 ? 1 : q, gap: 4, el, c: col } }; if (q == 4) n.s = 11; } }
     else n = { ...m, re: m.re + W0[1], d: m.d * W0[2], s: m.s + (m.d > 40 ? W0[3] : W0[3] >> 1), r: m.r + (m.d > 40 ? W0[4] : W0[4] >> 1), y0: m.y0 - 6, y1: m.y1 + 14, el, col, p: m == M.L || m == M.H || m == M.FH ? "swing" : m.p, w: m == M.H || m == M.FH ? "upW" : m.w };
   }
   if (c.fast) n = { ...n, s: Math.max(2, Math.round(n.s * .65)), r: Math.round(n.r * .65) };
@@ -155,7 +170,7 @@ const rayFx = (f, m) => {
   const g = W, o = opp(f), ch = m.ray == "chest", ice = m.ray == "ice", x = f.x + f.dir * (ch ? 14 : 18) * f.c.s, y = f.y + FL - (ch ? 78 : 112) * f.c.s, k = Math.min(1, (f.t - m.s + 1) / 4, (m.a - (f.t - m.s)) / 5), c = m.col || f.c.glow, dx = (o.x - f.x) * f.dir;
   if (k <= 0) return; const dy = o.y + FL - 74 - y, a = dx > 20 && reachOk(f, o, m, dx) && dx < m.re ? Math.atan2(dy, dx) : 0, len = ice ? 185 : Math.min(620, a && !ch ? Math.hypot(dx, dy) + 14 : 620);
   g.save(); g.translate(x, y); g.scale(f.dir, 1); g.rotate(a);
-  if (ice) { g.globalCompositeOperation = "lighter"; for (let i = 0; i < 26; i++) { const p = (i / 26 + T * .045) % 1, r = 5 + p * 17; g.globalAlpha = (1 - p) * .7 * k; g.fillStyle = i % 3 ? "#8fe4ff" : "#fff"; g.save(); g.translate(p * len, Math.sin(i * 7.1) * p * 44); g.rotate(i + T * .1); g.fillRect(-r / 2, -r / 2, r, r); g.restore(); } }
+  if (ice) { g.globalCompositeOperation = "lighter"; for (let i = 0; i < 26; i++) { const p = (i / 26 + T * .045) % 1, r = 5 + p * 17; g.globalAlpha = (1 - p) * .7 * k; g.fillStyle = i % 3 ? m.tint || "#8fe4ff" : "#fff"; g.save(); g.translate(p * len, Math.sin(i * 7.1) * p * 44); g.rotate(i + T * .1); g.fillRect(-r / 2, -r / 2, r, r); g.restore(); } }
   else if (ch) { bloom(g, 60, 0, 150, c, .9 * k); for (const [z, v] of [[62, shade2(c, -.5)], [44, c], [20, "#fff"]]) { g.fillStyle = v; g.beginPath(); g.moveTo(0, -6); for (let i = 1; i <= 24; i++) g.lineTo(i * 28, -z * k * (.5 + .1 * Math.sin(i * 1.8 - T))); for (let i = 24; i > 0; i--) g.lineTo(i * 28, z * k * (.5 + .1 * Math.sin(i * 1.6 - T + 1))); g.lineTo(0, 6); g.fill(); } orb3(g, 0, 0, 17 * k, c); orb3(g, 0, 0, 9 * k, "#ffffff"); }
   else { bloom(g, 0, 0, 40, c, 1); for (const q of [-3.4, 2.6]) for (const [z, v, al] of [[11, c, .45], [5.4, c, 1], [2, "#fff", 1]]) { g.globalAlpha = al * k; g.fillStyle = v; g.fillRect(0, q - z / 2, len, z); } g.globalAlpha = 1; bloom(g, len, 0, 40, c, .9); if (T % 2) emit(x + f.dir * Math.cos(a) * len, y - FL + Math.sin(a) * len, -f.dir * R() * 4, -R() * 5, 12, 14, c, 4, .2); }
   g.restore();
@@ -163,12 +178,13 @@ const rayFx = (f, m) => {
 const newShots = (g, p, d) => {
   const r = p.r, t = p.t, k = p.k;
   if (k == "blast") { g.rotate(t * .3); pg(g, Array.from({ length: 12 }, (_, i) => { const a = i * TAU / 12, q = i % 2 ? r * .72 : r * 1.15; return [Math.cos(a) * q, Math.sin(a) * q]; }).flat(), p.c, 1); orb3(g, 0, 0, r * .62, "#ffffff"); return true; }
-  if (k == "fireball") { g.scale(d, 1); for (let i = 0; i < 5; i++) lock(g, -r * .2, (i - 2) * r * .36, -r * (1.9 + (t + i * 2) % 4 * .22), (i - 2) * r * .3, r * .42, i % 2 ? "#ffb53a" : "#e8461a"); orb3(g, 0, 0, r, "#ff7a1f"); orb3(g, 2, 0, r * .55, "#ffe88a"); return true; }
-  if (k == "water") { g.scale(d, 1); for (let i = 0; i < 4; i++) orb3(g, -r * (1 + i * .65), Math.sin(t * .5 + i * 2) * r * .35, r * (.55 - i * .1), "#2f9bff"); orb3(g, 0, 0, r, "#2f9bff"); orb3(g, 3, -3, r * .42, "#e8fbff"); return true; }
-  if (k == "tide") { g.scale(d, 1); const q = Math.sin(t * .3) * 3; for (const [z, c] of [[1, "#14508f"], [.82, "#2f9bff"], [.55, "#8fd8ff"]]) { g.fillStyle = c; g.beginPath(); g.moveTo(-r * 2.2, r * 1.1); g.quadraticCurveTo(-r * .9, r * .8, -r * .5 * z, -r * 1.2 * z + q); g.quadraticCurveTo(r * .5 * z, -r * 1.9 * z + q, r * 1.3 * z, -r * .7 * z); g.quadraticCurveTo(r * .5 * z, -r * .8 * z, r * .7 * z, -r * .15 * z); g.quadraticCurveTo(r * 1.2 * z, r * .5, r * z, r * 1.1); g.closePath(); g.fill(); } for (let i = 0; i < 5; i++) orb3(g, r * (.2 + i * .25), -r * (1.25 - i * .16) + q + Math.sin(t * .6 + i) * 3, 3.6, "#e8fbff"); return true; }
+  if (k == "fireball") { const T1 = p.tint; g.scale(d, 1); for (let i = 0; i < 5; i++) lock(g, -r * .2, (i - 2) * r * .36, -r * (1.9 + (t + i * 2) % 4 * .22), (i - 2) * r * .3, r * .42, i % 2 ? T1 ? mixHex(T1, "#ffffff", .3) : "#ffb53a" : T1 ? mixHex(T1, "#000000", .25) : "#e8461a"); orb3(g, 0, 0, r, T1 || "#ff7a1f"); orb3(g, 2, 0, r * .55, T1 ? mixHex(T1, "#ffffff", .65) : "#ffe88a"); return true; }
+  if (k == "water") { const W1 = p.tint || "#2f9bff", W2 = p.tint ? mixHex(p.tint, "#ffffff", .85) : "#e8fbff"; g.scale(d, 1); for (let i = 0; i < 4; i++) orb3(g, -r * (1 + i * .65), Math.sin(t * .5 + i * 2) * r * .35, r * (.55 - i * .1), W1); orb3(g, 0, 0, r, W1); orb3(g, 3, -3, r * .42, W2); return true; }
+  if (k == "tide") { g.scale(d, 1); const q = Math.sin(t * .3) * 3; for (const [z, c] of [[1, p.tint ? mixHex(p.tint, "#000000", .45) : "#14508f"], [.82, p.tint || "#2f9bff"], [.55, p.tint ? mixHex(p.tint, "#ffffff", .5) : "#8fd8ff"]]) { g.fillStyle = c; g.beginPath(); g.moveTo(-r * 2.2, r * 1.1); g.quadraticCurveTo(-r * .9, r * .8, -r * .5 * z, -r * 1.2 * z + q); g.quadraticCurveTo(r * .5 * z, -r * 1.9 * z + q, r * 1.3 * z, -r * .7 * z); g.quadraticCurveTo(r * .5 * z, -r * .8 * z, r * .7 * z, -r * .15 * z); g.quadraticCurveTo(r * 1.2 * z, r * .5, r * z, r * 1.1); g.closePath(); g.fill(); } for (let i = 0; i < 5; i++) orb3(g, r * (.2 + i * .25), -r * (1.25 - i * .16) + q + Math.sin(t * .6 + i) * 3, 3.6, "#e8fbff"); return true; }
   if (k == "magic") { magicShot(g, p, d); return true; }
+  if (k == "arrow") { g.rotate(Math.atan2(p.vy, p.vx)); line(g, [-26, 0, 8, 0], "#160d14", 5); line(g, [-26, 0, 8, 0], "#c8955a", 2.4); pg(g, [6, -6, 20, 0, 6, 6], p.c, 1.4); for (const q of [-1, 1]) pg(g, [-28, 0, -20, q * 7, -14, 0], p.c, 1); if (p.el) { bloom(g, 12, 0, 22, p.c, .8); for (let i = 1; i < 4; i++) mote(g, -26 - i * 9, Math.sin(t * .6 + i) * 3, 4 - i * .8, "diamond", p.c); } return true; }
   if (k == "bullet") { g.rotate(Math.atan2(p.vy, p.vx)); pg(g, [-16, -2.4, 4, -3.4, 10, 0, 4, 3.4, -16, 2.4], p.c, 1); pg(g, [-6, -1.2, 7, 0, -6, 1.2], "#fff", 0); return true; }
-  if (k == "thunder") { g.save(); g.globalCompositeOperation = "lighter"; for (let i = 0; i < 3; i++) bolt(g, (R() - .5) * 40, -340, 0, 0, i ? "#5ad0ff" : p.c, 4 - i, 46); g.restore(); bloom(g, 0, 0, 90, "#8fdcff", 1); return true; }
+  if (k == "thunder") { g.save(); g.globalCompositeOperation = "lighter"; for (let i = 0; i < 3; i++) bolt(g, (R() - .5) * 40, -340, 0, 0, i ? p.tint || "#5ad0ff" : p.c, 4 - i, 46); g.restore(); bloom(g, 0, 0, 90, p.tint || "#8fdcff", 1); return true; }
   if (k == "shield") { g.scale(Math.cos(t * .5) * .35 + .75, 1); g.rotate(t * .5); if (p.own) drawShield(g, p.own, 17); return true; }
   return false;
 };

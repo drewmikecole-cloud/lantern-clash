@@ -41,7 +41,12 @@ const ABILITIES = {
   // Used when a fighter has no attack power picked
   ball: { n: "Energy ball", kind: "projectile", hidden: true, move: { s: 11, a: 1, r: 22 }, shot: { kind: "blast" } }
 };
-const cast = (f, id) => { const a = ABILITIES[id]; KINDS[a.kind](f, a); };
+const cast = (f, id) => {
+  let a = ABILITIES[id];
+  const c = ((f.c.custom || {}).pcol || {})[id];
+  if (c) a = { ...a, move: { ...a.move, col: c, tint: c }, shot: a.shot && { ...a.shot, c, tint: c } };
+  KINDS[a.kind](f, a);
+};
 
 // ---------- Status effects ----------
 const STATUS = {

@@ -9,10 +9,10 @@ const PARTS = {
   brows: [["angry", "Fierce"], ["flat", "Straight"], ["arched", "Arched"], ["thick", "Thick"], ["none", "None"]],
   eyes: [["sharp", "Sharp"], ["round", "Round"], ["narrow", "Narrow"], ["wide", "Wide"], ["sleepy", "Heavy lid"], ["lash", "Long lashes"]],
   nose: [["small", "Small"], ["straight", "Straight"], ["broad", "Broad"], ["pointed", "Pointed"], ["hooked", "Hooked"]],
-  mouth: [["neutral", "Neutral"], ["smile", "Smile"], ["grin", "Grin"], ["frown", "Frown"], ["full", "Full lips"]],
+  mouth: [["neutral", "Neutral"], ["smile", "Smile"], ["grin", "Grin"], ["frown", "Frown"], ["full", "Full lips"], ["smirk", "Smirk"]],
   beard: [["none", "None"], ["stubble", "Stubble"], ["moustache", "Mustache"], ["goatee", "Goatee"], ["short", "Short beard"], ["full", "Full beard"], ["long", "Long beard"], ["burns", "Sideburns"]],
   marks: [["none", "None"], ["freckles", "Freckles"], ["mole", "Beauty mark"], ["scar", "Scar"], ["paint", "War paint"]],
-  glasses: [["none", "None"], ["round", "Round"], ["square", "Square"], ["shades", "Sunglasses"]],
+  glasses: [["none", "None"], ["round", "Round"], ["square", "Square"], ["shades", "Sunglasses"], ["domino", "Hero mask"], ["visor", "Visor"]],
   hat: [["none", "None"], ["band", "Headband"], ["cap", "Cap"], ["beanie", "Beanie"], ["hood", "Hood"], ["phones", "Headphones"], ["crown", "Crown"], ["horns", "Horns"], ["halo", "Halo"]],
   ears: [["none", "None"], ["stud", "Studs"], ["hoop", "Hoops"]],
   neck: [["none", "None"], ["scarf", "Scarf"], ["chain", "Chain"], ["medal", "Medal"]],
@@ -70,8 +70,8 @@ const EYES = {
 };
 const BROWS = { angry: [["BB..", "..BB"], [".BB", "B.."]], flat: [["BBBB"], ["BBB"]], arched: [[".BB.", "B..B"], [".B.", "B.B"]], thick: [["BBBB", ".BBB"], ["BBB", "BB."]], none: [[], []] };
 const NOSES = { small: ["..", ".S"], straight: ["H.", "H.", "SS"], broad: [".H.", ".H.", "SSS"], pointed: ["H..", "HH.", ".SS"], hooked: ["H.", "HH", "HH", "SS"] };
-const MOUTHS = { neutral: ["MMMM"], smile: ["M...M", ".MMM."], grin: ["MTTTM", ".MMM."], frown: [".MMM.", "M...M"], full: [".RRR.", "MMMMM", ".RRR."] };
-const FRAMES = { round: [[".FFFF.", "F....F", "F....F", "F....F", ".FFFF."], [".FFF.", "F...F", "F...F", "F...F", ".FFF."]], square: [["FFFFFF", "F....F", "F....F", "FFFFFF"], ["FFFFF", "F...F", "F...F", "FFFFF"]], shades: [["FFFFFF", "FGHGGF", "FGGGGF", ".FFFF."], ["FFFFF", "FGHGF", "FGGGF", ".FFF."]] };
+const MOUTHS = { neutral: ["MMMM"], smile: ["M...M", ".MMM."], grin: ["MTTTM", ".MMM."], frown: [".MMM.", "M...M"], full: [".RRR.", "MMMMM", ".RRR."], smirk: ["....M", "MMMM."] };
+const FRAMES = { domino: [["FFFFFFFF", "FF....FF", "FF....FF", "FFF..FFF", ".FFFFFF."], ["FFFFFF", "F...FF", "F...FF", "FF.FFF", ".FFFF."]], visor: [["FFFFFFFF", "FHHHHHHH", "FGGGGGGG", "FFFFFFFF"], ["FFFFFF", "HHHHHF", "GGGGGF", "FFFFFF"]], round: [[".FFFF.", "F....F", "F....F", "F....F", ".FFFF."], [".FFF.", "F...F", "F...F", "F...F", ".FFF."]], square: [["FFFFFF", "F....F", "F....F", "FFFFFF"], ["FFFFF", "F...F", "F...F", "FFFFF"]], shades: [["FFFFFF", "FGHGGF", "FGGGGF", ".FFFF."], ["FFFFF", "FGHGF", "FGGGF", ".FFF."]] };
 // Bit-flipped skin marks which pixels are face, so nothing is ever painted over a fist or sleeve
 const faceTone = (c) => { const [r, g, b] = c[0] == "#" ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).map(Number); return "rgb(" + r + "," + g + "," + (b ^ 1) + ")"; };
 const drawHead = (g, L, t, w, f) => {
@@ -116,8 +116,10 @@ const drawHead = (g, L, t, w, f) => {
   const shut = [["....", "KKKK"], ["...", "KKK"]], ey = blink ? shut : EYES[L.eyes], ex = L.eyes == "wide" || L.eyes == "lash" ? -1 : 0;
   put(.6, -14, ey[0], 0, ex); put(9, -14, ey[1]); const B = BROWS[L.brows]; put(.6, -14, B[0], -1 - B[0].length); put(9, -14, B[1], -1 - B[1].length);
   if (L.marks == "scar") put(2.6, -17.4, ["R...", "R...", ".R..", ".R..", ".R..", "..R."]);
-  if (L.glasses != "none") { const r = FRAMES[L.glasses]; put(.6, -14, r[0], -1, -1); put(9, -14, r[1], -1, -1); put(.6, -14, ["F"], 0, 5); put(.6, -14, ["FFF"], 0, -4); }
-  eyeQ.push({ px, turn, on: tones, pal: { K: "#120b16", W: "#ffffff", I: C.eye, P: "#120b16", D: shade2(C.eye, -.45), S: shade2(C.skin, -.34), H: shade2(C.skin, .34), B: C.brow, M: shade2(C.lips, -.45), T: "#fff8ec", R: C.lips, Q: bc, F: C.glasses, G: L.glasses == "shades" ? shade2(C.glasses, -.3) : C.glasses } });
+  if (L.glasses == "visor") { const r = FRAMES.visor; put(.6, -14, r[0].map((v) => v.replace(/H/g, "Z")), -1, -2); put(9, -14, r[1].map((v) => v.replace(/H/g, "Z")), -1, -1); put(.6, -14, ["FFF"], 0, -4); }
+  else if (L.glasses == "domino") { const r = FRAMES.domino; put(.6, -14, r[0], -1, -2); put(9, -14, r[1], -1, -1); put(.6, -14, ["F", "F"], 0, 5); put(.6, -14, ["FFF"], 0, -4); }
+  else if (L.glasses != "none") { const r = FRAMES[L.glasses]; put(.6, -14, r[0], -1, -1); put(9, -14, r[1], -1, -1); put(.6, -14, ["F"], 0, 5); put(.6, -14, ["FFF"], 0, -4); }
+  eyeQ.push({ px, turn, on: tones, pal: { K: "#120b16", W: "#ffffff", I: C.eye, P: "#120b16", D: shade2(C.eye, -.45), S: shade2(C.skin, -.34), H: shade2(C.skin, .34), B: C.brow, M: shade2(C.lips, -.45), T: "#fff8ec", R: C.lips, Q: bc, F: L.glasses == "visor" ? shade2(C.glasses, -.55) : C.glasses, Z: mixHex(C.glasses, "#ffffff", .6), G: L.glasses == "shades" ? shade2(C.glasses, -.3) : C.glasses } });
 };
 
 // ----- Body -----

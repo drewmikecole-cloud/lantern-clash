@@ -64,7 +64,7 @@ const Ed = (() => {
   const PANES = {
     photo: photoPane,
     face: () => [...tiles("Head shape", "shape", "head"), slide("jaw"), slide("len"), slide("head"), look("Skin tone", "skin", "skin"), ...tiles("Nose", "nose", "head"), ...tiles("Mouth", "mouth", "head"), look("Mouth color", "lips"), ...tiles("Marks", "marks", "head")],
-    eyes: () => [...tiles("Eyes", "eyes", "head"), look("Eye color", "eye", "eye"), ...tiles("Eyebrows", "brows", "head"), look("Eyebrow color", "brow", "hair"), ...tiles("Glasses", "glasses", "head"), look("Glasses color", "glasses")],
+    eyes: () => [...tiles("Eyes", "eyes", "head"), look("Eye color", "eye", "eye"), ...tiles("Eyebrows", "brows", "head"), look("Eyebrow color", "brow", "hair"), ...tiles("Glasses and masks", "glasses", "head"), look("Glasses, mask or visor color", "glasses")],
     hair: () => [...tiles("Hairstyle", "hair", "head"), look("Hair color", "hair", "hair"), ...tiles("Facial hair", "beard", "head"), look("Facial hair color", "beard", "hair")],
     body: () => [...tiles("Body type", "build", "body"), slide("tall"), slide("shoulders"), slide("leg"), el("p", {}, "Looks only. Size never changes reach, speed or health.")],
     top: () => [...tiles("Top", "torso", "torso"), look("Main color", "top"), look("Detail color", "top2"), ...tiles("Neck", "neck", "torso"), look("Neckwear and tie", "neck"), ...tiles("Belt", "belt", "torso"), look("Belt color", "belt")],
@@ -107,7 +107,10 @@ const Ed = (() => {
     super: () => [...row("Super move", "su", (v) => SUPERS[v]), el("p", {}, "Costs one bar of meter.")],
     weapon: () => { const w = M1().wp; return [...row("Weapon", "wp", (v) => WEAPONS[v][0]), ...(w == "none" ? [] : [el("p", {}, WEAPONS[w][5] ? "Heavy fires. Light still punches." : "Light and Heavy swing it. Longer weapons reach farther, heavier ones hit harder but slower."), ...row("Element", "el", (v) => ELEM[v][0]), el("p", {}, { plain: "No extra effect.", fire: "Burns the rival for a moment.", bolt: "The rival recovers slower.", water: "Splashes and shoves the rival back.", ice: "The rival walks slower." }[M1().el]), mcolor("Metal color", "wc")])]; },
     shield: () => [...row("Shield", "shield", (v) => ({ none: "None", round: "Round", kite: "Kite", tower: "Tower", hex: "Hexagon" })[v]), ...(M1().shield == "none" ? [] : [el("p", {}, "Blocking takes no damage and bounces shots back."), ...row("Symbol", "em", (v) => ({ none: "None", bolt: "Bolt", star: "Star", cross: "Cross", flame: "Flame", eye: "Eye" })[v]), el("label", { className: "csl" }, el("span", {}, "Size"), el("input", { type: "range", id: "r-sz", min: .7, max: 1.4, step: .05, value: M1().sz, oninput: (e) => change(() => { M1().sz = +e.target.value; }, "sz") })), mcolor("Face color", "s1"), mcolor("Rim and symbol color", "s2")])],
-    fx: () => [...row("Aura", "fx", (v) => AURAS[v]), mcolor("Energy color", "glow"), el("p", {}, "Colors your aura, blasts and super.")]
+    fx: () => [...row("Aura", "fx", (v) => AURAS[v]), mcolor("Energy color", "glow"), el("p", {}, "Colors your aura, blasts and super."),
+      el("h3", {}, "Power colors"), el("p", {}, "Change one power at a time. Magic, Rings and Elements have their own colors in their tabs."),
+      ...PCOLORS.map(([k, n, c]) => el("label", { className: "csl" }, el("span", {}, n), el("input", { type: "color", id: "pc-" + k, value: (M1().pcol || {})[k] || c || M1().glow, oninput: (e) => change(() => { M1().pcol = { ...M1().pcol, [k]: e.target.value }; }, "pc" + k), onchange: () => refresh() }))),
+      el("div", { className: "crow" }, btn("Use normal colors", () => { change(() => { M1().pcol = {}; }); draw(); }, { id: "pc-reset" }))]
   };
   const fightersPane = () => {
     const make = (d) => { if (d.name == "New hero") d.name = "Hero " + (customs.length + 1); customs.push(d); cur = customs.length - 1; past = []; next = []; photo = null; store(); }, full = customs.length >= MAXC;

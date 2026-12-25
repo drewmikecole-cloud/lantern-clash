@@ -52,10 +52,10 @@ const shot2 = (p) => {
   if (!paused && R() < .5) emit(p.x - d * r * .5, p.y + (R() - .5) * r, -p.vx * .1, -R(), 12, 16, p.c, 3);
 };
 const beamFx = (f, m) => {
-  const g = W, y = FL - 88, x = f.x + f.dir * 46, age = f.t - m.s, k = Math.min(1, age / 6, (m.a - age) / 7), h = (52 + Math.sin(T * .9) * 6) * k, d = f.dir, len = 700; if (k <= 0) return;
-  bloom(g, x + d * 90, y, 190, f.c.glow, .9); const wavy = (s, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y); for (let i = 0; i <= 28; i++) g.lineTo(x + d * i * len / 28, y - h * s * (.5 + .13 * Math.sin(i * 1.7 - T * .9)) * Math.min(1, .5 + i * .3)); for (let i = 28; i >= 0; i--) g.lineTo(x + d * i * len / 28, y + h * s * (.5 + .13 * Math.sin(i * 1.9 - T * .8 + 2)) * Math.min(1, .5 + i * .3)); g.fill(); };
-  wavy(1.5, shade2(f.c.glow, -.55)); wavy(1.15, f.c.glow); wavy(.44, "#ffffff"); g.save(); g.globalCompositeOperation = "lighter"; g.strokeStyle = f.c.glow; g.lineWidth = 3.4; for (const o of [0, Math.PI]) { g.beginPath(); for (let i = 0; i <= 60; i++) g.lineTo(x + d * i * 11, y + Math.sin(i * .42 - T * .5 + o) * h * .95); g.stroke(); } bolt(g, x, y, x + d * 260, y + (R() - .5) * 60, f.c.glow, 2, 34); g.restore();
-  orb3(g, x, y, h * .62, f.c.glow); orb3(g, x, y, h * .36, "#ffffff"); for (let i = 0; i < 2; i++) emit(x + d * R() * 400, y - FL + (R() - .5) * h, d * 6, (R() - .5) * 5, 14, 18, f.c.glow, 4);
+  const g = W, y = FL - 88, x = f.x + f.dir * 46, age = f.t - m.s, k = Math.min(1, age / 6, (m.a - age) / 7), h = (52 + Math.sin(T * .9) * 6) * k, d = f.dir, len = 700, GL = superTint(f) || f.c.glow; if (k <= 0) return;
+  bloom(g, x + d * 90, y, 190, GL, .9); const wavy = (s, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y); for (let i = 0; i <= 28; i++) g.lineTo(x + d * i * len / 28, y - h * s * (.5 + .13 * Math.sin(i * 1.7 - T * .9)) * Math.min(1, .5 + i * .3)); for (let i = 28; i >= 0; i--) g.lineTo(x + d * i * len / 28, y + h * s * (.5 + .13 * Math.sin(i * 1.9 - T * .8 + 2)) * Math.min(1, .5 + i * .3)); g.fill(); };
+  wavy(1.5, shade2(GL, -.55)); wavy(1.15, GL); wavy(.44, "#ffffff"); g.save(); g.globalCompositeOperation = "lighter"; g.strokeStyle = GL; g.lineWidth = 3.4; for (const o of [0, Math.PI]) { g.beginPath(); for (let i = 0; i <= 60; i++) g.lineTo(x + d * i * 11, y + Math.sin(i * .42 - T * .5 + o) * h * .95); g.stroke(); } bolt(g, x, y, x + d * 260, y + (R() - .5) * 60, GL, 2, 34); g.restore();
+  orb3(g, x, y, h * .62, GL); orb3(g, x, y, h * .36, "#ffffff"); for (let i = 0; i < 2; i++) emit(x + d * R() * 400, y - FL + (R() - .5) * h, d * 6, (R() - .5) * 5, 14, 18, GL, 4);
 };
 const slash = (f, m) => {
   const gc = m.col || f.c.glow, g = W, k = clamp((f.t - m.s + 1) / (m.a + 2), 0, 1), r = m.re * 1.08; let y = -82, a0 = -1.25, a1 = .75; if (m.la) { y = -70; a0 = 1; a1 = -1.7; } else if (m.y1 < 50) { y = -24; a0 = -.55; a1 = .5; }

@@ -63,6 +63,7 @@ function special2(f, d) {
   if (q.k == "proj") return KINDS.projectile(f, { move: { s: 11, a: 1, r: 24, st: 24, kb: 6, d: q.d || 60 }, shot: q.o });
   KINDS[{ rush: "rush", rise: "rise", tele: "teleport", leap: "leap" }[q.k]](f, { ...q, d: q.d || 60 });
 }
+const superTint = (f) => ((f.c.custom || {}).pcol || {}).super || "";
 function superM2(f) {
   const t = teams[f.side];
   t.mt -= 100;
@@ -75,7 +76,7 @@ function superM2(f) {
 }
 function shoot2(f, o) {
   const n = o.fan ? o.n : 1;
-  for (let i = 0; i < n; i++) fire({ s: f.side, x: f.x + f.dir * 44, y: f.y - (o.low ? o.kind == "tide" ? 34 : 18 : 82 * f.c.s * 0.95), vx: o.vx * f.dir, vy: (o.vy || 0) + (o.fan ? (i - (n - 1) / 2) * o.fan : 0), g: o.g || 0, r: o.r, d: o.d, l: o.life, k: o.kind, c: o.c || f.c.glow, c2: f.c.b, t: 0, el: o.el, own: f.c.custom });
+  for (let i = 0; i < n; i++) fire({ s: f.side, x: f.x + f.dir * 44, y: f.y - (o.low ? o.kind == "tide" ? 34 : 18 : 82 * f.c.s * 0.95), vx: o.vx * f.dir, vy: (o.vy || 0) + (o.fan ? (i - (n - 1) / 2) * o.fan : 0), g: o.g || 0, r: o.r, d: o.d, l: o.life, k: o.kind, tint: o.tint || "", c: o.c || f.c.glow, c2: f.c.b, t: 0, el: o.el, own: f.c.custom });
   if (f.c.custom && f.air) for (const p of pr.slice(-n)) { const e = opp(f), far = Math.abs(e.x - p.x) / Math.abs(p.vx) || 1; p.vy = clamp((e.y - 70 - p.y) / far, -6, 6); }
   S.proj();
 }
@@ -239,7 +240,7 @@ function mstep2(f) {
   var _a2;
   const m = f.mv, o = opp(f), t = f.t;
   if (m.spell && t == m.s) castSpell(f, m.spell);
-  if (m.sky && t == m.s) fire({ s: f.side, x: o.x, y: -300, vx: 0, vy: 24, g: 0, r: 24, d: 84, l: 40, k: "thunder", c: f.c.glow, c2: f.c.b, t: 0, el: "bolt" });
+  if (m.sky && t == m.s) fire({ s: f.side, x: o.x, y: -300, vx: 0, vy: 24, g: 0, r: 24, d: 84, l: 40, k: "thunder", tint: m.tint || "", c: m.tint || f.c.glow, c2: f.c.b, t: 0, el: "bolt" });
   if (t == m.s) {
     if (m.sh && !m.sh.gap) shoot2(f, m.sh);
     if (m.call) summon(f, m.call);
@@ -269,10 +270,10 @@ function mstep2(f) {
     f.vx = f.dir * m.go;
     if (m.sup && Math.abs(o.x - f.x) < 50) f.vx = 0;
   }
-  if (m.sup == "rain" && t >= m.s && t < m.s + m.a && (t - m.s) % 6 == 0) fire({ s: f.side, x: o.x + (R() - 0.5) * 130, y: -280, vx: 0, vy: 7.5, g: 0.15, r: 15, d: 34, l: 90, k: f.c.sp.o.kind == "bird" ? "letter" : f.c.sp.o.kind, c: f.c.glow, c2: f.c.b, t: 0, su: 1 });
+  if (m.sup == "rain" && t >= m.s && t < m.s + m.a && (t - m.s) % 6 == 0) fire({ s: f.side, x: o.x + (R() - 0.5) * 130, y: -280, vx: 0, vy: 7.5, g: 0.15, r: 15, d: 34, l: 90, k: f.c.sp.o.kind == "bird" ? "letter" : f.c.sp.o.kind, tint: superTint(f), c: superTint(f) || f.c.glow, c2: f.c.b, t: 0, su: 1 });
   if (m.sup == "water" && t >= m.s && t < m.s + m.a && (t - m.s) % 11 == 0) {
     // Tsunami: a run of tall waves, with spray falling from above
-    fire({ s: f.side, x: f.x - f.dir * 40, y: -44, vx: 9.5 * f.dir, r: 44, d: 58, l: 110, k: "tide", c: "#38b6ff", t: 0, su: 1, el: "water" });
+    fire({ s: f.side, x: f.x - f.dir * 40, y: -44, vx: 9.5 * f.dir, r: 44, d: 58, l: 110, k: "tide", tint: superTint(f), c: superTint(f) || "#38b6ff", t: 0, su: 1, el: "water" });
     spark2(o.x + (R() - .5) * 120, -220, 8, "#8fd8ff", 4);
     shake = Math.max(shake, 5);
   }
