@@ -97,6 +97,7 @@ const world2 = () => {
   for (const f of fl) if (!f.gone && f.st == "atk" && f.mv.ray && f.t >= f.mv.s && f.t < f.mv.s + f.mv.a) rayFx(f, f.mv);
   for (const p of pr) shot2(p);
   engineFx(g);
+  magicFx(g);
   g.save(); for (const p of fx) {
     const k = p.l / p.m;
     if (p.k == "b") { const r = p.r * (1.5 - k * .6), y = p.y + FL; if (!low()) bloom(g, p.x, y, r * 1.9, p.c, k); g.save(); g.translate(p.x, y); if (p.r >= 28) { g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = k; g.strokeStyle = p.c; g.lineWidth = 7 * k + 1; g.beginPath(); g.ellipse(0, 0, r * (2.2 - k * 1.4), r * (1.7 - k * 1.1), 0, 0, TAU); g.stroke(); g.restore(); } g.rotate(p.a);

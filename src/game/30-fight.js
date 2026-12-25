@@ -20,6 +20,7 @@ function startRound() {
   fx = [];
   ghosts = [];
   summons[0] = summons[1] = null;
+  magicClear();
   timer = 99;
   tk = 0;
   phase = "intro";
@@ -65,8 +66,8 @@ function special2(f, d) {
 function superM2(f) {
   const t = teams[f.side];
   t.mt -= 100;
-  const k = f.c.su.k;
-  start2(f, { s: 6, a: k == "flurry" ? 70 : 64, r: 24, d: k == "flurry" ? 24 : 21, re: k == "beam" ? 460 : 86, y0: k == "beam" ? 50 : 0, y1: k == "beam" ? 125 : 150, st: 22, kb: k == "beam" ? 1.4 : 0.5, w: "castW", p: k == "flurry" ? "jab" : k == "rain" ? "win" : "cast", rk: 5, multi: k == "rain" ? 0 : k == "flurry" ? 10 : 11, ev: 6, sup: k, go: k == "flurry" ? 3.4 : 0, none: k == "rain" });
+  const k = f.c.su.k, sky = k == "rain" || k == "water";
+  start2(f, { s: 6, a: k == "flurry" ? 70 : 64, r: 24, d: k == "flurry" ? 24 : 21, re: k == "beam" ? 460 : 86, y0: k == "beam" ? 50 : 0, y1: k == "beam" ? 125 : 150, st: 22, kb: k == "beam" ? 1.4 : 0.5, w: "castW", p: k == "flurry" ? "jab" : sky ? "win" : "cast", rk: 5, multi: sky ? 0 : k == "flurry" ? 10 : 11, ev: 6, sup: k, go: k == "flurry" ? 3.4 : 0, none: sky });
   f.inv = 26;
   zoom = { f, t: 46 };
   flash = 5;
@@ -83,13 +84,15 @@ function hurt2(a, v, m, x, y, isP) {
   if (v.inv > 0 || v.st == "down" || v.hp <= 0) return false;
   const back3 = v.ix * v.dir < 0, canB = !m.grab && !v.air && (v.st == "idle" || v.st == "walk" || v.st == "crouch" || v.st == "block") && (back3 || v.st == "block");
   if (m.grab && (v.air || v.st == "hit")) return false;
+  if (dodged(v, x, y)) return "b";
+  if (m.school == "void") v.ward = null;
   const dr = isP ? Math.sign(m.vx || a.dir) : a.dir;
   if (!m.grab && v.ward) return warded(v, m.d, x, y) && "b";
   if (canB) {
     set(v, "block");
     v.sn = m.st * 0.7 | 0;
     v.vx = dr * m.kb * 0.7;
-    v.hp = Math.max(1, v.hp - (v.c.shield ? 0 : Math.round(m.d * 0.08)));
+    v.hp = Math.max(1, v.hp - (v.c.shield ? 0 : Math.round(m.d * (m.school == "void" ? 0.35 : 0.08))));
     burst2(x, y, "#bfeaff", 16);
     S.block();
     tv.mt = Math.min(300, tv.mt + 3);
@@ -103,7 +106,7 @@ function hurt2(a, v, m, x, y, isP) {
     ta.cD = 0;
   }
   ta.combo++;
-  const sc = Math.max(0.25, 1 - 0.09 * Math.max(0, ta.combo - 2)), dm = Math.max(4, Math.round(m.d * sc * (a.c.dmg || 1) * (v.c.def || 1)));
+  const sc = Math.max(0.25, 1 - 0.09 * Math.max(0, ta.combo - 2)), dm = Math.max(4, Math.round(m.d * sc * (a.c.dmg || 1) * (v.c.def || 1) * (a.curse > 0 ? 0.75 : 1)));
   ta.cD += dm;
   v.hp -= dm;
   v.red = Math.max(v.hp, v.red - dm * 0.45);
@@ -129,6 +132,7 @@ function hurt2(a, v, m, x, y, isP) {
     v.st = "fall";
     if (v.y >= 0) v.y = -1;
   }
+  if (m.school && v.hp > 0) SCHOOLS[m.school].hit(a, v, dm, x, y);
   tv.cT = 46;
   if (v.hp <= 0) {
     v.hp = 0;
@@ -161,7 +165,8 @@ function tag2(side, force) {
   for (let i = 0; i < 3; i++) burst2(n.x, n.y - 60, n.c.glow, 40 + i * 12);
 }
 function ctl2(f) {
-  const t = teams[f.side], b = buf[f.side], i = t.in, o = opp(f);
+  const t = teams[f.side], b = buf[f.side], i = hexed(f, t.in), o = opp(f);
+  if (f.prison > 0) return;
   f.ix = i.x;
   fly(f, i, o);
   const eat = (k) => {
@@ -231,6 +236,7 @@ function ctl2(f) {
 function mstep2(f) {
   var _a2;
   const m = f.mv, o = opp(f), t = f.t;
+  if (m.spell && t == m.s) castSpell(f, m.spell);
   if (m.sky && t == m.s) fire({ s: f.side, x: o.x, y: -300, vx: 0, vy: 24, g: 0, r: 24, d: 84, l: 40, k: "thunder", c: f.c.glow, c2: f.c.b, t: 0, el: "bolt" });
   if (t == m.s) {
     if (m.sh && !m.sh.gap) shoot2(f, m.sh);
@@ -262,6 +268,12 @@ function mstep2(f) {
     if (m.sup && Math.abs(o.x - f.x) < 50) f.vx = 0;
   }
   if (m.sup == "rain" && t >= m.s && t < m.s + m.a && (t - m.s) % 6 == 0) fire({ s: f.side, x: o.x + (R() - 0.5) * 130, y: -280, vx: 0, vy: 7.5, g: 0.15, r: 15, d: 34, l: 90, k: f.c.sp.o.kind == "bird" ? "letter" : f.c.sp.o.kind, c: f.c.glow, c2: f.c.b, t: 0, su: 1 });
+  if (m.sup == "water" && t >= m.s && t < m.s + m.a && (t - m.s) % 11 == 0) {
+    // Tsunami: a run of tall waves, with spray falling from above
+    fire({ s: f.side, x: f.x - f.dir * 40, y: -44, vx: 9.5 * f.dir, r: 44, d: 58, l: 110, k: "tide", c: "#38b6ff", t: 0, su: 1, el: "water" });
+    spark2(o.x + (R() - .5) * 120, -220, 8, "#8fd8ff", 4);
+    shake = Math.max(shake, 5);
+  }
   if (m.sup == "beam" && t >= m.s && t < m.s + m.a) {
     shake = Math.max(shake, 3);
   }
@@ -280,8 +292,11 @@ function mstep2(f) {
   if (t >= m.s + m.a + m.r && !(f.air && (m.rise || m.leap || m.air))) set(f, f.air ? "jump" : "idle");
 }
 function move2(f) {
-  f.t++;
+  // Slowed fighters run their timers two steps in three
+  if (!(f.slow > 0 && T % 3 == 0)) f.t++;
   status(f);
+  magicStatus(f);
+  if (f.prison > 0) return;
   if (f.inv > 0) f.inv--;
   if (f.fl > 0) f.fl--;
   if (f.st == "atk") mstep2(f);
@@ -366,7 +381,8 @@ function shots2() {
     if (p.k == "bubble") p.y += Math.sin(p.t * 0.1) * 0.5;
     const o = A(1 - p.s), h = o.st == "crouch" ? 72 : 112;
     if (Math.abs(p.x - o.x) < p.r + 17 * o.c.w && p.y + p.r > o.y - h * o.c.s && p.y - p.r < o.y) {
-      const hr = hurt2(A(p.s), o, { d: p.d, st: 20, kb: p.su ? 1 : 4, vx: p.vx, rk: p.su ? 5 : 4, el: p.el }, p.x, p.y, true);
+      if (o.mirror > 0 && !p.su && !p.ref) { p.ref = 1; p.s = o.side; p.vx *= -1.15; p.vy = 0; p.tr.length = 0; continue; }
+      const hr = hurt2(A(p.s), o, { school: p.school, d: p.d, st: 20, kb: p.su ? 1 : 4, vx: p.vx, rk: p.su ? 5 : 4, el: p.el }, p.x, p.y, true);
       if (hr == "b" && o.c.shield && !p.su && !p.ref) { p.ref = 1; p.s = o.side; p.vx *= -1.15; p.vy = 0; p.tr = []; }
       else if (hr) p.l = 0;
     }
@@ -501,6 +517,7 @@ function fight2() {
   for (const f of [a, b]) move2(f);
   shots2();
   summonStep();
+  magicStep();
   if (!a.air && !b.air && a.st != "down" && b.st != "down") {
     const d = b.x - a.x, g = 26 * (a.c.w + b.c.w) * 0.75;
     if (Math.abs(d) < g) {
@@ -530,6 +547,7 @@ function fight2() {
       if (f.hp <= 0 && f.st == "down" && f.t > 50) {
         if (nextUp(teams[s])) {
           pr = [];
+          magicClear();
           tag2(s, true);
           say2(short(A(s).c.n) + " tags in", 60);
         } else {
@@ -538,6 +556,7 @@ function fight2() {
           winner = 1 - s;
           wins[winner]++;
           pr = [];
+          magicClear();
           say2("K.O.", 60);
         }
         break;

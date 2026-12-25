@@ -4,10 +4,11 @@ const CKEY = "lanternclash.custom.v1", MAXC = 100, BASE = 8;
 let editing = false, customs = [];
 const POWERS = Object.fromEntries(Object.entries(ABILITIES).filter(([, a]) => !a.hidden).map(([k, a]) => [k, [a.n, a.t]]));
 const PASSIVE = ["fly", "speed", "strong", "tough", "heal", "energy"], ACTIVE = Object.keys(POWERS).filter((k) => !PASSIVE.includes(k));
+const SPELLKEYS = ACTIVE.filter((k) => ABILITIES[k].magic);
 const SLOT = ["Special", "Forward + Special", "Down + Special", "Back + Special", "Air: Special", "Air: Forward + Special", "Air: Down + Special", "Air: Back + Special"];
 const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3] };
 const ELEM = { plain: ["Plain", ""], fire: ["Flaming", "#ff7a1f"], bolt: ["Electric", "#5ad0ff"], ice: ["Ice", "#a8f0ff"], water: ["Water", "#2f9bff"] };
-const SUPERS = { beam: "Mega beam", rain: "Meteor storm", flurry: "Hyper combo" };
+const SUPERS = { beam: "Mega beam", rain: "Meteor storm", flurry: "Hyper combo", water: "Tsunami" };
 const STYLES = {
   balanced: { n: "Balanced", t: "Even speed, strength and health.", spd: 3, hp: 1000, dmg: 1 },
   boxer: { n: "Boxer", t: "Fast light attacks and quick feet. Shorter reach.", spd: 3.3, hp: 980, dmg: 1, jab: 1, stance: "stBoxer" },
@@ -16,9 +17,9 @@ const STYLES = {
   swift: { n: "Swift", t: "Very fast with less health.", spd: 3.8, hp: 900, dmg: .95, stance: "stSwift" }
 };
 const AURAS = { flames: "Flames", bolt: "Lightning", ice: "Frost", water: "Water", stars: "Star dust", shadow: "Shadow", none: "None" };
-const OPTS = { style: Object.keys(STYLES), fx: Object.keys(AURAS), wp: Object.keys(WEAPONS), el: Object.keys(ELEM), shield: ["none", "round", "kite", "tower", "hex"], em: ["none", "bolt", "star", "cross", "flame", "eye"], su: Object.keys(SUPERS) };
+const OPTS = { style: Object.keys(STYLES), fx: Object.keys(AURAS), wp: Object.keys(WEAPONS), el: Object.keys(ELEM), shield: ["none", "round", "kite", "tower", "hex"], em: ["none", "bolt", "star", "cross", "flame", "eye"], su: Object.keys(SUPERS), school: Object.keys(SCHOOLS), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1]])) };
 // A saved fighter: look (appearance only) and moves (combat only). Neither affects the other.
-const NEWMOVES = () => ({ style: "balanced", pw: ["laser", "fists", "chest"], su: "beam", fx: "flames", glow: "#38c8ff", wp: "none", el: "plain", wc: "#cfd8e6", shield: "none", s1: "#b3272f", s2: "#f0e6c8", em: "bolt", sz: 1 });
+const NEWMOVES = () => ({ style: "balanced", pw: ["laser", "fists", "chest"], su: "beam", fx: "flames", glow: "#38c8ff", wp: "none", el: "plain", wc: "#cfd8e6", shield: "none", s1: "#b3272f", s2: "#f0e6c8", em: "bolt", sz: 1, school: "arcane", mc1: "", mc2: "", glowAmt: 1, ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1][0]])) });
 const NEWC = () => ({ v: 2, name: "New hero", look: NEWLOOK(), moves: NEWMOVES() });
 const HEX = /^#[0-9a-f]{6}$/i;
 // Fighters made with the first creator are converted: same colors, powers and gear, new art
@@ -40,6 +41,8 @@ const cleanC = (d) => {
   if (typeof d.name == "string") n.name = d.name.trim() || "Hero";
   if (Array.isArray(m.pw)) n.moves.pw = [...new Set(m.pw.filter((k) => Object.hasOwn(POWERS, k)))];
   if (m.sz >= .7 && m.sz <= 1.4) n.moves.sz = +m.sz;
+  for (const k of ["mc1", "mc2"]) if (HEX.test(m[k])) n.moves[k] = m[k];
+  if (m.glowAmt >= .3 && m.glowAmt <= 1.8) n.moves.glowAmt = +m.glowAmt;
   return n;
 };
 const actives = (m) => m.pw.filter((k) => ACTIVE.includes(k) && (k != "toss" || m.shield != "none")).slice(0, 8);
@@ -159,6 +162,7 @@ const newShots = (g, p, d) => {
   if (k == "fireball") { g.scale(d, 1); for (let i = 0; i < 5; i++) lock(g, -r * .2, (i - 2) * r * .36, -r * (1.9 + (t + i * 2) % 4 * .22), (i - 2) * r * .3, r * .42, i % 2 ? "#ffb53a" : "#e8461a"); orb3(g, 0, 0, r, "#ff7a1f"); orb3(g, 2, 0, r * .55, "#ffe88a"); return true; }
   if (k == "water") { g.scale(d, 1); for (let i = 0; i < 4; i++) orb3(g, -r * (1 + i * .65), Math.sin(t * .5 + i * 2) * r * .35, r * (.55 - i * .1), "#2f9bff"); orb3(g, 0, 0, r, "#2f9bff"); orb3(g, 3, -3, r * .42, "#e8fbff"); return true; }
   if (k == "tide") { g.scale(d, 1); const q = Math.sin(t * .3) * 3; for (const [z, c] of [[1, "#14508f"], [.82, "#2f9bff"], [.55, "#8fd8ff"]]) { g.fillStyle = c; g.beginPath(); g.moveTo(-r * 2.2, r * 1.1); g.quadraticCurveTo(-r * .9, r * .8, -r * .5 * z, -r * 1.2 * z + q); g.quadraticCurveTo(r * .5 * z, -r * 1.9 * z + q, r * 1.3 * z, -r * .7 * z); g.quadraticCurveTo(r * .5 * z, -r * .8 * z, r * .7 * z, -r * .15 * z); g.quadraticCurveTo(r * 1.2 * z, r * .5, r * z, r * 1.1); g.closePath(); g.fill(); } for (let i = 0; i < 5; i++) orb3(g, r * (.2 + i * .25), -r * (1.25 - i * .16) + q + Math.sin(t * .6 + i) * 3, 3.6, "#e8fbff"); return true; }
+  if (k == "magic") { magicShot(g, p, d); return true; }
   if (k == "bullet") { g.rotate(Math.atan2(p.vy, p.vx)); pg(g, [-16, -2.4, 4, -3.4, 10, 0, 4, 3.4, -16, 2.4], p.c, 1); pg(g, [-6, -1.2, 7, 0, -6, 1.2], "#fff", 0); return true; }
   if (k == "thunder") { g.save(); g.globalCompositeOperation = "lighter"; for (let i = 0; i < 3; i++) bolt(g, (R() - .5) * 40, -340, 0, 0, i ? "#5ad0ff" : p.c, 4 - i, 46); g.restore(); bloom(g, 0, 0, 90, "#8fdcff", 1); return true; }
   if (k == "shield") { g.scale(Math.cos(t * .5) * .35 + .75, 1); g.rotate(t * .5); if (p.own) drawShield(g, p.own, 17); return true; }

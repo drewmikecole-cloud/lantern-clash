@@ -56,7 +56,7 @@ const STATUS = {
 const transform = (f, o) => {
   revert(f); const c = f.c;
   f.base = c; f.formT = o.time || 480;
-  f.c = { ...c, spd: c.spd * (o.spd || 1), dmg: (c.dmg || 1) * (o.dmg || 1), def: (c.def || 1) * (o.def || 1), s: c.s * (o.size || 1), glow: o.glow || c.glow, look: o.look && c.look ? { ...c.look, ...o.look } : c.look };
+  f.c = { ...c, spd: c.spd * (o.spd || 1), dmg: (c.dmg || 1) * (o.dmg || 1), def: (c.def || 1) * (o.def || 1), s: c.s * (o.size || 1), glow: o.glow || c.glow, look: o.look && c.look ? { ...c.look, ...o.look } : c.look, fly: o.fly || c.fly, disc: o.disc };
   burst2(f.x, f.y - 60, f.c.glow, 40);
 };
 const revert = (f) => { if (f.base) { f.c = f.base; f.base = null; f.formT = 0; } };
@@ -79,18 +79,20 @@ const summonStep = () => {
     const m = summons[s]; if (!m) continue;
     const f = A(s), o = A(1 - s), u = m.u;
     if (--m.t <= 0 || f.hp <= 0) { burst2(m.x, m.y, f.c.glow, 20); summons[s] = null; continue; }
-    m.x = lerp(m.x, f.x - f.dir * 46, .07); m.y = lerp(m.y, f.y - 130 + Math.sin(m.t * .08) * 8, .07);
+    m.x = lerp(m.x, f.x - f.dir * 46, .07); m.y = lerp(m.y, u.ground ? -26 : f.y - 130 + Math.sin(m.t * .08) * 8, .07);
+    if (u.ground) m.x = lerp(m.x, o.x - (Math.sign(o.x - m.x) || 1) * 70, .05);
     if (m.t % (u.every || 70) || phase != "go") continue;
     const d = Math.sign(o.x - m.x) || 1;
-    if (u.reach && Math.abs(o.x - m.x) < u.reach) hurt2(f, o, { d: u.d || 30, st: 16, kb: 3, vx: d, rk: 4 }, o.x, o.y - 70, true);
-    else if (u.shot) { const sh = { ...SHOT, d: u.d || 30, ...u.shot }, far = Math.abs(o.x - m.x) / sh.vx || 1; fire({ s, x: m.x, y: m.y, vx: sh.vx * d, vy: clamp((o.y - 70 - m.y) / far, -6, 6), r: sh.r, d: sh.d, l: sh.life, k: sh.kind || "blast", c: f.c.glow, c2: f.c.b, t: 0, own: f.c.custom }); }
+    if (u.reach && Math.abs(o.x - m.x) < u.reach) hurt2(f, o, { d: u.d || 30, st: 16, kb: 3, vx: d, rk: 4, school: u.st && u.st.id }, o.x, o.y - 70, true);
+    else if (u.shot) { const sh = { ...SHOT, d: u.d || 30, ...u.shot }, far = Math.abs(o.x - m.x) / sh.vx || 1; fire({ s, x: m.x, y: m.y, vx: sh.vx * d, vy: clamp((o.y - 70 - m.y) / far, -6, 6), r: sh.r, d: sh.d, l: sh.life, k: sh.kind || "blast", c: f.c.glow, c2: f.c.b, t: 0, own: f.c.custom, school: u.st && u.st.id }); }
   }
 };
 // Picture of barriers and summons
 const engineFx = (g) => {
   for (const s of [0, 1]) {
     const f = A(s), m = summons[s];
-    if (f.ward && !f.gone) { g.save(); g.globalCompositeOperation = "lighter"; g.strokeStyle = f.c.glow; g.lineWidth = 3; g.globalAlpha = .5 + .2 * Math.sin(T * .2); g.beginPath(); g.ellipse(f.x, f.y + FL - 62 * f.c.s, 44 * f.c.s, 76 * f.c.s, 0, 0, TAU); g.stroke(); g.restore(); }
-    if (m) { bloom(g, m.x, m.y + FL, 34, f.c.glow, .8); orb3(g, m.x, m.y + FL, 11, f.c.glow); orb3(g, m.x + 2, m.y + FL - 2, 4, "#ffffff"); }
+    if (f.ward && !f.gone && !f.c.custom) { g.save(); g.globalCompositeOperation = "lighter"; g.strokeStyle = f.c.glow; g.lineWidth = 3; g.globalAlpha = .5 + .2 * Math.sin(T * .2); g.beginPath(); g.ellipse(f.x, f.y + FL - 62 * f.c.s, 44 * f.c.s, 76 * f.c.s, 0, 0, TAU); g.stroke(); g.restore(); }
+    if (m && m.u.creature) creature(g, m, m.x, m.y + FL, Math.sign(A(1 - s).x - m.x) || 1);
+    else if (m) { bloom(g, m.x, m.y + FL, 34, f.c.glow, .8); orb3(g, m.x, m.y + FL, 11, f.c.glow); orb3(g, m.x + 2, m.y + FL - 2, 4, "#ffffff"); }
   }
 };

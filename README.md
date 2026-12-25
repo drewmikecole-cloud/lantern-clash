@@ -16,6 +16,7 @@ Every push to `main` is built, tested and published to the same address by `.git
 | Computer opponent | `src/game/35-cpu.js` |
 | Controls | `src/game/20-input.js` |
 | Custom fighter powers, weapons, shields, fighting styles | `src/game/60-creator.js` |
+| Magic schools, spells and their effects | `src/game/59-magic.js` |
 | Custom fighter faces, hair, clothes and colors | `src/game/57-fighter-parts.js` |
 | Turning a photo into a fighter | `src/game/62-photo.js` |
 | The fighter creator screen | `src/game/65-creator-screen.js` |

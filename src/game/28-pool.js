@@ -9,7 +9,7 @@ function emit(x, y, vx, vy, l, m, c, r, g = 0, k = "", a = 0) {
 }
 function fire(o) {
   const p = spareShots.pop() || { tr: [] };
-  p.tr.length = 0; p.ref = 0; p.dir0 = 0; p.su = 0; p.own = null; p.el = ""; p.c2 = ""; p.g = 0; p.vy = 0;
+  p.tr.length = 0; p.ref = 0; p.dir0 = 0; p.su = 0; p.own = null; p.el = ""; p.c2 = ""; p.g = 0; p.vy = 0; p.school = ""; p.st = null; p.shape = "";
   pr.push(Object.assign(p, o));
 }
 // Removes finished entries in place and keeps them for reuse
