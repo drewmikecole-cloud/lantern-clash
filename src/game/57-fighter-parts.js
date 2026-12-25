@@ -144,6 +144,7 @@ const drawCustom = (g, c, p, t, f) => {
     const z = 5.4 + m * 1.7 + (L.hands == "gaunt" ? 1.6 : 0), col = L.hands == "bare" ? C.skin : L.hands == "wraps" ? mixHex(C.hands, "#f0e8d8", .5) : C.hands;
     pg(g, [-z * .8, -z * .7, z * .8, -z * .7, z, z * .5, z * .4, z, -z * .7, z * .9, -z, z * .1], D(col, d)); g.fillStyle = shade2(col, d ? -.1 : .36); g.fillRect(-z * .6, -z * .5, z * .8, z * .4);
     if (L.hands == "gaunt") pg(g, [-z, -z * 1.3, z, -z * 1.3, z * .9, -z * .4, -z * .9, -z * .4], D(C.armor, d), 1.2); if (L.hands == "bare" || L.hands == "wraps") { g.fillStyle = ink(C.skin); for (const k of [-.25, .3]) g.fillRect(z * k, z * .35, 1.4, z * .5); }
+    if (front && d0 && ringOn(d0)) { const k = d0.rc1 || (RINGS[d0.ring] || RINGS.determination).c1, hi = d0.rc2 || (RINGS[d0.ring] || RINGS.determination).c2, q = d0.rstyle; g.fillStyle = k; g.fillRect(-z * .95, z * .05, z * 1.9, q == "twin" ? 1.8 : 3); if (q == "twin") g.fillRect(-z * .95, z * .5, z * 1.9, 1.8); g.fillStyle = hi; if (q == "signet") g.fillRect(z * .05, -z * .15, 5, 5); else if (q == "gem") pg(g, [z * .35, -z * .55, z * .75, z * .1, z * .35, z * .7, -z * .05, z * .1], hi, 1); else g.fillRect(z * .2, z * .1, 2.4, 2.4); }
     g.restore();
   };
   const doArm = (q, d, fr) => {

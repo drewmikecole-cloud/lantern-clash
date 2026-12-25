@@ -56,7 +56,7 @@ const STATUS = {
 const transform = (f, o) => {
   revert(f); const c = f.c;
   f.base = c; f.formT = o.time || 480;
-  f.c = { ...c, spd: c.spd * (o.spd || 1), dmg: (c.dmg || 1) * (o.dmg || 1), def: (c.def || 1) * (o.def || 1), s: c.s * (o.size || 1), glow: o.glow || c.glow, look: o.look && c.look ? { ...c.look, ...o.look } : c.look, fly: o.fly || c.fly, disc: o.disc };
+  f.c = { ...c, spd: c.spd * (o.spd || 1), dmg: (c.dmg || 1) * (o.dmg || 1), def: (c.def || 1) * (o.def || 1), s: c.s * (o.size || 1), glow: o.glow || c.glow, look: o.look && c.look ? { ...c.look, ...o.look } : c.look, fly: o.fly || c.fly, disc: o.disc, gear: o.gear };
   burst2(f.x, f.y - 60, f.c.glow, 40);
 };
 const revert = (f) => { if (f.base) { f.c = f.base; f.base = null; f.formT = 0; } };
@@ -79,7 +79,8 @@ const summonStep = () => {
     const m = summons[s]; if (!m) continue;
     const f = A(s), o = A(1 - s), u = m.u;
     if (--m.t <= 0 || f.hp <= 0) { burst2(m.x, m.y, f.c.glow, 20); summons[s] = null; continue; }
-    m.x = lerp(m.x, f.x - f.dir * 46, .07); m.y = lerp(m.y, u.ground ? -26 : f.y - 130 + Math.sin(m.t * .08) * 8, .07);
+    if (!u.ground) m.x = lerp(m.x, f.x - f.dir * 46, .07);
+    m.y = lerp(m.y, u.ground ? -26 : f.y - 130 + Math.sin(m.t * .08) * 8, .07);
     if (u.ground) m.x = lerp(m.x, o.x - (Math.sign(o.x - m.x) || 1) * 70, .05);
     if (m.t % (u.every || 70) || phase != "go") continue;
     const d = Math.sign(o.x - m.x) || 1;

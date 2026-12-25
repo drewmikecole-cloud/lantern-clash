@@ -92,7 +92,7 @@ function hurt2(a, v, m, x, y, isP) {
     set(v, "block");
     v.sn = m.st * 0.7 | 0;
     v.vx = dr * m.kb * 0.7;
-    v.hp = Math.max(1, v.hp - (v.c.shield ? 0 : Math.round(m.d * (m.school == "void" ? 0.35 : 0.08))));
+    v.hp = Math.max(1, v.hp - (v.c.shield ? 0 : Math.round(m.d * (m.school == "void" || m.school == "darkness" ? 0.35 : 0.08))));
     burst2(x, y, "#bfeaff", 16);
     S.block();
     tv.mt = Math.min(300, tv.mt + 3);
@@ -106,7 +106,7 @@ function hurt2(a, v, m, x, y, isP) {
     ta.cD = 0;
   }
   ta.combo++;
-  const sc = Math.max(0.25, 1 - 0.09 * Math.max(0, ta.combo - 2)), dm = Math.max(4, Math.round(m.d * sc * (a.c.dmg || 1) * (v.c.def || 1) * (a.curse > 0 ? 0.75 : 1)));
+  const sc = Math.max(0.25, 1 - 0.09 * Math.max(0, ta.combo - 2)), dm = Math.max(4, Math.round(m.d * sc * (a.c.dmg || 1) * (v.c.def || 1) * (a.curse > 0 ? 0.75 : 1) * ringDmg(a) * ringDef(v)));
   ta.cD += dm;
   v.hp -= dm;
   v.red = Math.max(v.hp, v.red - dm * 0.45);
@@ -132,7 +132,9 @@ function hurt2(a, v, m, x, y, isP) {
     v.st = "fall";
     if (v.y >= 0) v.y = -1;
   }
-  if (m.school && v.hp > 0) SCHOOLS[m.school].hit(a, v, dm, x, y);
+  if (m.school && v.hp > 0) (SCHOOLS[m.school] || RINGS[m.school]).hit(a, v, dm, x, y);
+  const rv = ringOf(v);
+  if (rv && rv.thorns && a.hp > 0) a.hp = Math.max(1, a.hp - dm * rv.thorns);
   tv.cT = 46;
   if (v.hp <= 0) {
     v.hp = 0;
