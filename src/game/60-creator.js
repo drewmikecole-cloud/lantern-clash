@@ -1,0 +1,160 @@
+// Custom fighters: powers, weapons, elements, shields and how they work in a fight.
+// ---------- Fighter creator: data, moves and drawing ----------
+const CKEY = "lanternclash.custom.v1", MAXC = 12, BASE = 8;
+let editing = false, customs = [];
+const POWERS = {
+  fly: ["Flight", "Jump, then hold Up to fly. Steer any way."], speed: ["Super speed", "Move and attack much faster."], strong: ["Super strength", "All hits do 30% more damage."], tough: ["Iron skin", "Take 25% less damage."], heal: ["Healing", "Slowly recover health."], energy: ["Endless energy", "The super meter fills by itself."],
+  laser: ["Laser vision", "Red beams from the eyes."], chest: ["Chest blast", "A huge beam from the chest."], fists: ["Fist blasts", "Rapid energy shots."], fire: ["Fireball", "Sets the rival on fire."], bolt: ["Lightning strike", "Thunder from the sky."], ice: ["Ice breath", "Freezes and slows."], tele: ["Teleport strike", "Appear behind and hit."], slam: ["Ground slam", "Leap and crash down."], dash: ["Power dash", "Charge through."], rocket: ["Rocket uppercut", "Blast upward."], toss: ["Shield throw", "Spins out and returns. Needs a shield."]
+};
+const PASSIVE = ["fly", "speed", "strong", "tough", "heal", "energy"], ACTIVE = Object.keys(POWERS).filter((k) => !PASSIVE.includes(k));
+const SLOT = ["Special", "Forward + Special", "Down + Special", "Back + Special", "Air: Special", "Air: Forward + Special", "Air: Down + Special", "Air: Back + Special"];
+const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3] };
+const ELEM = { plain: ["Plain", ""], fire: ["Flaming", "#ff7a1f"], bolt: ["Electric", "#5ad0ff"], ice: ["Ice", "#a8f0ff"] };
+const SUPERS = { beam: "Mega beam", rain: "Meteor storm", flurry: "Hyper combo" };
+const STYLES = {
+  balanced: { n: "Balanced", t: "Even speed, strength and health.", spd: 3, hp: 1000, dmg: 1 },
+  boxer: { n: "Boxer", t: "Fast light attacks and quick feet. Shorter reach.", spd: 3.3, hp: 980, dmg: 1, jab: 1, stance: "stBoxer" },
+  kicker: { n: "Kicker", t: "Heavy attacks become long kicks.", spd: 3.1, hp: 960, dmg: 1.04, kick: 1, stance: "stKicker" },
+  power: { n: "Powerhouse", t: "Slow, tough and hits hard.", spd: 2.3, hp: 1150, dmg: 1.16, stance: "stPower" },
+  swift: { n: "Swift", t: "Very fast with less health.", spd: 3.8, hp: 900, dmg: .95, stance: "stSwift" }
+};
+const AURAS = { flames: "Flames", bolt: "Lightning", ice: "Frost", stars: "Star dust", shadow: "Shadow", none: "None" };
+const OPTS = { style: Object.keys(STYLES), fx: Object.keys(AURAS), wp: Object.keys(WEAPONS), el: Object.keys(ELEM), shield: ["none", "round", "kite", "tower", "hex"], em: ["none", "bolt", "star", "cross", "flame", "eye"], su: Object.keys(SUPERS) };
+// A saved fighter: look (appearance only) and moves (combat only). Neither affects the other.
+const NEWMOVES = () => ({ style: "balanced", pw: ["laser", "fists", "chest"], su: "beam", fx: "flames", glow: "#38c8ff", wp: "none", el: "plain", wc: "#cfd8e6", shield: "none", s1: "#b3272f", s2: "#f0e6c8", em: "bolt", sz: 1 });
+const NEWC = () => ({ v: 2, name: "New hero", look: NEWLOOK(), moves: NEWMOVES() });
+const HEX = /^#[0-9a-f]{6}$/i;
+// Fighters made with the first creator are converted: same colors, powers and gear, new art
+const oldFighter = (d) => {
+  const L = NEWLOOK(), c = (k, f) => HEX.test(d[k]) ? d[k] : f, a = c("c1", "#28407a"), b = c("c2", "#c4382f"), e = c("c3", "#ffc83a"), hc = c("hc", "#2a1a24");
+  Object.assign(L, { hair: { none: "bald", spiky: "spiky", long: "long", short: "short", mohawk: "mohawk" }[d.hair] || "short", hat: d.gear, build: { slim: "slim", heavy: "heavy" }[d.body] || "athletic", torso: { suit: "hero", armor: "hero", jacket: "jacket", coat: "robe" }[d.out] || "hero", armor: d.out == "armor" ? "full" : "none", back: d.back });
+  Object.assign(L.col, { skin: c("skin", L.col.skin), hair: hc, brow: hc, beard: hc, top: a, sleeve: d.out == "jacket" ? b : a, top2: b, hands: b, shoes: b, back: b, neck: b, hat: e, belt: e, armor: e, pants: shade22(a) });
+  return { name: d.name, look: L, moves: { ...d } };
+};
+// Saved data is checked field by field before it is used
+const cleanC = (d) => {
+  const n = NEWC(); if (!d || typeof d != "object") return n; if (!d.look) d = oldFighter(d);
+  const L = d.look || {}, m = d.moves || {};
+  for (const k in PARTS) if (PARTS[k].some((o) => o[0] == L[k])) n.look[k] = L[k];
+  for (const k in RANGES) if (typeof L[k] == "number" && L[k] >= RANGES[k][0] && L[k] <= RANGES[k][1]) n.look[k] = L[k];
+  for (const k in COLORS) if (L.col && HEX.test(L.col[k])) n.look.col[k] = L.col[k];
+  for (const k in OPTS) if (OPTS[k].includes(m[k])) n.moves[k] = m[k];
+  for (const k of ["glow", "wc", "s1", "s2"]) if (HEX.test(m[k])) n.moves[k] = m[k];
+  if (typeof d.name == "string") n.name = d.name.trim().slice(0, 14) || "Hero";
+  if (Array.isArray(m.pw)) n.moves.pw = [...new Set(m.pw.filter((k) => Object.hasOwn(POWERS, k)))];
+  if (m.sz >= .7 && m.sz <= 1.4) n.moves.sz = +m.sz;
+  return n;
+};
+const actives = (m) => m.pw.filter((k) => ACTIVE.includes(k) && (k != "toss" || m.shield != "none")).slice(0, 8);
+// Size and reach are the same for every custom fighter, whatever they look like
+const makeFighter = (d, id) => {
+  const m = d.moves, L = d.look, has = (k) => m.pw.includes(k), act = actives(m), nm = (k) => k ? POWERS[k][0] : "Energy ball", y = STYLES[m.style];
+  return { id, custom: { ...m, c3: L.col.belt }, look: L, act, n: d.name, tag: y.n + " style", s: 1, w: 1, spd: y.spd * (has("speed") ? 1.5 : 1), hp: y.hp, skin: L.col.skin, a: L.col.top, b: L.col.top, c: L.col.belt, glow: m.glow, fx: m.fx, stance: y.stance, kick: y.kick, jab: y.jab, fly: has("fly"), fast: has("speed"), dmg: y.dmg * (has("strong") ? 1.3 : 1), def: has("tough") ? .75 : 1, heal: has("heal"), energy: has("energy"), shield: m.shield != "none",
+    sp: { k: "proj", n: nm(act[0]), o: { vx: 6, vy: 0, r: 16, d: 66, life: 110, kind: "fireball", n: 1 } }, sp2: { k: "rush", n: act.length > 1 ? nm(act[1]) : nm(act[0]), v: 8, d: 80 }, su: { k: m.su, n: SUPERS[m.su] }, fin: "Legendary" };
+};
+const install = () => {
+  CH.length = BASE;
+  for (const k in pc) if (parseInt(k) >= BASE) delete pc[k];
+  customs.forEach((d, i) => CH.push(makeFighter(d, "cu" + i)));
+};
+const saveC = () => { try { localStorage.setItem(CKEY, JSON.stringify(customs)); return true; } catch (e) { return false; } };
+const loadC = () => { try { const d = JSON.parse(localStorage.getItem(CKEY)); if (Array.isArray(d)) customs = d.slice(0, MAXC).map(cleanC); } catch (e) {} install(); };
+const customBack = (g, d, x, y, t, f) => {
+  if (d.back == "wings") for (const [r, c] of [[.3, shade22(d.c2)], [0, d.c2]]) { const q = Math.sin(t * (f.flying ? .4 : .13)) * (f.flying ? .4 : .13); g.save(); g.translate(x - 4, y); g.rotate(r + q); for (let i = 5; i >= 0; i--) lock(g, -6 - i * 3, -4 - i * 2, -30 - i * 9, 30 - i * 17, 7, c, -5); pg(g, [0, 2, -10, -16, -34, -40, -46, -52, -36, -30, -16, -2], d.c3, 1.4); g.restore(); }
+  else { for (const o of [-20, -9]) { pg(g, [x + o - 5, y - 10, x + o + 5, y - 10, x + o + 6, y + 20, x + o - 6, y + 20], "#8a93a8"); pg(g, [x + o - 5, y - 10, x + o, y - 19, x + o + 5, y - 10], d.c2); const k = f.flying || f.air ? 26 : 9; lock(g, x + o, y + 21, x + o - 3, y + 24 + k + (t >> 1) % 3 * 4, 5.4, "#ff7a2a"); lock(g, x + o, y + 21, x + o - 2, y + 22 + k * .5, 3, "#ffe45a"); } }
+};
+// Weapon along +y from the hand
+const drawWeapon = (g, d, t, f) => {
+  const w = d.wp, m = d.wc, e = d.el, tr = d.c3, wood = "#7a4a2c", lit = shade2(m, .5), len = { sword: 52, great: 70, hammer: 54, axe: 56, trident: 68, spear: 74 }[w];
+  if (!len) {
+    const L = w == "rifle" ? 40 : 22; g.save(); g.translate(0, 2);
+    pg(g, [-4, -8, 4, -8, 5, L, -4, L], m); pg(g, [-3, -6, 0, -6, 0, L - 2, -3, L - 2], lit, 0); pg(g, [4, -6, 13, -9, 14, -3, 5, 3], "#3a3f4e"); pg(g, [-2, L, 3, L, 3, L + 5, -2, L + 5], tr, 1); if (w == "rifle") { pg(g, [-8, 6, -4, 6, -4, 20, -8, 20], "#3a3f4e", 1); pg(g, [-4, -8, 5, -8, 8, -24, -2, -24], shade22(m)); }
+    if (e != "plain") { g.fillStyle = ELEM[e][1]; for (let i = 0; i < 3; i++) g.fillRect(-1, 2 + i * 6, 4, 3); if (f.st == "atk") lock(g, 0, L + 5, (t % 3) * 2 - 2, L + 17, 4, ELEM[e][1]); } g.restore(); return;
+  }
+  if (w == "sword" || w == "great") { const b = w == "great" ? 8 : 4.6; pg(g, [-b, 4, b, 4, b, len - 12, 0, len, -b, len - 12], m); pg(g, [-b, 5, 0, 5, 0, len - 2, -b, len - 12], lit, 0); pg(g, [-b * 2.1, 0, b * 2.1, 0, b * 1.8, 5, -b * 1.8, 5], tr, 1.2); pg(g, [-2, -11, 2, -11, 2, 0, -2, 0], wood, 1); }
+  else {
+    pg(g, [-2.2, -26, 2.2, -26, 2.2, len - 6, -2.2, len - 6], wood, 1.2);
+    if (w == "hammer") { pg(g, [-17, len - 18, 17, len - 18, 19, len - 14, 19, len + 2, 17, len + 6, -17, len + 6, -19, len + 2, -19, len - 14], m); pg(g, [-17, len - 16, -3, len - 16, -3, len + 4, -17, len + 4], lit, 0); pg(g, [-5, len - 19, 5, len - 19, 5, len + 7, -5, len + 7], tr, 1.2); }
+    if (w == "axe") { for (const q of [-1, 1]) { pg(g, [q * 2, len - 22, q * 14, len - 30, q * 22, len - 14, q * 14, len + 4, q * 2, len - 6], m); pg(g, [q * 14, len - 28, q * 21, len - 14, q * 14, len + 2, q * 16, len - 14], lit, 0); } pg(g, [-4, len - 24, 4, len - 24, 4, len - 4, -4, len - 4], tr, 1.2); }
+    if (w == "trident") { pg(g, [-15, len - 18, -11, len - 18, -9, len - 10, 9, len - 10, 11, len - 18, 15, len - 18, 13, len + 6, 9, len - 4, 3, len - 4, 0, len + 14, -3, len - 4, -9, len - 4, -13, len + 6].map((v, i) => i % 2 ? v - 4 : v), m); pg(g, [-3, len - 18, 3, len - 18, 3, len - 12, -3, len - 12], tr, 1); }
+    if (w == "spear") { pg(g, [-6, len - 16, 0, len - 22, 6, len - 16, 0, len + 8], m); pg(g, [-6, len - 16, 0, len - 20, 0, len + 5], lit, 0); lock(g, 0, len - 22, -10, len - 34, 3, tr); }
+  }
+  const z0 = w == "sword" || w == "great" ? 10 : len - 26, z1 = len;
+  if (e == "fire") for (let i = 0; i < 6; i++) { const y = lerp(z0, z1, i / 5), q = i % 2 ? 1 : -1, k = 9 + (t * 3 + i * 5) % 9; lock(g, q * 4, y, q * (6 + k * .7), y - k * .5 + 9, 4.6, i % 3 ? "#ff7a1f" : "#ffd23a", q * 3); }
+  if (e == "bolt") { g.lineWidth = 2; for (const [c, o] of [["#5ad0ff", 0], ["#ffffff", 3]]) { g.strokeStyle = c; g.beginPath(); for (let i = 0; i < 7; i++) g.lineTo(((i * 7 + (t >> 2) * 5 + o) % 5 - 2) * 5, lerp(z0 - 4, z1 + 4, i / 6)); g.stroke(); } }
+  if (e == "ice") for (let i = 0; i < 5; i++) { const y = lerp(z0, z1, i / 4), q = i % 2 ? 1 : -1; pg(g, [q * 3, y - 4, q * (12 + i % 3 * 3), y + 4, q * 3, y + 4], i % 2 ? "#a8f0ff" : "#e8fdff", 1); }
+};
+const drawShield = (g, d, r = 20) => {
+  const k = r * d.sz, sh = d.shield, pts = sh == "kite" ? [-.85, -.95, 0, -1.15, .85, -.95, .8, .1, 0, 1.35, -.8, .1] : sh == "tower" ? [-.75, -1.25, .75, -1.25, .85, -1, .85, 1.15, .7, 1.35, -.7, 1.35, -.85, 1.15, -.85, -1] : Array.from({ length: sh == "hex" ? 6 : 18 }, (_, i, n = sh == "hex" ? 6 : 18) => [Math.cos(i * TAU / n), Math.sin(i * TAU / n)]).flat();
+  const s = (z) => pts.map((v) => v * k * z); pg(g, s(1), d.s2, 2); pg(g, s(.78), d.s1, 1.2); g.save(); g.beginPath(); s(.72).forEach((v, i, a) => i % 2 || g.lineTo(v, a[i + 1])); g.clip(); pg(g, [-k, -k * 1.4, -k * .1, -k * 1.4, -k * .8, k * 1.4, -k, k * 1.4], shade2(d.s1, .3), 0); g.restore();
+  const e = d.em, u = k * .5, c = d.s2;
+  if (e == "bolt") pg(g, [.2, -1, -.6, .15, -.05, .15, -.25, 1, .6, -.2, .08, -.2, .5, -1].map((v) => v * u), c, 1);
+  if (e == "star") pg(g, Array.from({ length: 8 }, (_, i) => { const a = i * TAU / 8 - Math.PI / 2, q = i % 2 ? .36 : 1; return [Math.cos(a) * q * u, Math.sin(a) * q * u]; }).flat(), c, 1);
+  if (e == "cross") pg(g, [-.25, -1, .25, -1, .25, -.25, .9, -.25, .9, .25, .25, .25, .25, 1, -.25, 1, -.25, .25, -.9, .25, -.9, -.25, -.25, -.25].map((v) => v * u), c, 1);
+  if (e == "flame") pg(g, [0, -1.1, .35, -.4, .7, -.5, .65, .5, 0, 1, -.65, .5, -.6, -.2, -.25, -.1].map((v) => v * u), c, 1);
+  if (e == "eye") { pg(g, [-1, 0, 0, -.6, 1, 0, 0, .6].map((v) => v * u), c, 1); orb3(g, 0, 0, u * .34, d.glow); }
+};
+P.stBoxer = [.24, 1.2, 2.75, 1.45, 2.7, .6, -.1, -.45, -.7];
+P.stKicker = [.02, .3, 2.2, 1, 2.45, 1.05, .3, -.3, -.5];
+P.stPower = [.12, .75, 1.7, .25, 1.2, 1, 0, -.8, -.9];
+P.stSwift = [.42, -.5, .5, 1.3, 2.1, 1.15, -.3, -.7, -1.15];
+P.fly = [.8, 1.75, 1.65, -.8, -.6, -.55, -.95, -.95, -1.3];
+P.chest = [-.3, -.85, -.5, -1.2, -.9, .75, 0, -.5, -.6];
+P.eyes = [.28, -.5, .4, -.9, -.2, .8, 0, -.5, -.7];
+P.swing = [.45, 1.35, 1.2, -1, -.2, .95, .05, -.8, -.8];
+// Turn the standard moves into this fighter's own
+const tune = (f, m) => {
+  const c = f.c, d = c.custom; if (!d) return m;
+  const base = m == M.L || m == M.H || m == M.FH || m == M.CL || m == M.CH || m == M.AL || m == M.AH, W0 = WEAPONS[d.wp]; let n = m;
+  if (c.kick && (m == M.H || m == M.FH)) n = { ...m, re: m.re + 14, y0: 30, w: "kickW", p: "kick" };
+  if (c.jab && (m == M.L || m == M.CL || m == M.AL)) n = { ...m, s: 3, r: 6, re: m.re - 5, d: m.d * 1.1 };
+  if (base && d.wp != "none") {
+    const col = ELEM[d.el][1] || undefined, el = d.el == "plain" ? "" : d.el;
+    if (W0[5]) { if (m == M.H || m == M.FH || m == M.AH) { const q = W0[5]; n = { ...m, s: 7, a: q == 1 ? 6 : 14, r: 14, re: 0, w: "cast", p: "cast", keep: 1, sh: { vx: q == 3 ? 15 : 12, vy: 0, r: 7, d: q == 3 ? 34 : q == 2 ? 36 : 62, life: 60, kind: "bullet", n: q == 1 ? 1 : q, gap: 4, el, c: col } }; } }
+    else n = { ...m, re: m.re + W0[1], d: m.d * W0[2], s: m.s + (m.d > 40 ? W0[3] : W0[3] >> 1), r: m.r + (m.d > 40 ? W0[4] : W0[4] >> 1), y0: m.y0 - 6, y1: m.y1 + 14, el, col, p: m == M.L || m == M.H || m == M.FH ? "swing" : m.p, w: m == M.H || m == M.FH ? "upW" : m.w };
+  }
+  if (c.fast) n = { ...n, s: Math.max(2, Math.round(n.s * .65)), r: Math.round(n.r * .65) };
+  return n;
+};
+const power = (f, i) => {
+  const act = f.c.act, d = f.c.custom, k = act.length ? act[(f.air && act.length > 4 + i ? 4 + i : i) % act.length] : "ball", b = { rk: 4, st: 22, kb: 5, re: 0, y0: 10, y1: 130, d: 60, w: "castW", p: "cast" }, ray = { ...b, w: "idle", y0: 30, y1: 135, kb: .8 }, sh = (o) => ({ vx: 6.5, vy: 0, r: 15, d: 66, life: 110, n: 1, ...o });
+  const q = { ball: { ...b, s: 11, a: 1, r: 22, sh: sh({ kind: "blast" }) }, laser: { ...ray, s: 9, a: 26, r: 13, d: 25, re: 480, multi: 5, ev: 5, ray: "laser", p: "eyes", w: "eyes", col: "#ff2a2a" }, chest: { ...ray, s: 18, a: 36, r: 20, d: 36, re: 480, multi: 6, ev: 6, ray: "chest", p: "chest", w: "chest", kb: 1.6 }, fists: { ...b, s: 7, a: 26, r: 12, sh: sh({ vx: 9.5, r: 12, d: 27, life: 70, n: 5, gap: 5, kind: "blast" }) }, fire: { ...b, s: 11, a: 1, r: 22, sh: sh({ r: 17, d: 72, kind: "fireball", el: "fire", c: "#ff6a1f" }) }, bolt: { ...b, s: 13, a: 10, r: 18, p: "win", sky: 1 }, ice: { ...ray, s: 9, a: 28, r: 14, d: 21, re: 185, multi: 5, ev: 5, ray: "ice", el: "ice", col: "#a8f0ff", p: "eyes", w: "castW" },
+    toss: { ...b, s: 9, a: 1, r: 18, w: "hvW", p: "hv", sh: sh({ vx: 9, r: 18, d: 70, life: 90, kind: "shield" }) } }[k];
+  if (q) return start2(f, q);
+  const c = f.c, o = c.sp2; c.sp2 = { tele: { k: "tele", d: 78 }, slam: { k: "leap", d: 105 }, dash: { k: "rush", v: 9, d: 82 }, rocket: { k: "rise", d: 92 } }[k]; special2(f, true); c.sp2 = o;
+};
+const fly = (f, i, o) => {
+  if (!f.c.fly) return; const m = f.mv;
+  if (!f.air || f.st == "fall" || f.st == "hit" || f.st == "down") { f.flying = false; if (!f.air) f.fuel = Math.min(330, (f.fuel ?? 330) + 3); return; }
+  if (m && (m.go || m.rise || m.leap)) return;
+  if (!f.flying && i.y < 0 && f.vy > -4 && f.fuel > 30) f.flying = true;
+  if (f.flying) { f.fuel--; f.vx = lerp(f.vx, i.x * f.c.spd * 1.3, .2); f.vy = lerp(f.vy, i.y * 4.2, .22); if (f.y < -122 && f.vy < 0) f.vy = 0; if (f.st == "jump") f.dir = o.x >= f.x ? 1 : -1; if (f.fuel <= 0) f.flying = false; }
+};
+// Runs every step: burning, chill, healing, energy
+const status = (f) => {
+  const c = f.c; if (f.hp <= 0) { f.burn = f.chill = 0; return; }
+  if (f.burn > 0) { if (--f.burn % 12 == 0) f.hp = Math.max(1, f.hp - 5); if (f.burn % 4 == 0) fx.push({ x: f.x + (R() - .5) * 36, y: f.y - R() * 110, vx: 0, vy: -2.4, l: 16, m: 18, c: "#ff7a1f", r: 5, g: 0 }); }
+  if (f.chill > 0) { f.chill--; if (!f.air && f.st == "walk") f.vx *= .55; if (f.chill % 6 == 0) fx.push({ x: f.x + (R() - .5) * 40, y: f.y - R() * 110, vx: 0, vy: .6, l: 18, m: 20, c: "#a8f0ff", r: 4, g: 0 }); }
+  if (c.heal && phase == "go") { f.hp = Math.min(c.hp, f.hp + .09); f.red = Math.max(f.red, f.hp); }
+  if (c.energy && phase == "go") teams[f.side].mt = Math.min(300, teams[f.side].mt + .16);
+  if (c.fast && f.st == "walk" && T % 5 == 0) ghost(f, .8);
+};
+const reachOk = (f, o, m, dx) => !m.ray || Math.abs(o.y - f.y) < Math.max(34, dx * .9);
+const rayFx = (f, m) => {
+  const g = W, o = opp(f), ch = m.ray == "chest", ice = m.ray == "ice", x = f.x + f.dir * (ch ? 14 : 18) * f.c.s, y = f.y + FL - (ch ? 78 : 112) * f.c.s, k = Math.min(1, (f.t - m.s + 1) / 4, (m.a - (f.t - m.s)) / 5), c = m.col || f.c.glow, dx = (o.x - f.x) * f.dir;
+  if (k <= 0) return; const dy = o.y + FL - 74 - y, a = dx > 20 && reachOk(f, o, m, dx) && dx < m.re ? Math.atan2(dy, dx) : 0, len = ice ? 185 : Math.min(620, a && !ch ? Math.hypot(dx, dy) + 14 : 620);
+  g.save(); g.translate(x, y); g.scale(f.dir, 1); g.rotate(a);
+  if (ice) { g.globalCompositeOperation = "lighter"; for (let i = 0; i < 26; i++) { const p = (i / 26 + T * .045) % 1, r = 5 + p * 17; g.globalAlpha = (1 - p) * .7 * k; g.fillStyle = i % 3 ? "#8fe4ff" : "#fff"; g.save(); g.translate(p * len, Math.sin(i * 7.1) * p * 44); g.rotate(i + T * .1); g.fillRect(-r / 2, -r / 2, r, r); g.restore(); } }
+  else if (ch) { bloom(g, 60, 0, 150, c, .9 * k); for (const [z, v] of [[62, shade2(c, -.5)], [44, c], [20, "#fff"]]) { g.fillStyle = v; g.beginPath(); g.moveTo(0, -6); for (let i = 1; i <= 24; i++) g.lineTo(i * 28, -z * k * (.5 + .1 * Math.sin(i * 1.8 - T))); for (let i = 24; i > 0; i--) g.lineTo(i * 28, z * k * (.5 + .1 * Math.sin(i * 1.6 - T + 1))); g.lineTo(0, 6); g.fill(); } orb3(g, 0, 0, 17 * k, c); orb3(g, 0, 0, 9 * k, "#ffffff"); }
+  else { bloom(g, 0, 0, 40, c, 1); for (const q of [-3.4, 2.6]) for (const [z, v, al] of [[11, c, .45], [5.4, c, 1], [2, "#fff", 1]]) { g.globalAlpha = al * k; g.fillStyle = v; g.fillRect(0, q - z / 2, len, z); } g.globalAlpha = 1; bloom(g, len, 0, 40, c, .9); if (T % 2) fx.push({ x: x + f.dir * Math.cos(a) * len, y: y - FL + Math.sin(a) * len, vx: -f.dir * R() * 4, vy: -R() * 5, l: 12, m: 14, c, r: 4, g: .2 }); }
+  g.restore();
+};
+const newShots = (g, p, d) => {
+  const r = p.r, t = p.t, k = p.k;
+  if (k == "blast") { g.rotate(t * .3); pg(g, Array.from({ length: 12 }, (_, i) => { const a = i * TAU / 12, q = i % 2 ? r * .72 : r * 1.15; return [Math.cos(a) * q, Math.sin(a) * q]; }).flat(), p.c, 1); orb3(g, 0, 0, r * .62, "#ffffff"); return true; }
+  if (k == "fireball") { g.scale(d, 1); for (let i = 0; i < 5; i++) lock(g, -r * .2, (i - 2) * r * .36, -r * (1.9 + (t + i * 2) % 4 * .22), (i - 2) * r * .3, r * .42, i % 2 ? "#ffb53a" : "#e8461a"); orb3(g, 0, 0, r, "#ff7a1f"); orb3(g, 2, 0, r * .55, "#ffe88a"); return true; }
+  if (k == "bullet") { g.rotate(Math.atan2(p.vy, p.vx)); pg(g, [-16, -2.4, 4, -3.4, 10, 0, 4, 3.4, -16, 2.4], p.c, 1); pg(g, [-6, -1.2, 7, 0, -6, 1.2], "#fff", 0); return true; }
+  if (k == "thunder") { g.save(); g.globalCompositeOperation = "lighter"; for (let i = 0; i < 3; i++) bolt(g, (R() - .5) * 40, -340, 0, 0, i ? "#5ad0ff" : p.c, 4 - i, 46); g.restore(); bloom(g, 0, 0, 90, "#8fdcff", 1); return true; }
+  if (k == "shield") { g.scale(Math.cos(t * .5) * .35 + .75, 1); g.rotate(t * .5); if (p.own) drawShield(g, p.own, 17); return true; }
+  return false;
+};

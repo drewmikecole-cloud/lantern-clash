@@ -1,0 +1,8 @@
+Photo analysis runs on the player's device with these unmodified files from Google's MediaPipe project,
+Copyright Google LLC, licensed under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0):
+
+- vision_bundle.mjs, vision_wasm_internal.js, vision_wasm_internal.wasm: npm package @mediapipe/tasks-vision 0.10.21
+  (only the source map comment was removed). Do not update without checking: version 1.5.0 reports usage to Google.
+- face_landmarker.task      SHA-256 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff
+- hair_segmenter.tflite     SHA-256 2628cf3ce5f695f604cbea2841e00befcaa3624bf80caf3664bef2656d59bf84
+- pose_landmarker_lite.task SHA-256 59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a

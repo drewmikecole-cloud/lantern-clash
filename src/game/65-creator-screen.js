@@ -1,0 +1,131 @@
+// The fighter creator screen: photo, part pickers, colors, undo, compare, touch and controller control.
+const setMode = (m) => { mode = m; };
+const Ed = (() => {
+  const root = $("cr"), pane = $("cpane"), pv = $("cpv"), ref = $("cref");
+  const LOOKTABS = [["photo", "Photo"], ["face", "Face"], ["eyes", "Eyes"], ["hair", "Hair"], ["body", "Body"], ["top", "Top"], ["arms", "Arms"], ["legs", "Legs"], ["gear", "Gear"]], MOVETABS = [["style", "Style"], ["powers", "Powers"], ["super", "Super"], ["weapon", "Weapon"], ["shield", "Shield"], ["fx", "Effects"]];
+  let cur = 0, mode = "fighters", tab = "photo", photo = null, compare = false, busy = false, armed = -1, act = 0, past = [], next = [], lastKey = "", lastAt = 0, hold = 0, jobs = [];
+  const el = (t, p = {}, ...k) => { const e = document.createElement(t); for (const a in p) if (a in e && !a.startsWith("aria") && a != "role" && a != "list") e[a] = p[a]; else e.setAttribute(a, p[a]); e.append(...k.flat().filter((v) => v != null)); return e; };
+  const btn = (text, onclick, p = {}) => el("button", { type: "button", onclick, ...p }, text), D = () => customs[cur], L = () => D().look, M1 = () => D().moves, say3 = (t) => { $("cmsg").textContent = t; };
+  // ----- changes, undo, redo -----
+  const store = () => { install(); if (!saveC()) say3("This browser can't save. Your fighter lasts until you close the page."); };
+  const change = (fn, key = "") => { const now = performance.now(); if (!key || key != lastKey || now - lastAt > 900) { past.push(JSON.stringify(D())); if (past.length > 80) past.shift(); } lastKey = key; lastAt = now; next = []; fn(); store(); tools(); };
+  const step2 = (from, to) => { if (!from.length) return; to.push(JSON.stringify(D())); customs[cur] = cleanC(JSON.parse(from.pop())); lastKey = ""; store(); draw(); };
+  const undo = () => step2(past, next), redo = () => step2(next, past);
+  const any = (a) => a[R() * a.length | 0], tint = (s0, s1, l0, l1) => { const h = R() * 6, s = lerp(s0, s1, R()), l = lerp(l0, l1, R()), a = s * Math.min(l, 1 - l), f = (n) => { const k = (n + h * 2) % 12; return Math.round((l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255).toString(16).padStart(2, "0"); }; return "#" + f(0) + f(8) + f(4); };
+  const random = () => change(() => {
+    if (mode == "moves") { const m = M1(); m.style = any(OPTS.style); m.su = any(OPTS.su); m.fx = any(OPTS.fx.slice(0, 5)); m.wp = R() < .4 ? "none" : any(OPTS.wp); m.el = any(OPTS.el); m.shield = R() < .5 ? "none" : any(OPTS.shield); m.em = any(OPTS.em); m.glow = tint(.8, 1, .5, .62); m.s1 = tint(.4, .8, .25, .45); m.s2 = tint(.2, .7, .7, .85); m.wc = any(["#cfd8e6", "#e0b04a", "#8a93a8", "#c86a4a"]); m.pw = Object.keys(POWERS).filter(() => R() < .3); if (!actives(m).length) m.pw.push(any(ACTIVE.slice(0, 6))); return; }
+    const l = L(), c = l.col, rare = (k, p) => { l[k] = R() < p ? any(PARTS[k].slice(1))[0] : "none"; }; for (const k of ["hair", "brows", "eyes", "nose", "mouth", "build", "torso", "sleeves", "hands", "legs", "feet"]) l[k] = any(PARTS[k])[0]; if (l.brows == "none") l.brows = "flat"; const s = any(PARTS.shape)[0]; l.shape = s; [l.jaw, l.len] = SHAPES[s]; rare("beard", .3); rare("marks", .2); rare("glasses", .18); rare("hat", .2); rare("ears", .2); rare("neck", .25); rare("belt", .7); rare("armor", .25); rare("back", .25); l.shoulders = lerp(.9, 1.14, R()); l.tall = lerp(.94, 1.06, R()); l.leg = lerp(.95, 1.05, R());
+    c.skin = any(SWATCH.skin); c.hair = R() < .75 ? any(SWATCH.hair) : tint(.5, .9, .35, .6); c.brow = mixHex(c.hair, "#17131c", .4); c.beard = c.hair; c.eye = any(SWATCH.eye); c.lips = mixHex(c.skin, "#a02a34", .5); const a = tint(.35, .8, .25, .5), b = tint(.4, .9, .4, .65), n = any(["#22283c", "#2a2f48", "#3a3028", "#e8e4d8"]); c.top = a; c.sleeve = R() < .7 ? a : b; c.top2 = any(["#f0e8d8", b]); c.pants = R() < .6 ? n : tint(.3, .6, .2, .4); for (const k of ["hands", "shoes", "neck", "back", "hat"]) c[k] = R() < .7 ? b : a; c.belt = any(["#ffc83a", "#3a2a20", b]); c.armor = any(["#9aa8bc", "#e0aa3c", "#5a6478"]);
+  }) || draw();
+  // ----- animated preview: the real fight poses -----
+  const cyc = (n, t) => P[n[(t / 26 | 0) % n.length]], ANIM = [["Idle", (t) => ["idle"]], ["Walk", null], ["Jump", () => ["crouch", "jump", "jump", "crouch"]], ["Crouch", () => ["crouch"]], ["Block", () => ["block"]], ["Punch", () => ["jabW", "jab", "hvW", "hv"]], ["Kick", () => ["kickW", "kick", "idle"]], ["Grab", () => ["jabW", "hv", "cast"]], ["Special", () => ["castW", "cast", "chest", "cast"]], ["Hit", () => ["hit", "hit", "idle"]], ["Knockdown", () => ["fall"]], ["Victory", () => ["win"]]];
+  let pose = [...P.idle], py = 0, rot = 0;
+  const loop = () => {
+    if (!editing) return; requestAnimationFrame(loop);
+    // Part thumbnails are drawn a few at a time so the screen stays quick
+    for (let n = 0; n < 3 && jobs.length; n++) jobs.shift()();
+    const c = CH[BASE + cur], g = pv.getContext("2d"); if (!c) return; const [name, seq] = ANIM[act], t = T; let q;
+    if (name == "Walk") { q = [...P[c.stance || "idle"]]; const s = Math.sin(t * .16); q[5] = s * .6 + .1; q[6] = s * .5 - .35; q[7] = -s * .6 + .1; q[8] = -s * .5 - .35; } else { q = cyc(seq(t), t); if (q == P.idle && c.stance) q = P[c.stance]; }
+    pose = pose.map((v, i) => lerp(v, q[i], .24)); const jump = name == "Jump" && [1, 2].includes((t / 26 | 0) % 4), down = name == "Knockdown"; py = lerp(py, jump ? -26 : 0, .14); rot = lerp(rot, down ? -1.45 : 0, .18);
+    const st = { Block: "block", Crouch: "crouch", Hit: "hit", Knockdown: "down" }[name] || (["Punch", "Kick", "Grab", "Special"].includes(name) ? "atk" : "");
+    g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.fillStyle = vgrad(g, 0, 400, "#1a0a2c", shade2(c.glow, -.72), "#0a0512"); g.fillRect(0, 0, 400, 400); bloom(g, 200, 220, 210, c.glow, .55); g.scale(2, 2);
+    g.fillStyle = "#0008"; g.beginPath(); g.ellipse(100, 187, 42, 5, 0, 0, TAU); g.fill(); if (mode == "moves") flames(g, 100, 184 + py, 58, 130, c.glow, .8, true, c.fx);
+    g.save(); g.translate(name == "Kick" || name == "Punch" ? 84 : 96, 184 + py); g.scale(1.2, 1.2); figure2(g, c, pose, t, { rim: mode == "moves" ? c.glow : "", st, rot: Math.abs(rot) > .02 ? rot : 0, air: jump, flying: false }); g.restore();
+  };
+  const REST = [0, -.4, -.25, .55, .4, .3, .05, -.3, -.25], ZOOM = { head: [1.9, 118], torso: [1.5, 84], legs: [1.4, 30], body: [.66, 66] };
+  const thumb = (patch, head) => { const c = el("canvas", { width: 96, height: 96 }); const d = JSON.parse(JSON.stringify(D())); patch(d); jobs.push(() => { if (!c.isConnected) return; const g = c.getContext("2d"), k = makeFighter(d, "tmp"); g.imageSmoothingEnabled = false; const [z, y] = ZOOM[head]; g.translate(head == "head" ? 42 : 46, 48 + y * z); g.scale(z, z); figure2(g, k, REST, 30); }); return c; };
+  // ----- pickers -----
+  const SWATCH = { skin: ["#fbe0cc", "#f4ccac", "#eab88e", "#dca074", "#c98a5e", "#b27248", "#965a38", "#7a472c", "#613722", "#48281a"], hair: ["#17131c", "#2a1a18", "#5a3620", "#7a4a28", "#c08a48", "#f0dca0", "#a03c22", "#cc5a2c", "#a0a2ac", "#e4e4ec", "#1fc4b4", "#d84a9a"], eye: ["#4a2a18", "#7a4a24", "#8a6a30", "#4a8a4c", "#3a7cc8", "#7a8a9c", "#a03a3a", "#8a4ac8"], any: ["#17131c", "#3a4050", "#8a93a8", "#f0e8d8", "#c4382f", "#e8782a", "#ffc83a", "#4a9a4c", "#1fa89c", "#3a7cc8", "#28407a", "#7a3aa8", "#d84a8a", "#7a4a2c"] };
+  const colorRow = (label, obj, key, set, after) => { const now = obj()[key], pickC = (v, k) => { change(() => { obj()[key] = v; after && after(v); }, k); mark(); }, row = el("div", { className: "ccol" }, el("span", {}, label)), input = el("input", { type: "color", id: "c-" + key, value: now, "aria-label": label + ", custom color", oninput: (e) => pickC(e.target.value, "c" + key), onchange: () => draw() }), sw = SWATCH[set].map((v) => btn("", () => { pickC(v); refresh(); }, { className: "sw", id: "s-" + key + v.slice(1), style: "background:" + v, "aria-label": label + " " + v })), mark = () => { sw.forEach((b, i) => b.setAttribute("aria-pressed", SWATCH[set][i] == obj()[key])); input.value = obj()[key]; }; row.append(...sw, input); mark(); return row; };
+  const look = (label, key, set = "any", after) => colorRow(label, () => L().col, key, set, after);
+  const tiles = (title, key, head) => [el("h3", {}, title), el("div", { className: "ctiles" }, PARTS[key].map(([v, n]) => { const b = btn("", () => { change(() => { L()[key] = v; if (key == "shape") [L().jaw, L().len] = SHAPES[v]; }); draw(); }, { className: "ctile", id: "p-" + key + "-" + v, "aria-pressed": L()[key] == v }); b.append(thumb((d) => { d.look[key] = v; if (key == "shape") [d.look.jaw, d.look.len] = SHAPES[v]; if (key == "hair" && COVERS[d.look.hat]) d.look.hat = "none"; }, head), n); return b; }))];
+  const slide = (key) => { const [a, b, n] = RANGES[key]; return el("label", { className: "csl" }, el("span", {}, n), el("input", { type: "range", id: "r-" + key, min: a, max: b, step: (b - a) / 20, value: L()[key], oninput: (e) => change(() => { L()[key] = +e.target.value; }, "r" + key), onchange: () => refresh() })); };
+  const row = (title, key, names) => [el("h3", {}, title), el("div", { className: "crow" }, OPTS[key].map((v) => btn(names(v), () => { change(() => { M1()[key] = v; }); draw(); }, { id: "m-" + key + "-" + v, "aria-pressed": M1()[key] == v })))];
+  const mcolor = (label, key) => colorRow(label, M1, key, "any");
+  // ----- photo -----
+  const showRef = () => { const on = compare && photo; ref.hidden = !on; ref.parentNode.classList.toggle("two", !!on); if (!on) return; const F = photo.F, g = ref.getContext("2d"), s = F ? F.h * 3.1 : Math.min(photo.c.width, photo.c.height), w = s * .75, x = F ? F.x + F.w / 2 - w / 2 : (photo.c.width - w) / 2, y = F ? F.y - F.h * .8 : 0; g.fillStyle = "#0a1630"; g.fillRect(0, 0, 300, 400); g.drawImage(photo.c, x, y, w, s, 0, 0, 300, 400); };
+  const build = async (F) => {
+    if (busy) return; busy = true; const mine = photo, who = cur; photo.F = F; compare = true; draw(); say3("Studying hair, face and clothes");
+    try { const r = await Photo.measure(photo.c, F); if (!editing || photo != mine || cur != who) return; photo.found = r.found; change(() => { D().look = cleanC({ look: Photo.toLook(r), moves: M1() }).look; }); say3("Fighter ready. Change anything you like."); }
+    catch (e) { console.warn(e); say3("The photo couldn't be studied. Try again or use another photo."); } finally { busy = false; if (editing) draw(); }
+  };
+  const read = async (file) => {
+    if (!file || busy) return; busy = true; photo = null; draw(); say3("Loading the photo tools. The first time can take a moment.");
+    try { const c = await Photo.open(file).catch(() => { throw new Error("open"); }), f = await Photo.faces(c); if (!editing) return; photo = { c, faces: f }; busy = false; if (!f.length) { say3("No face found. Use a clear photo of someone facing the camera."); compare = true; draw(); } else if (f.length == 1) await build(f[0]); else { say3("Which person?"); draw(); } }
+    catch (e) { console.warn(e); say3(e.message == "open" ? "That picture couldn't be opened. Try a JPG or PNG." : "The photo tools couldn't load. Check your connection and try again."); } finally { busy = false; if (editing) draw(); }
+  };
+  const photoPane = () => {
+    const out = [el("h3", {}, "Make a fighter from a photo"), el("p", {}, "The game studies the hair, face, skin tone and clothes, then draws a new fighter from its own pixel parts. The photo stays on this device."), btn(busy ? "Working" : photo ? "Use another photo" : "Choose a photo", () => $("cfile").click(), { id: "cpick", className: "go", disabled: busy })];
+    if (photo && photo.faces.length > 1) out.push(el("h3", {}, "Who should it be?"), el("div", { className: "ctiles" }, photo.faces.map((F, i) => { const c = el("canvas", { width: 96, height: 96 }), b = btn("", () => build(F), { className: "ctile", id: "f-" + i, disabled: busy, "aria-pressed": photo.F == F }); c.getContext("2d").drawImage(photo.c, F.x - F.w * .3, F.y - F.h * .3, F.h * 1.5, F.h * 1.5, 0, 0, 96, 96); b.append(c, "Person " + (i + 1)); return b; })));
+    if (photo && photo.found) out.push(el("h3", {}, "What the game saw"), el("ul", { className: "cfound" }, photo.found.map((f) => el("li", { className: f.sure ? "" : "no" }, (f.sure ? "" : "Not sure: ") + f.text))), el("p", {}, "Use the other tabs to fix anything it got wrong. Scars, tattoos and jewelry have to be added by hand."));
+    else out.push(el("p", {}, "Best results: one person, facing the camera, good light. Show the shoulders to copy the clothes too."));
+    return out;
+  };
+  const PANES = {
+    photo: photoPane,
+    face: () => [...tiles("Head shape", "shape", "head"), slide("jaw"), slide("len"), slide("head"), look("Skin tone", "skin", "skin"), ...tiles("Nose", "nose", "head"), ...tiles("Mouth", "mouth", "head"), look("Mouth color", "lips"), ...tiles("Marks", "marks", "head")],
+    eyes: () => [...tiles("Eyes", "eyes", "head"), look("Eye color", "eye", "eye"), ...tiles("Eyebrows", "brows", "head"), look("Eyebrow color", "brow", "hair"), ...tiles("Glasses", "glasses", "head"), look("Glasses color", "glasses")],
+    hair: () => [...tiles("Hairstyle", "hair", "head"), look("Hair color", "hair", "hair"), ...tiles("Facial hair", "beard", "head"), look("Facial hair color", "beard", "hair")],
+    body: () => [...tiles("Body type", "build", "body"), slide("tall"), slide("shoulders"), slide("leg"), el("p", {}, "Looks only. Size never changes reach, speed or health.")],
+    top: () => [...tiles("Top", "torso", "torso"), look("Main color", "top"), look("Detail color", "top2"), ...tiles("Neck", "neck", "torso"), look("Neckwear and tie", "neck"), ...tiles("Belt", "belt", "torso"), look("Belt color", "belt")],
+    arms: () => [...tiles("Sleeves", "sleeves", "torso"), look("Sleeve color", "sleeve"), ...tiles("Hands", "hands", "torso"), look("Hand wear color", "hands")],
+    legs: () => [...tiles("Pants", "legs", "legs"), look("Pants color", "pants"), ...tiles("Shoes", "feet", "legs"), look("Shoe color", "shoes")],
+    gear: () => [...tiles("Headwear", "hat", "head"), look("Headwear color", "hat"), ...tiles("Earrings", "ears", "head"), look("Earring color", "ears"), ...tiles("Armor", "armor", "body"), look("Armor color", "armor"), ...tiles("Back", "back", "body"), look("Back color", "back")],
+    style: () => [el("h3", {}, "Fighting style"), el("div", { className: "cards" }, OPTS.style.map((k) => btn([STYLES[k].n, el("small", {}, STYLES[k].t)], () => { change(() => { M1().style = k; }); draw(); }, { id: "y-" + k, "aria-pressed": M1().style == k }))), el("p", {}, "Style sets speed, health and stance. Looks never do.")],
+    powers: () => { const on = actives(M1()), grid = (keys) => el("div", { className: "cards" }, keys.map((k) => { const has = M1().pw.includes(k), i = on.indexOf(k); return btn([POWERS[k][0], el("small", {}, POWERS[k][1]), i >= 0 ? el("small", {}, SLOT[i]) : null], () => { if (!has && ACTIVE.includes(k) && on.length > 7) return say3("8 attack powers is the most. Turn one off first."); say3(""); change(() => { const m = M1(); if (has) m.pw = m.pw.filter((v) => v != k); else { if (k == "toss" && m.shield == "none") m.shield = "round"; m.pw.push(k); } }); draw(); }, { id: "w-" + k, "aria-pressed": has }); })); return [el("h3", {}, "Always on"), grid(PASSIVE), el("h3", {}, "Special attacks"), el("p", {}, "Up to 8. They go on the Special button in the order you pick them."), grid(ACTIVE)]; },
+    super: () => [...row("Super move", "su", (v) => SUPERS[v]), el("p", {}, "Costs one bar of meter.")],
+    weapon: () => { const w = M1().wp; return [...row("Weapon", "wp", (v) => WEAPONS[v][0]), ...(w == "none" ? [] : [el("p", {}, WEAPONS[w][5] ? "Heavy fires. Light still punches." : "Light and Heavy swing it. Longer weapons reach farther, heavier ones hit harder but slower."), ...row("Element", "el", (v) => ELEM[v][0]), el("p", {}, { plain: "No extra effect.", fire: "Burns the rival for a moment.", bolt: "The rival recovers slower.", ice: "The rival walks slower." }[M1().el]), mcolor("Metal color", "wc")])]; },
+    shield: () => [...row("Shield", "shield", (v) => ({ none: "None", round: "Round", kite: "Kite", tower: "Tower", hex: "Hexagon" })[v]), ...(M1().shield == "none" ? [] : [el("p", {}, "Blocking takes no damage and bounces shots back."), ...row("Symbol", "em", (v) => ({ none: "None", bolt: "Bolt", star: "Star", cross: "Cross", flame: "Flame", eye: "Eye" })[v]), el("label", { className: "csl" }, el("span", {}, "Size"), el("input", { type: "range", id: "r-sz", min: .7, max: 1.4, step: .05, value: M1().sz, oninput: (e) => change(() => { M1().sz = +e.target.value; }, "sz") })), mcolor("Face color", "s1"), mcolor("Rim and symbol color", "s2")])],
+    fx: () => [...row("Aura", "fx", (v) => AURAS[v]), mcolor("Energy color", "glow"), el("p", {}, "Colors your aura, blasts and super.")]
+  };
+  const fightersPane = () => {
+    const make = (d) => { if (d.name == "New hero") d.name = "Hero " + (customs.length + 1); customs.push(d); cur = customs.length - 1; past = []; next = []; photo = null; store(); }, full = customs.length >= MAXC;
+    return [el("h3", {}, "New fighter"), el("div", { className: "crow" }, btn("From a photo", () => { make(NEWC()); mode = "look"; tab = "photo"; draw(true); }, { id: "n-photo", className: "go", disabled: full }), btn("From scratch", () => { make(NEWC()); mode = "look"; tab = "face"; draw(true); }, { id: "n-new", disabled: full }), btn("Random", () => { make(NEWC()); mode = "look"; random(); past = []; mode = "moves"; random(); past = []; mode = "fighters"; draw(); }, { id: "n-rand", disabled: full })),
+      full ? el("p", {}, "All " + MAXC + " places are used. Delete one to make another.") : null, el("h3", {}, "Name"), el("input", { type: "text", id: "cname", maxLength: 14, value: D().name, "aria-label": "Fighter name", autocomplete: "off", oninput: (e) => change(() => { D().name = e.target.value.trim() || "Hero"; }, "name") }),
+      el("h3", {}, "Saved fighters, " + customs.length + " of " + MAXC), el("div", { className: "ctiles" }, customs.map((d, i) => { const b = btn("", () => { cur = i; past = []; next = []; photo = null; compare = false; armed = -1; say3(""); draw(); }, { className: "ctile", id: "g-" + i, "aria-pressed": i == cur }), c = el("canvas", { width: 96, height: 96 }); jobs.push(() => c.getContext("2d").drawImage(port2(BASE + i, 96, 96), 0, 0)); b.append(c, d.name); return b; })),
+      el("div", { className: "crow" }, btn("Edit look", () => { mode = "look"; tab = "face"; draw(true); }, { id: "g-look" }), btn("Edit moves", () => { mode = "moves"; tab = "style"; draw(true); }, { id: "g-moves" }), btn("Copy", () => { const d = cleanC(JSON.parse(JSON.stringify(D()))); d.name = (d.name.slice(0, 12) + " 2").slice(0, 14); make(d); draw(); }, { id: "g-copy", disabled: full }), btn(armed == cur ? "Press again to delete" : "Delete", () => { if (armed != cur) { armed = cur; draw(); return; } armed = -1; customs.splice(cur, 1); if (sv.tour && [...sv.tour.me, ...sv.tour.op.flat()].some((v) => v >= BASE)) { sv.tour = null; save(); } if (!customs.length) customs.push(NEWC()); cur = Math.min(cur, customs.length - 1); past = []; next = []; photo = null; store(); draw(); }, { id: "g-del" }))];
+  };
+  // ----- drawing the screen -----
+  const tools = () => {
+    const f = document.activeElement?.id; $("ctools").replaceChildren(btn(ANIM[act][0] + " \u25b8", () => { act = (act + 1) % ANIM.length; tools(); }, { id: "t-anim", "aria-label": "Preview move: " + ANIM[act][0] }), btn("Undo", undo, { id: "t-undo", disabled: !past.length }), btn("Redo", redo, { id: "t-redo", disabled: !next.length }), ...(mode == "fighters" ? [] : [btn("Random", random, { id: "t-rand" })]), ...(photo ? [btn("Photo", () => { compare = !compare; showRef(); tools(); }, { id: "t-cmp", "aria-pressed": compare, "aria-label": "Compare with photo" })] : []), btn("Test", test, { id: "t-test" })); if (f && f.startsWith("t-")) $(f)?.focus({ preventScroll: true });
+  };
+  const refresh = () => { const y = pane.scrollTop; draw(); pane.scrollTop = y; };
+  const draw = (top) => {
+    if (!editing) return; if (top && !busy) say3(""); const f = document.activeElement?.id, y = top ? 0 : pane.scrollTop, tabs = mode == "look" ? LOOKTABS : mode == "moves" ? MOVETABS : []; jobs = []; if (tabs.length && !tabs.some((t) => t[0] == tab)) tab = tabs[0][0];
+    $("cmode").replaceChildren(...[["fighters", "Fighters"], ["look", "Look"], ["moves", "Moves"]].map(([k, n]) => btn(n, () => { mode = k; armed = -1; draw(true); }, { id: "h-" + k, "aria-pressed": mode == k })));
+    $("ctabs").hidden = !tabs.length; $("ctabs").replaceChildren(...tabs.map(([k, n]) => btn(n, () => { tab = k; draw(true); }, { role: "tab", id: "b-" + k, "aria-selected": tab == k })));
+    pane.replaceChildren(...(mode == "fighters" ? fightersPane() : PANES[tab]()).filter((v) => v != null)); pane.scrollTop = y; tools(); showRef(); $("b-" + tab)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (f && document.activeElement?.id != f) { const e = $(f); if (e && root.contains(e) && !e.disabled) e.focus({ preventScroll: true }); else if (root.classList.contains("pad")) (pane.querySelector("button:not(:disabled),input") || $("cdone")).focus(); }
+  };
+  // ----- controller and arrow keys: move to the nearest control in that direction -----
+  const spots = () => [...root.querySelectorAll("button:not(:disabled),input:not([type=file])")].filter((e) => e.offsetParent), box = (e) => e.getBoundingClientRect();
+  const zone = (e) => e.closest("header,#ctools,#ctabs,#cpane");
+  // Up and down never jump sideways into the other column
+  const col = (e) => e.closest("header,.cview,.cside"), above = (m, n) => { const p = box(m), q = box(n); return p.left < q.right - 1 && q.left < p.right - 1; };
+  const steer = (dx, dy, joy) => {
+    root.classList.add("pad"); const a = document.activeElement; if (!root.contains(a) || a == root || a == document.body) { (pane.querySelector("button:not(:disabled),input") || $("cdone")).focus(); return; }
+    if (a.type == "range" && dx) { a.value = +a.value + dx * +a.step; a.dispatchEvent(new Event("input", { bubbles: true })); return; }
+    const p = box(a), px = p.left + p.width / 2, py = p.top + p.height / 2; let best = null, bd = 1e9;
+    // Stay in the same section while there is somewhere to go, then cross to the next one
+    for (const same of [true, false]) { if (best) break; for (const e of spots()) { if (e == a || (zone(e) == zone(a)) != same || joy && e.type == "color") continue; if (dy && !same && !above(col(e), col(a))) continue; const q = box(e), mx = q.left + q.width / 2 - px, my = q.top + q.height / 2 - py, fwd = dx ? dx * (dx > 0 ? q.left - p.left : p.right - q.right) : dy * (dy > 0 ? q.top - p.top : p.bottom - q.bottom) * 1, main = dx ? mx * dx : my * dy, side = dx ? Math.max(0, Math.abs(my) - (p.height + q.height) / 2 + 4) : Math.max(0, Math.abs(mx) - (p.width + q.width) / 2 + 4); if (main <= 4) continue; const d = main + side * 3.2 + (dx ? Math.abs(my) : Math.abs(mx)) * .25 + (e.parentNode != a.parentNode ? 8 : 0); if (dx && same && side > 0) continue; if (d < bd) { bd = d; best = e; } } }
+    if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: "nearest", inline: "nearest" }); S.move(); }
+  };
+  const hop = (n) => { const tabs = mode == "look" ? LOOKTABS : mode == "moves" ? MOVETABS : null, modes = ["fighters", "look", "moves"]; root.classList.add("pad"); let i = tabs ? tabs.findIndex((t) => t[0] == tab) + n : n > 0 ? 1e3 : -1; if (tabs && tabs[i]) { tab = tabs[i][0]; draw(true); $("b-" + tab).focus(); } else { mode = modes[(modes.indexOf(mode) + (n > 0 ? 1 : 2)) % 3]; const t = mode == "look" ? LOOKTABS : mode == "moves" ? MOVETABS : null; if (t) tab = t[n > 0 ? 0 : t.length - 1][0]; draw(true); $("h-" + mode).focus(); } S.move(); };
+  // Called every step while open. e: fresh presses, h: what is held
+  const pad = (e, h) => {
+    const x = h.x, y = h.y; if (x || y) { hold++; if (e.x || e.y || hold > 22 && hold % 5 == 0) steer(e.x || (hold > 22 ? x : 0), e.x ? 0 : e.y || (hold > 22 && !x ? y : 0), true); } else hold = 0;
+    if (e.ok) { const a = document.activeElement; root.classList.add("pad"); if (root.contains(a)) a.type == "color" ? a.showPicker?.() : a.click(); else steer(0, 1, true); } else if (e.bk) { if (mode == "fighters") close(); else { mode = "fighters"; draw(true); $("h-fighters").focus(); } } else if (e.t) hop(-1); else if (e.u) hop(1); else if (e.l) undo(); else if (e.h) redo(); else if (e.st) close();
+  };
+  addEventListener("keydown", (e) => {
+    if (!editing) return; const a = document.activeElement, typing = a && a.type == "text"; if (e.key == "Escape") { e.preventDefault(); return mode == "fighters" ? close() : (mode = "fighters", draw(true)); }
+    if ((e.ctrlKey || e.metaKey) && !typing && e.code == "KeyZ") { e.preventDefault(); return e.shiftKey ? redo() : undo(); } if ((e.ctrlKey || e.metaKey) && !typing && e.code == "KeyY") { e.preventDefault(); return redo(); }
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d && !(typing && d[0]) && !(a && a.type == "range" && d[0])) { e.preventDefault(); steer(...d); }
+  });
+  root.addEventListener("pointerdown", () => root.classList.remove("pad"));
+  $("cfile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; read(f); };
+  const open = () => { if (!customs.length) customs.push(NEWC()); cur = Math.min(cur, customs.length - 1); past = []; next = []; photo = null; compare = false; armed = -1; mode = "fighters"; editing = true; root.hidden = false; for (const k in key) key[k] = 0; store(); say3(""); draw(true); (padN ? $("n-photo") : $("cdone")).focus({ preventScroll: true }); loop(); };
+  const close = () => { editing = false; root.hidden = true; photo = null; jobs = []; busy = false; S.ok(); };
+  const test = () => { const i = BASE + cur; close(); setMode("train"); tour = null; const r = shuf([0, 1, 2, 3, 4, 5, 6, 7]); pick = [[i, r[0]], [r[1], r[2]]]; stI = R() * 3 | 0; kz = 1; newFight2(pick[0], pick[1]); };
+  $("cdone").onclick = close;
+  return { open, pad, read };
+})();

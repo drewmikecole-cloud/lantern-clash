@@ -1,0 +1,98 @@
+// Screen fitting, the main loop and start-up. Must stay last.
+function fit2() {
+  const touch = document.body.classList.contains("touch"), p = getComputedStyle($("sa")), px = (k) => parseFloat(p["padding" + k]) || 0;
+  const w = innerWidth, h = innerHeight, tall = h > w, it = px("Top"), ir = px("Right"), ib = px("Bottom"), il = px("Left");
+  // Landscape: the view is as wide as the screen, so the picture reaches every edge.
+  const nv = tall ? w < 600 ? 430 : 640 : clamp(Math.round(VH * w / h), 430, SW);
+  if (nv != VW || cv.width != nv * Q) {
+    VW = nv;
+    cv.width = VW * Q;
+    cv.height = VH * Q;
+    wb.width = Math.ceil(VW * PX);
+    wb.height = VH * PX;
+    stage2(stI);
+    cam = clamp(cam, 0, SW - VW);
+  }
+  const s = tall ? Math.min(w / VW, (touch ? h - it - ib - 215 : h) / VH) : Math.min(w / VW, h / VH);
+  const full = !tall && Math.abs(VW * s - w) < 3 && Math.abs(VH * s - h) < 3;
+  cv.style.width = (full ? w : VW * s) + "px";
+  cv.style.height = (full ? h : VH * s) + "px";
+  cv.style.marginTop = tall && touch ? it + "px" : 0;
+  document.body.style.justifyContent = tall && touch ? "flex-start" : "center";
+  TL = touch && !tall;
+  HM = tall ? 0 : Math.max(il, ir) / s;
+  TM = tall ? 0 : it / s;
+  BM = tall ? 0 : ib / s;
+  const bt = $("btns"), low = tall ? Math.max(14, (h - it - ib - VH * s - 190) / 2) : 8;
+  stick.style.left = il + 12 + "px";
+  stick.style.bottom = ib + low + 14 + "px";
+  bt.style.right = ir + 4 + "px";
+  bt.style.bottom = ib + low + "px";
+  const z = Math.min(1, (w - 20) / 372, tall ? 1 : Math.min(w / 760, h * 0.6 / 190));
+  stick.style.transform = bt.style.transform = "scale(" + z + ")";
+  stick.style.transformOrigin = "0 100%";
+  bt.style.transformOrigin = "100% 100%";
+}
+function tick2() {
+  poll2();
+  regs = [];
+  G.setTransform(Q, 0, 0, Q, 0, 0);
+  $("pad").style.visibility = scene == "fight" && !paused && mode != "demo" || innerHeight > innerWidth ? "visible" : "hidden";
+  SC[scene]();
+  music2();
+}
+function frame2(t) {
+  requestAnimationFrame(frame2);
+  acc = Math.min(acc + (t - last), 50);
+  last = t;
+  while (acc >= 16.6) {
+    acc -= 16.667;
+    lag = acc >= 16.6;
+    tick2();
+  }
+}
+function begin2(d) {
+  loadC();
+  load();
+  if (d && d.diff != null) {
+    diff = d.diff;
+    mute = d.mute;
+    if (d.pick) {
+      mode = d.mode;
+      pick = d.pick;
+      tour = d.tour;
+      stI = d.stI;
+      scene = "vs";
+    }
+  }
+  if (matchMedia("(pointer:coarse)").matches) document.body.classList.add("touch");
+  fit2();
+  addEventListener("resize", fit2);
+  document.addEventListener("fullscreenchange", fit2);
+  // iPhone reports the old size for a moment after turning.
+  addEventListener("orientationchange", () => [100, 400, 900].forEach((t) => setTimeout(fit2, t)));
+  addEventListener("pageshow", fit2);
+  stage2(0);
+  requestAnimationFrame(frame2);
+}
+let last = 0, acc = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (scene == "fight" && mode != "demo") paused = true;
+    ac == null ? void 0 : ac.suspend();
+  } else if (ac) ac.resume().catch(() => {
+  });
+});
+window.LC = { get Photo() { return Photo; },  get dev() { return { sprite, makeFighter, cleanC, P, CH, PARTS, SPW, SPH, NEWC, COLORS, figure2, install }; }, get scene() { return scene; }, get help() { return showMoves; }, get zoom() { return kz; }, get cam() { return kt; }, get editing() { return editing; }, get list() { return CH.map((c) => c.n); }, get s() {
+  return { scene, teams, phase, mode, paused, winner, timer, pr: pr.length, tour };
+}, tick: tick2, set(m, a, b, i = 0) {
+  mode = m;
+  pick = [a, b];
+  stI = i;
+  newFight2(a, b);
+}, hp(s, v) {
+  for (const f of teams[s].m) f.hp = v;
+} };
+document.fonts?.load('16px "Press Start 2P"');
+document.fonts?.load('400 14px "Jersey 10"');
+begin2();

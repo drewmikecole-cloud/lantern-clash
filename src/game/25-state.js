@@ -1,0 +1,47 @@
+// Shared game state, saved progress and small helpers.
+function shade2(h, k) {
+  const id = h + k;
+  if (shadeC[id]) return shadeC[id];
+  const n = parseInt(h.slice(1), 16), f = (c) => clamp(Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k), 0, 255);
+  return shadeC[id] = "rgb(".concat(f(n >> 16), ",").concat(f(n >> 8 & 255), ",").concat(f(n & 255), ")");
+}
+function layer2(w, fn) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = VH;
+  fn(c.getContext("2d"), w);
+  return c;
+}
+const shadeC = {}, SLIM = { brinna: 1, quill: 1, luma: 1 };
+const shade22 = (h) => {
+  const m = /^#/.test(h) ? parseInt(h.slice(1), 16) : 0;
+  return "#" + [m >> 16, m >> 8 & 255, m & 255].map((v) => Math.round(v * 0.7).toString(16).padStart(2, "0")).join("");
+};
+const ST = [{ n: "Lantern Harbour", sky: ["#12525c", "#f2854a"], sun: "#ffe1a0" }, { n: "The Glasshouse", sky: ["#0f3b3a", "#7fc7a0"], sun: "#eaffd0" }, { n: "Clock Roof", sky: ["#7a1f2e", "#f7a24a"], sun: "#fff0b8" }];
+let bgL = [];
+let scene = "title", mode = "arcade", diff = 1, cur = 0, T = 0, paused = false, pcur = 0, showMoves = false, note = "", noteT = 0, teams, pr = [], fx = [], cam = 160, shake = 0, stop = 0, timer = 99, tk = 0, phase = "", pt = 0, msg = "", msgT = 0, tour = null, winner = 0, stI = 0, zoom = null, fin = null;
+let pick = [[], []], cs = [0, 3];
+const SK = "lanternclash.v1", sv = { diff: 1, mute: false, w: 0, l: 0, t: 0, tour: null };
+const save = () => { sv.diff = diff; sv.mute = mute; try { localStorage.setItem(SK, JSON.stringify(sv)); } catch (e) {} };
+const load = () => {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(SK)); } catch (e) {}
+  if (!d || typeof d != "object") return;
+  const num = (v) => Number.isInteger(v) && v > 0 ? v : 0, pair = (p) => Array.isArray(p) && p.length == 2 && p.every((i) => Number.isInteger(i) && CH[i]);
+  if ([0, 1, 2].includes(d.diff)) diff = d.diff;
+  mute = d.mute === true;
+  sv.w = num(d.w); sv.l = num(d.l); sv.t = num(d.t);
+  const q = d.tour;
+  if (q && [0, 1, 2].includes(q.i) && pair(q.me) && Array.isArray(q.op) && q.op.length == 3 && q.op.every(pair)) sv.tour = { i: q.i, me: q.me, op: q.op };
+};
+const mkF = (id, side) => ({ c: CH[id], id, side, x: SW / 2 + (side ? 90 : -90), y: 0, vx: 0, vy: 0, dir: side ? -1 : 1, st: "idle", t: 0, hp: CH[id].hp, red: CH[id].hp, p: [...P.idle], rot: 0, mv: null, rk: 0, hit: 0, combo: 0, air: false, inv: 0, fl: 0, dj: 0 });
+const A = (i) => teams[i].m[teams[i].a], opp = (f) => A(1 - f.side);
+const set = (f, s) => {
+  f.st = s;
+  f.t = 0;
+  f.mv = null;
+};
+const sm = (s, x, y, z, c, al, max) => tx2(s, x, y, z, c, al, 2, "body", max);
+const pc = {};
+const MI = [["Fight", "arcade"], ["Two players", "vs"], ["Training", "train"], ["Create a fighter", "e"], ["Difficulty", "d"], ["How to fight", "m"], ["Sound", "s"]];
+const shuf = (a) => a.map((v) => [R(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]);
