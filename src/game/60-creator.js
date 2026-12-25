@@ -15,7 +15,7 @@ const STYLES = {
   power: { n: "Powerhouse", t: "Slow, tough and hits hard.", spd: 2.3, hp: 1150, dmg: 1.16, stance: "stPower" },
   swift: { n: "Swift", t: "Very fast with less health.", spd: 3.8, hp: 900, dmg: .95, stance: "stSwift" }
 };
-const AURAS = { flames: "Flames", bolt: "Lightning", ice: "Frost", stars: "Star dust", shadow: "Shadow", none: "None" };
+const AURAS = { flames: "Flames", bolt: "Lightning", ice: "Frost", water: "Water", stars: "Star dust", shadow: "Shadow", none: "None" };
 const OPTS = { style: Object.keys(STYLES), fx: Object.keys(AURAS), wp: Object.keys(WEAPONS), el: Object.keys(ELEM), shield: ["none", "round", "kite", "tower", "hex"], em: ["none", "bolt", "star", "cross", "flame", "eye"], su: Object.keys(SUPERS) };
 // A saved fighter: look (appearance only) and moves (combat only). Neither affects the other.
 const NEWMOVES = () => ({ style: "balanced", pw: ["laser", "fists", "chest"], su: "beam", fx: "flames", glow: "#38c8ff", wp: "none", el: "plain", wc: "#cfd8e6", shield: "none", s1: "#b3272f", s2: "#f0e6c8", em: "bolt", sz: 1 });

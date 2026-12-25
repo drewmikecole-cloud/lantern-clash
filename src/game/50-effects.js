@@ -7,14 +7,20 @@ const bolt = (g, x1, y1, x2, y2, c, w = 2, j = 12) => { const p = [[x1, y1]]; fo
 // Aura styles for custom fighters. The roster always burns.
 const auraFx = (g, x, y, w, h, c, pow, kind) => {
   if (pow <= 0 || kind == "none") return; bloom(g, x, y - h * .5, h * .85, kind == "shadow" ? "#6a2aa8" : c, .34 * pow + .08); g.save(); if (kind != "shadow") g.globalCompositeOperation = "lighter";
-  const n = 8 + pow * 10 | 0;
+  const wet = kind == "water", n = (wet ? 20 : 8) + pow * 10 | 0;
   for (let i = 0; i < n; i++) {
-    const ph = (T * (.012 + i % 5 * .003) + i * .377) % 1, px = x + ((i * .618 % 1) - .5) * 2 * w * 1.05 + Math.sin(T * .06 + i * 2) * 5, py = y - ph * h * 1.15, r = w * .12 * (1.2 - ph * .6); g.globalAlpha = Math.min(1, (1 - ph) * Math.min(1, pow + .3)); g.fillStyle = i % 3 ? c : "#fff";
+    const ph = (T * (.012 + i % 5 * .003) + i * .377) % 1, px = x + ((i * .618 % 1) - .5) * 2 * w * 1.05 + Math.sin(T * .06 + i * 2) * 5, py = y - ph * h * 1.15, r = w * (wet ? .17 : .12) * (1.2 - ph * .6); g.globalAlpha = Math.min(1, (1 - ph) * Math.min(1, pow + .3)); g.fillStyle = i % 3 ? c : "#fff";
     if (kind == "ice") { g.beginPath(); g.moveTo(px, py - r * 2.4); g.lineTo(px + r * .8, py); g.lineTo(px, py + r * 1.6); g.lineTo(px - r * .8, py); g.fill(); }
+    if (kind == "water") {
+      if (i % 3 == 0) { g.strokeStyle = i % 2 ? c : "#e8fbff"; g.lineWidth = 1.5; g.beginPath(); g.arc(px, py, r, 0, TAU); g.stroke(); g.fillStyle = "#fff"; g.fillRect(px - r * .5, py - r * .5, 2, 2); }
+      else { const fall = y - (1 - ph) * h * 1.15; g.beginPath(); g.moveTo(px, fall - r * 2.6); g.quadraticCurveTo(px + r * 1.4, fall, px, fall + r); g.quadraticCurveTo(px - r * 1.4, fall, px, fall - r * 2.6); g.fill(); }
+    }
     if (kind == "stars") { const z = r * (.7 + .5 * Math.sin(T * .2 + i)); g.fillRect(px - z * 1.6, py - 1, z * 3.2, 2); g.fillRect(px - 1, py - z * 1.6, 2, z * 3.2); g.fillRect(px - z * .5, py - z * .5, z, z); }
     if (kind == "shadow") { g.fillStyle = i % 3 ? "#1a0a2c" : c; g.globalAlpha *= .7; g.beginPath(); g.ellipse(px, py, r * 1.9, r * 1.3, i, 0, TAU); g.fill(); }
     if (kind == "bolt" && i < 2 + pow * 3 && (T + i * 3) % 9 < 5) { const a = i * 2.4 + (T / 9 | 0), q = w * 1.1; bolt(g, x + Math.cos(a) * q, y - h * .45 + Math.sin(a) * h * .5, x + Math.cos(a + 1.3) * q, y - h * .45 + Math.sin(a + 1.3) * h * .5, c, 1.4, 16); }
   }
+  // Two bands of water circle the body
+  if (kind == "water") for (let k = 0; k < 2; k++) { g.globalAlpha = Math.min(1, pow + .35); const yy = y - h * (.22 + k * .34), a = T * .09 * (k ? -1 : 1); for (const [col, q] of [[c, 8], ["#e8fbff", 3]]) { g.strokeStyle = col; g.lineWidth = q; g.beginPath(); g.ellipse(x, yy + Math.sin(T * .07 + k * 3) * 4, w * (1.35 + k * .15), h * .1, 0, a, a + 4.2); g.stroke(); } }
   g.restore();
 };
 const flames = (g, x, y, w, h, c, pow, back, kind) => {
