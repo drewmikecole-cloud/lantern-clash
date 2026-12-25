@@ -125,7 +125,9 @@ const drawHead = (g, L, t, w, f) => {
   if (b == "moustache") put(3.4, -4.8 + my * .9, [".QQQQQ.", "QQ...QQ"]);
   // Moustache joined to a chin patch in a ring around the mouth
   if (b == "goatee") put(3.4, -4.8 + my * .9, [".QQQQQ.", "Q.....Q", "Q.....Q", ".QQQQQ.", "..QQQ.."]);
-  const shut = [["....", "KKKK"], ["...", "KKK"]], ey = blink ? shut : EYES[L.eyes], ex = L.eyes == "wide" || L.eyes == "lash" ? -1 : 0;
+  // A picked eye-white color needs more than a pixel or two to show, so it also fills the corners
+  const tinted = C.eye2.toLowerCase() != "#ffffff", open = tinted ? EYES[L.eyes].map((e) => e.map((r) => /I|W/.test(r) ? r.replace(/\./g, "W") : r)) : EYES[L.eyes];
+  const shut = [["....", "KKKK"], ["...", "KKK"]], ey = blink ? shut : open, ex = L.eyes == "wide" || L.eyes == "lash" ? -1 : 0;
   put(.6, -14, ey[0], 0, ex); put(9, -14, ey[1]); const B = BROWS[L.brows]; if (!sealed) { put(.6, -14, B[0], -1 - B[0].length); put(9, -14, B[1], -1 - B[1].length); }
   if (L.marks == "scar") put(2.6, -17.4, ["R...", "R...", ".R..", ".R..", ".R..", "..R."]);
   if (L.glasses == "visor") { const r = FRAMES.visor; put(.6, -14, r[0].map((v) => v.replace(/H/g, "Z")), -1, -2); put(9, -14, r[1].map((v) => v.replace(/H/g, "Z")), -1, -1); put(.6, -14, ["FFF"], 0, -4); }
