@@ -161,7 +161,27 @@ const drawHero = (g, c, p, t, f) => {
   if (c.id == "quill" || c.id == "lou") pg(g, [cx - 10, cy - 3, cx + 13, cy - 4, cx + 12, cy + 5, cx - 9, cy + 6], c.id == "lou" ? K.coat : K.tr);
   doArm(arm(p[1], p[2], -sh * .9), 0, 1); g.restore();
 };
+// Finished fighter sprites are kept and reused. Live fighters are redrawn only when their pose,
+// state or animation step changes, instead of every frame.
+const kept = new Map(), sheets = new WeakMap();
+let sheetN = 0, spriteHits = 0, spriteDraws = 0;
 const sprite = (c, p, t, f = {}) => {
+  if (f.side == null) return paintSprite(c, p, t, f);
+  const soft = low(), ps = soft ? .12 : .06, ts = soft ? 12 : 6;
+  if (!sheets.has(c)) sheets.set(c, ++sheetN);
+  const q = p.map((v) => Math.round(v / ps) * ps), tt = Math.floor(t / ts) * ts % 420, rot = Math.round(f.rot * 10) / 10 || 0;
+  const v = { side: f.side, st: f.st, air: f.air, flying: f.flying, noShield: f.noShield, dir: f.dir, ix: f.ix, rim: f.rim, rot, vx: Math.round((f.vx || 0) / 2) * 2, vy: Math.round((f.vy || 0) / 4) * 4 };
+  const id = [sheets.get(c), q.map((n) => Math.round(n / ps)), tt, v.st, v.air | 0, v.flying | 0, v.noShield | 0, v.dir, Math.sign(v.ix || 0), v.rim, rot, v.vx, v.vy, soft | 0].join();
+  let s = kept.get(id);
+  if (s) { kept.delete(id); kept.set(id, s); spriteHits++; return s; }
+  spriteDraws++;
+  if (kept.size >= (soft ? 64 : 160)) { const old = kept.keys().next().value; s = kept.get(old); kept.delete(old); }
+  else { s = document.createElement("canvas"); s.width = SPW; s.height = SPH; }
+  const k = s.getContext("2d"); k.clearRect(0, 0, SPW, SPH); k.drawImage(paintSprite(c, q, tt, v), 0, 0);
+  kept.set(id, s);
+  return s;
+};
+const paintSprite = (c, p, t, f) => {
   const o = spriteC.a || (spriteC.a = (() => { const v = document.createElement("canvas"); v.width = SPW; v.height = SPH; return { v, g: v.getContext("2d", { willReadFrequently: true }), n: new Int32Array(SPW * SPH) }; })()), g = o.g;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, SPW, SPH); g.setTransform(UP, 0, 0, UP, AX, AY); eyeQ = []; (c.look ? drawCustom : drawHero)(g, c, p, t, f);
   const im = g.getImageData(0, 0, SPW, SPH), d = new Uint32Array(im.data.buffer), n = d.length, m = new Map(), solid = [];

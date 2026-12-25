@@ -1,9 +1,25 @@
 // The match itself: moves, hits, blocking, tagging, knockouts.
 function newFight2(p1, p2) {
-  teams = [p1, p2].map((p, i) => ({ m: p.map((id) => mkF(id, i)), a: 0, mt: mode == "train" ? 300 : 60, cd: 0, combo: 0, cT: 0, cD: 0, ai: { x: 0, y: 0, t: 0 } }));
+  rno = 1;
+  wins = [0, 0];
+  need = mode == "demo" || mode == "train" ? 1 : (match.rounds >> 1) + 1;
+  lineup = [p1, p2];
+  teams = lineup.map((p, i) => ({ m: p.map((id) => mkF(id, i)), a: 0, mt: mode == "train" ? 300 : 60, cd: 0, combo: 0, cT: 0, cD: 0, ai: { x: 0, y: 0, t: 0 } }));
+  startRound();
+}
+// Everyone back to full health; wins and super meter carry over
+function nextRound() {
+  const mt = teams.map((t) => t.mt);
+  teams = lineup.map((p, i) => ({ m: p.map((id) => mkF(id, i)), a: 0, mt: mt[i], cd: 0, combo: 0, cT: 0, cD: 0, ai: { x: 0, y: 0, t: 0 } }));
+  rno++;
+  startRound();
+}
+let lineup = null;
+function startRound() {
   pr = [];
   fx = [];
   ghosts = [];
+  summons[0] = summons[1] = null;
   timer = 99;
   tk = 0;
   phase = "intro";
@@ -14,7 +30,7 @@ function newFight2(p1, p2) {
   paused = false;
   scene = "fight";
   stage2(stI);
-  say2("Ready", 70);
+  say2(need > 1 ? "Round " + rno : "Ready", 70);
   buf[0] = {};
   buf[1] = {};
 }
@@ -23,13 +39,13 @@ function say2(m, t) {
   msgT = t;
 }
 function spark2(x, y, n, c, sp = 5) {
-  for (let i = 0; i < n && fx.length < 260; i++) {
+  for (let i = 0; i < n && fx.length < (low() ? 110 : 260); i++) {
     const a = R() * TAU, v = R() * sp + 1;
-    fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, l: 14 + R() * 16, m: 30, c, r: 2 + R() * 3, g: 0.16 });
+    emit(x, y, Math.cos(a) * v, Math.sin(a) * v - 1, 14 + R() * 16, 30, c, 2 + R() * 3, 0.16);
   }
 }
 function burst2(x, y, c, r) {
-  fx.push({ x, y, vx: 0, vy: 0, l: 10, m: 10, c, r, k: "b", a: R() * 3 });
+  emit(x, y, 0, 0, 10, 10, c, r, 0, "b", R() * 3);
 }
 function start2(f, m) {
   m = tune(f, m);
@@ -42,12 +58,9 @@ function start2(f, m) {
   S.whiff();
 }
 function special2(f, d) {
-  const q = d ? f.c.sp2 : f.c.sp, base = { rk: 4, re: 70, y0: 10, y1: 130, st: 24, kb: 6, d: q.d || 60 };
-  if (q.k == "proj") start2(f, { ...base, s: 11, a: 1, r: 24, w: "castW", p: "cast", sh: q.o, re: 0 });
-  if (q.k == "rush") start2(f, { ...base, s: 9, a: q.multi ? 26 : 16, r: 18, w: "hvW", p: "dash", go: q.v, kb: q.multi ? 1 : 9, multi: q.multi, ev: 6 });
-  if (q.k == "rise") start2(f, { ...base, s: 5, a: 14, r: 26, w: "upW", p: "up", rise: 1, la: -10, kb: 3, y1: 150, re: 56 });
-  if (q.k == "tele") start2(f, { ...base, s: 13, a: 5, r: 17, w: "castW", p: "kick", tele: 1, kb: 6 });
-  if (q.k == "leap") start2(f, { ...base, s: 8, a: 34, r: 20, w: "upW", p: "asmash", leap: 1, kb: 6, la: -6, y0: -20 });
+  const q = d ? f.c.sp2 : f.c.sp;
+  if (q.k == "proj") return KINDS.projectile(f, { move: { s: 11, a: 1, r: 24, st: 24, kb: 6, d: q.d || 60 }, shot: q.o });
+  KINDS[{ rush: "rush", rise: "rise", tele: "teleport", leap: "leap" }[q.k]](f, { ...q, d: q.d || 60 });
 }
 function superM2(f) {
   const t = teams[f.side];
@@ -61,7 +74,7 @@ function superM2(f) {
 }
 function shoot2(f, o) {
   const n = o.fan ? o.n : 1;
-  for (let i = 0; i < n; i++) pr.push({ s: f.side, x: f.x + f.dir * 44, y: f.y - (o.low ? 18 : 82 * f.c.s * 0.95), vx: o.vx * f.dir, vy: (o.vy || 0) + (o.fan ? (i - (n - 1) / 2) * o.fan : 0), g: o.g || 0, r: o.r, d: o.d, l: o.life, k: o.kind, c: o.c || f.c.glow, c2: f.c.b, t: 0, el: o.el, own: f.c.custom });
+  for (let i = 0; i < n; i++) fire({ s: f.side, x: f.x + f.dir * 44, y: f.y - (o.low ? 18 : 82 * f.c.s * 0.95), vx: o.vx * f.dir, vy: (o.vy || 0) + (o.fan ? (i - (n - 1) / 2) * o.fan : 0), g: o.g || 0, r: o.r, d: o.d, l: o.life, k: o.kind, c: o.c || f.c.glow, c2: f.c.b, t: 0, el: o.el, own: f.c.custom });
   if (f.c.custom && f.air) for (const p of pr.slice(-n)) { const e = opp(f), far = Math.abs(e.x - p.x) / Math.abs(p.vx) || 1; p.vy = clamp((e.y - 70 - p.y) / far, -6, 6); }
   S.proj();
 }
@@ -71,6 +84,7 @@ function hurt2(a, v, m, x, y, isP) {
   const back3 = v.ix * v.dir < 0, canB = !m.grab && !v.air && (v.st == "idle" || v.st == "walk" || v.st == "crouch" || v.st == "block") && (back3 || v.st == "block");
   if (m.grab && (v.air || v.st == "hit")) return false;
   const dr = isP ? Math.sign(m.vx || a.dir) : a.dir;
+  if (!m.grab && v.ward) return warded(v, m.d, x, y) && "b";
   if (canB) {
     set(v, "block");
     v.sn = m.st * 0.7 | 0;
@@ -104,11 +118,11 @@ function hurt2(a, v, m, x, y, isP) {
   v.fl = 4;
   v.vx = dr * m.kb;
   set(v, "hit");
-  v.sn = m.st - Math.min(8, ta.combo >> 1) + (m.el == "bolt" ? 7 : 0);
+  const e = STATUS[m.el];
+  v.sn = m.st - Math.min(8, ta.combo >> 1) + (e && e.stun || 0);
   v.flying = false;
-  if (m.el == "fire") v.burn = 84;
-  if (m.el == "ice") v.chill = 110;
-  if (m.el == "bolt") spark2(x, y, 10, "#5ad0ff", 7);
+  if (e && e.key) v[e.key] = e.time;
+  if (e && e.hit) e.hit(x, y);
   if (m.la || v.air || v.hp <= 0) {
     v.air = true;
     v.vy = v.hp <= 0 ? -8 : m.la ? m.la : -4.2;
@@ -129,9 +143,9 @@ function hurt2(a, v, m, x, y, isP) {
   return true;
 }
 function tag2(side, force) {
-  const t = teams[side], o = t.m[t.a], n = t.m[1 - t.a];
-  if (n.hp <= 0 || !force && (t.cd > 0 || o.st == "hit" || o.st == "fall" || o.st == "down" || o.st == "block" || o.air || o.st == "atk" && (o.mv.rk > 4 || !o.hit))) return;
-  t.a = 1 - t.a;
+  const t = teams[side], o = t.m[t.a], n = nextUp(t);
+  if (!n || !force && (t.cd > 0 || o.st == "hit" || o.st == "fall" || o.st == "down" || o.st == "block" || o.air || o.st == "atk" && (o.mv.rk > 4 || !o.hit))) return;
+  t.a = t.m.indexOf(n);
   n.x = force ? clamp(opp(o).x + (side ? 220 : -220), 50, SW - 50) : o.x;
   n.y = force ? -200 : 0;
   n.air = !!force;
@@ -217,9 +231,11 @@ function ctl2(f) {
 function mstep2(f) {
   var _a2;
   const m = f.mv, o = opp(f), t = f.t;
-  if (m.sky && t == m.s) pr.push({ s: f.side, x: o.x, y: -300, vx: 0, vy: 24, g: 0, r: 24, d: 84, l: 40, k: "thunder", c: f.c.glow, c2: f.c.b, t: 0, el: "bolt" });
+  if (m.sky && t == m.s) fire({ s: f.side, x: o.x, y: -300, vx: 0, vy: 24, g: 0, r: 24, d: 84, l: 40, k: "thunder", c: f.c.glow, c2: f.c.b, t: 0, el: "bolt" });
   if (t == m.s) {
     if (m.sh && !m.sh.gap) shoot2(f, m.sh);
+    if (m.call) summon(f, m.call);
+    if (m.ward) raise(f, m.ward);
     if (m.go) f.vx = f.dir * m.go;
     if (m.rise) {
       f.vy = -9;
@@ -245,10 +261,11 @@ function mstep2(f) {
     f.vx = f.dir * m.go;
     if (m.sup && Math.abs(o.x - f.x) < 50) f.vx = 0;
   }
-  if (m.sup == "rain" && t >= m.s && t < m.s + m.a && (t - m.s) % 6 == 0) pr.push({ s: f.side, x: o.x + (R() - 0.5) * 130, y: -280, vx: 0, vy: 7.5, g: 0.15, r: 15, d: 34, l: 90, k: f.c.sp.o.kind == "bird" ? "letter" : f.c.sp.o.kind, c: f.c.glow, c2: f.c.b, t: 0, su: 1 });
+  if (m.sup == "rain" && t >= m.s && t < m.s + m.a && (t - m.s) % 6 == 0) fire({ s: f.side, x: o.x + (R() - 0.5) * 130, y: -280, vx: 0, vy: 7.5, g: 0.15, r: 15, d: 34, l: 90, k: f.c.sp.o.kind == "bird" ? "letter" : f.c.sp.o.kind, c: f.c.glow, c2: f.c.b, t: 0, su: 1 });
   if (m.sup == "beam" && t >= m.s && t < m.s + m.a) {
     shake = Math.max(shake, 3);
   }
+  if (m.form && t == m.s) transform(f, m.form);
   const on = t >= m.s && t < m.s + m.a;
   if (on && m.re && !m.none && (m.multi ? f.hit < m.multi && (t - m.s) % m.ev == 0 : !f.hit)) {
     const dx = (o.x - f.x) * f.dir, top = o.y - (o.st == "crouch" ? 72 : 112) * o.c.s, re = m.re * (m.re > 200 ? 1 : f.c.s) + 16 * o.c.w;
@@ -358,14 +375,14 @@ function shots2() {
       spark2(p.x, 0, 7, p.c, 3);
     }
     if (p.x < -20 || p.x > SW + 20) p.l = 0;
-    for (const q of pr) if (q.s != p.s && q.l > 0 && p.l > 0 && Math.hypot(p.x - q.x, p.y - q.y) < p.r + q.r) {
+    for (const q of pr) if (q.s != p.s && q.l > 0 && p.l > 0 && Math.abs(p.x - q.x) < p.r + q.r && Math.hypot(p.x - q.x, p.y - q.y) < p.r + q.r) {
       if (!p.su) p.l = 0;
       if (!q.su) q.l = 0;
       burst2(p.x, p.y, "#fff", 22);
       S.block();
     }
   }
-  pr = pr.filter((p) => p.l > 0);
+  sweep(pr, spareShots);
 }
 function fight2() {
   T++;
@@ -385,7 +402,7 @@ function fight2() {
     p.y += p.vy;
     p.vy += p.g || 0;
   }
-  fx = fx.filter((p) => p.l > 0);
+  sweep(fx, spare);
   if (zoom) {
     if (--zoom.t <= 0) zoom = null;
     else return;
@@ -410,7 +427,13 @@ function fight2() {
       S.ok();
     }
   }
-  if (phase == "over") {
+  if (phase == "over" && wins[winner] < need) {
+    teams[1 - winner].in = mk();
+    buf[1 - winner] = {};
+    if (pt > 70 && A(winner).st != "win" && !A(winner).air) set(A(winner), "win");
+    if (pt > 170) return nextRound();
+  }
+  if (phase == "over" && wins[winner] >= need) {
     const w = A(winner), l = A(1 - winner);
     if (!fin) {
       teams[1 - winner].in = mk();
@@ -466,9 +489,10 @@ function fight2() {
   for (const t of teams) {
     if (t.cd > 0) t.cd--;
     if (t.cT > 0) t.cT--;
-    const n = t.m[1 - t.a];
-    if (n.hp > 0 && n.hp < n.red) n.hp = Math.min(n.red, n.hp + 0.35);
-    n.fl = 0;
+    for (const n of t.m) if (n != t.m[t.a]) {
+      if (n.hp > 0 && n.hp < n.red) n.hp = Math.min(n.red, n.hp + 0.35);
+      n.fl = 0;
+    }
   }
   for (const t of teams) if (A(teams.indexOf(t)).st == "hit" || A(teams.indexOf(t)).st == "fall") t.cT = Math.max(t.cT, 3);
   const a = A(0), b = A(1);
@@ -476,6 +500,7 @@ function fight2() {
   else f.ix = 0;
   for (const f of [a, b]) move2(f);
   shots2();
+  summonStep();
   if (!a.air && !b.air && a.st != "down" && b.st != "down") {
     const d = b.x - a.x, g = 26 * (a.c.w + b.c.w) * 0.75;
     if (Math.abs(d) < g) {
@@ -503,14 +528,15 @@ function fight2() {
     for (const s of [0, 1]) {
       const f = A(s);
       if (f.hp <= 0 && f.st == "down" && f.t > 50) {
-        if (teams[s].m[1 - teams[s].a].hp > 0) {
+        if (nextUp(teams[s])) {
           pr = [];
           tag2(s, true);
-          say2(A(s).c.n + " tags in", 60);
+          say2(short(A(s).c.n) + " tags in", 60);
         } else {
           phase = "over";
           pt = 0;
           winner = 1 - s;
+          wins[winner]++;
           pr = [];
           say2("K.O.", 60);
         }
@@ -528,7 +554,7 @@ function fight2() {
         } else {
           phase = "over";
           winner = d > 0 ? 0 : 1;
-          pt = 170;
+          pt = ++wins[winner] < need ? 0 : 170;
           say2("Time", 80);
           set(A(winner), "win");
         }
@@ -549,7 +575,7 @@ function done2() {
   if (tour) {
     if (winner == 0) {
       sv.w++;
-      if (tour.i == 2) { sv.t++; sv.tour = null; } else sv.tour = { i: tour.i + 1, me: pick[0], op: tour.op };
+      if (tour.i == 2) { sv.t++; sv.tour = null; } else sv.tour = { i: tour.i + 1, me: pick[0], op: tour.op, rounds: match.rounds };
     } else sv.l++;
     save();
   }

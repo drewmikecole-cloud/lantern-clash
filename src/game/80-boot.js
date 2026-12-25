@@ -45,11 +45,15 @@ function frame2(t) {
   requestAnimationFrame(frame2);
   acc = Math.min(acc + (t - last), 50);
   last = t;
+  const from = performance.now();
+  let drew = false;
   while (acc >= 16.6) {
     acc -= 16.667;
     lag = acc >= 16.6;
     tick2();
+    drew = true;
   }
+  if (drew) timeFrame(performance.now() - from);
 }
 function begin2(d) {
   loadC();
@@ -83,9 +87,10 @@ document.addEventListener("visibilitychange", () => {
   } else if (ac) ac.resume().catch(() => {
   });
 });
-window.LC = { get Photo() { return Photo; },  get dev() { return { sprite, makeFighter, cleanC, P, CH, PARTS, SPW, SPH, NEWC, COLORS, figure2, install }; }, get scene() { return scene; }, get help() { return showMoves; }, get zoom() { return kz; }, get cam() { return kt; }, get editing() { return editing; }, get list() { return CH.map((c) => c.n); }, get s() {
-  return { scene, teams, phase, mode, paused, winner, timer, pr: pr.length, tour };
-}, tick: tick2, set(m, a, b, i = 0) {
+window.LC = { get Photo() { return Photo; },  get dev() { return { ABILITIES, KINDS, cast, emit, summons, A: (i) => A(i), hurt: (a, v, m) => hurt2(A(a), A(v), m, A(v).x, A(v).y - 70, true), perf: () => ({ draws: spriteDraws, hits: spriteHits, kept: kept.size, fx: fx.length, low: low() }), gfx: (v) => gfx = v, key, sprite, makeFighter, cleanC, P, CH, PARTS, SPW, SPH, NEWC, COLORS, figure2, install }; }, get scene() { return scene; }, get help() { return showMoves; }, get zoom() { return kz; }, get cam() { return kt; }, get editing() { return editing; }, get list() { return CH.map((c) => c.n); }, get s() {
+  return { scene, teams, phase, mode, paused, winner, timer, pr: pr.length, tour, rno, wins, pick, match };
+}, tick: tick2, set(m, a, b, i = 0, rounds = 1) {
+  match.rounds = rounds;
   mode = m;
   pick = [a, b];
   stI = i;

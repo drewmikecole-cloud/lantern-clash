@@ -1,6 +1,6 @@
 // Pixel lettering, buttons, health bars, timer and logo.
 function pauseIn2() {
-  const n = 3;
+  const n = 4;
   if (showMoves) {
     if (ed[0].ok || ed[0].bk || ed[1].ok) {
       showMoves = false;
@@ -13,8 +13,9 @@ function pauseIn2() {
     pcur = (pcur + y + n) % n;
     S.move();
   }
-  if (ed[0].ok || ed[1].ok) [() => paused = false, () => showMoves = true, quit2][pcur]();
+  if (ed[0].ok || ed[1].ok) [() => paused = false, () => showMoves = true, nextGfx, quit2][pcur]();
 }
+const nextGfx = () => { gfx = { auto: "high", high: "low", low: "auto" }[gfx]; slow = false; cost = slowFor = 0; save(); S.move(); };
 function quit2() {
   paused = false;
   tour = null;
@@ -29,7 +30,7 @@ function blit2() {
 function hud2() {
   const bw = VW / 2 - 34 - HM;
   for (const s of [0, 1]) {
-    const t = teams[s], f = A(s), n = t.m[1 - t.a], X = (x, w3) => s ? VW - x - w3 : x;
+    const t = teams[s], f = A(s), n = nextUp(t) || (t.m.length > 1 ? t.m[(t.a + 1) % t.m.length] : null), X = (x, w3) => s ? VW - x - w3 : x;
     G.save();
     G.translate(s ? -HM : HM, TM);
     hudSide(s, t, f, n, bw);
@@ -116,6 +117,9 @@ function go2(m) {
   if (m == "e") return Ed.open();
   if (m == "c") {
     const q = sv.tour;
+    match.size = q.me.length;
+    match.rounds = q.rounds || 1;
+    match.rival = "random";
     mode = "arcade";
     tour = { i: q.i, op: q.op };
     pick = [q.me, q.op[q.i]];
@@ -125,17 +129,40 @@ function go2(m) {
     return;
   }
   mode = m;
-  pick = [[], []];
-  cs = [0, 4];
   tour = null;
+  preset = null;
+  openSetup();
+}
+function openSetup() {
+  scene = "setup";
+  cur = setupRows().length - 2;
+  T = 0;
+}
+// Rows of the match setup screen: [label, value text, change(step)]
+function setupRows() {
+  const turn = (list, key) => (d) => { match[key] = list[(list.indexOf(match[key]) + d + list.length) % list.length]; save(); S.move(); };
+  const rows = [["Fighters", ["1v1, no tags", "1v1, one tag", "1v1, two tags"][match.size - 1], turn(SIZES, "size")]];
+  if (mode != "train") rows.push(["Rounds", match.rounds == 1 ? "One round" : "Best of " + match.rounds, turn(ROUNDS, "rounds")]);
+  if (mode != "vs") rows.push(["Rival", match.rival == "choose" ? "I choose" : mode == "arcade" ? "Random (3 matches)" : "Random", turn(["random", "choose"], "rival")]);
+  rows.push(["Choose fighters", "", toSelect], ["Back", "", () => { scene = "menu"; cur = 0; kz = Math.min(kz, 1); S.move(); }]);
+  return rows;
+}
+// Does player one also pick the other team?
+const picksRival = () => mode != "vs" && match.rival == "choose";
+function toSelect() {
+  pick = [preset != null && CH[preset] ? [preset] : [], []];
+  cs = [preset != null && CH[preset] ? preset : Math.min(cs[0], CH.length - 1), 4];
+  if (pick[0].length && pick[0].length < match.size) cs[0] = 0;
+  while (pick[0].length < match.size && pick[0].includes(cs[0])) cs[0] = (cs[0] + 1) % CH.length;
   scene = "select";
+  S.ok();
   T = 0;
 }
 function choose2(p, i) {
-  if (pick[p].length > 1 || pick[p].includes(i)) return;
+  if (pick[p].length >= match.size || pick[p].includes(i)) return;
   pick[p].push(i);
   // Move the cursor on to someone still free
-  if (pick[p].length < 2) while (pick[p].includes(cs[p])) cs[p] = (cs[p] + 3) % CH.length;
+  while (pick[p].length < match.size && pick[p].includes(cs[p])) cs[p] = (cs[p] + 1) % CH.length;
   S.ok();
   T = 0;
 }
@@ -147,6 +174,8 @@ const tx2 = (s, x, y, z, c, al = "left", o = 3, font = "head", max) => {
   s = String(s).toUpperCase(); const head = font == "head"; let q = head ? Math.max(8, Math.round(z * .72 / 4) * 4) : Math.round(z * 1.42);
   const set2 = () => { G.font = "400 " + q + "px " + (head ? HFONT : BODY); return G.measureText(s).width; };
   let w = set2(); while (max && w > max && q > (head ? 8 : 13)) { q -= head ? 4 : 1; w = set2(); }
+  // Very long names are cut rather than squeezed until unreadable
+  if (max && w > max * 1.5) { s = s.slice(0, 120); while (s.length > 3 && w > max * 1.2) { s = s.slice(0, -1); w = G.measureText(s + "..").width; } s += ".."; w = G.measureText(s).width; }
   if (max && w > max) w = max; G.textAlign = "left"; G.textBaseline = "alphabetic";
   const lx = px5(al == "center" ? x - w / 2 : al == "right" ? x - w : x), ly = px5(y), e = head ? Math.max(1, q / 8) * (o > 3 ? 1.5 : 1) : 1;
   if (o) { G.fillStyle = OUT; for (const [a, b] of [[-e, 0], [e, 0], [0, -e], [0, e], [-e, -e], [e, -e], [-e, e], [e, e], [e, e * 2], [0, e * 2]]) G.fillText(s, lx + a, ly + b, max); }
@@ -181,11 +210,13 @@ const hudSide = (s, t, f, n, bw) => {
     G.fillStyle = OUT; G.fillRect(x0 - 3, y - 3, W1 + 6, h + 6); G.fillStyle = edge; G.fillRect(x0 - 2, y - 2, W1 + 4, h + 4); G.fillStyle = "#13294a"; G.fillRect(x0, y, W1, h); G.globalAlpha = .4; G.fillStyle = tile(); G.fillRect(x0, y, W1, h); G.globalAlpha = 1;
     const r = px5(W1 * clamp(red / full, 0, 1)), v = px5(W1 * clamp(hp / full, 0, 1)); G.fillStyle = "#e02c22"; G.fillRect(end - r, y, r, h); G.fillStyle = bands(y, y + h, cs); G.fillRect(end - v, y, v, h);
   };
-  bar(17, 7, n.hp, n.red, n.c.hp, "#3a2a10", n.hp > 0 ? ["#d0aa44", "#a8862c", "#866a20"] : ["#555", "#444"]);
+  if (n) bar(17, 7, n.hp, n.red, n.c.hp, "#3a2a10", n.hp > 0 ? ["#d0aa44", "#a8862c", "#866a20"] : ["#555", "#444"]);
   bar(30, 13, f.hp, f.red, f.c.hp, "#f4f6ff", f.fl ? ["#ffffff"] : low && T % 20 < 10 ? ["#ffb08a", "#ff5a2a", "#c83412"] : ["#fffcb0", "#fff04a", "#f4d82a", "#d8a818"]);
   G.restore();
   const tx = s ? VW - x0 - 5 : x0 + 5, al = s ? "right" : "left";
-  tx2(n.c.n, tx, 15, 9, n.hp > 0 ? "#62b888" : "#7a7f88", al, 2, "head", W1 - 12); tx2(f.c.n, tx, 54, 16, "#7dff5a", al, 3, "head", W1 - 12);
+  if (n) tx2(short(n.c.n) + (t.m.length > 2 ? "  +" + (t.m.filter((q) => q != f && q != n && q.hp > 0).length) : ""), tx, 15, 9, n.hp > 0 ? "#62b888" : "#7a7f88", al, 2, "head", W1 - 12);
+  // One marker per round needed; filled ones are won
+  if (need > 1) for (let i = 0; i < need; i++) { const x = s ? VW - x0 - 8 - i * 12 : x0 + 2 + i * 12; G.fillStyle = OUT; G.fillRect(x - 1, 63, 10, 10); G.fillStyle = i < wins[s] ? "#ffe04a" : "#3a5378"; G.fillRect(x + 1, 65, 6, 6); } tx2(f.c.n, tx, 54, 16, "#7dff5a", al, 3, "head", W1 - 12);
   // Super meter
   const mw = TL ? W1 * .6 : VW * .3, my = TL ? 61 : 335 - TM - BM, m0 = TL ? x0 : 12, h = TL ? 7 : 11, ful = t.mt >= 300, mm = px5(mw * (ful ? 1 : t.mt % 100 / 100)), X = (x, w) => s ? VW - x - w : x;
   G.fillStyle = OUT; G.fillRect(X(m0, mw) - 3, my - 3, mw + 6, h + 6); G.fillStyle = "#9fc4e8"; G.fillRect(X(m0, mw) - 1.5, my - 1.5, mw + 3, h + 3); G.fillStyle = "#101c3a"; G.fillRect(X(m0, mw), my, mw, h);

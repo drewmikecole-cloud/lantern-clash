@@ -1,11 +1,8 @@
 // Custom fighters: powers, weapons, elements, shields and how they work in a fight.
 // ---------- Fighter creator: data, moves and drawing ----------
-const CKEY = "lanternclash.custom.v1", MAXC = 12, BASE = 8;
+const CKEY = "lanternclash.custom.v1", MAXC = 100, BASE = 8;
 let editing = false, customs = [];
-const POWERS = {
-  fly: ["Flight", "Jump, then hold Up to fly. Steer any way."], speed: ["Super speed", "Move and attack much faster."], strong: ["Super strength", "All hits do 30% more damage."], tough: ["Iron skin", "Take 25% less damage."], heal: ["Healing", "Slowly recover health."], energy: ["Endless energy", "The super meter fills by itself."],
-  laser: ["Laser vision", "Red beams from the eyes."], chest: ["Chest blast", "A huge beam from the chest."], fists: ["Fist blasts", "Rapid energy shots."], fire: ["Fireball", "Sets the rival on fire."], bolt: ["Lightning strike", "Thunder from the sky."], ice: ["Ice breath", "Freezes and slows."], tele: ["Teleport strike", "Appear behind and hit."], slam: ["Ground slam", "Leap and crash down."], dash: ["Power dash", "Charge through."], rocket: ["Rocket uppercut", "Blast upward."], toss: ["Shield throw", "Spins out and returns. Needs a shield."]
-};
+const POWERS = Object.fromEntries(Object.entries(ABILITIES).filter(([, a]) => !a.hidden).map(([k, a]) => [k, [a.n, a.t]]));
 const PASSIVE = ["fly", "speed", "strong", "tough", "heal", "energy"], ACTIVE = Object.keys(POWERS).filter((k) => !PASSIVE.includes(k));
 const SLOT = ["Special", "Forward + Special", "Down + Special", "Back + Special", "Air: Special", "Air: Forward + Special", "Air: Down + Special", "Air: Back + Special"];
 const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3] };
@@ -40,7 +37,7 @@ const cleanC = (d) => {
   for (const k in COLORS) if (L.col && HEX.test(L.col[k])) n.look.col[k] = L.col[k];
   for (const k in OPTS) if (OPTS[k].includes(m[k])) n.moves[k] = m[k];
   for (const k of ["glow", "wc", "s1", "s2"]) if (HEX.test(m[k])) n.moves[k] = m[k];
-  if (typeof d.name == "string") n.name = d.name.trim().slice(0, 14) || "Hero";
+  if (typeof d.name == "string") n.name = d.name.trim() || "Hero";
   if (Array.isArray(m.pw)) n.moves.pw = [...new Set(m.pw.filter((k) => Object.hasOwn(POWERS, k)))];
   if (m.sz >= .7 && m.sz <= 1.4) n.moves.sz = +m.sz;
   return n;
@@ -48,13 +45,20 @@ const cleanC = (d) => {
 const actives = (m) => m.pw.filter((k) => ACTIVE.includes(k) && (k != "toss" || m.shield != "none")).slice(0, 8);
 // Size and reach are the same for every custom fighter, whatever they look like
 const makeFighter = (d, id) => {
-  const m = d.moves, L = d.look, has = (k) => m.pw.includes(k), act = actives(m), nm = (k) => k ? POWERS[k][0] : "Energy ball", y = STYLES[m.style];
-  return { id, custom: { ...m, c3: L.col.belt }, look: L, act, n: d.name, tag: y.n + " style", s: 1, w: 1, spd: y.spd * (has("speed") ? 1.5 : 1), hp: y.hp, skin: L.col.skin, a: L.col.top, b: L.col.top, c: L.col.belt, glow: m.glow, fx: m.fx, stance: y.stance, kick: y.kick, jab: y.jab, fly: has("fly"), fast: has("speed"), dmg: y.dmg * (has("strong") ? 1.3 : 1), def: has("tough") ? .75 : 1, heal: has("heal"), energy: has("energy"), shield: m.shield != "none",
+  const m = d.moves, L = d.look, has = (k) => m.pw.includes(k), act = actives(m), nm = (k) => ABILITIES[k || "ball"].n, y = STYLES[m.style];
+  const c = { id, custom: { ...m, c3: L.col.belt }, look: L, act, n: d.name, tag: y.n + " style", s: 1, w: 1, spd: y.spd, hp: y.hp, skin: L.col.skin, a: L.col.top, b: L.col.top, c: L.col.belt, glow: m.glow, fx: m.fx, stance: y.stance, kick: y.kick, jab: y.jab, fly: false, fast: false, dmg: y.dmg, def: 1, heal: false, energy: false, shield: m.shield != "none",
     sp: { k: "proj", n: nm(act[0]), o: { vx: 6, vy: 0, r: 16, d: 66, life: 110, kind: "fireball", n: 1 } }, sp2: { k: "rush", n: act.length > 1 ? nm(act[1]) : nm(act[0]), v: 8, d: 80 }, su: { k: m.su, n: SUPERS[m.su] }, fin: "Legendary" };
+  // Passive powers are data too: spd, dmg and def multiply, the rest switch things on
+  for (const k in ABILITIES) { const q = ABILITIES[k].mods; if (q && has(k)) for (const n in q) c[n] = typeof q[n] == "number" ? c[n] * q[n] : q[n]; }
+  return c;
 };
+let drawn = [];
 const install = () => {
   CH.length = BASE;
-  for (const k in pc) if (parseInt(k) >= BASE) delete pc[k];
+  // Only redraw portraits of fighters that changed
+  const now = customs.map((d) => JSON.stringify(d));
+  for (const k in pc) { const i = parseInt(k) - BASE; if (i >= 0 && now[i] !== drawn[i]) delete pc[k]; }
+  drawn = now;
   customs.forEach((d, i) => CH.push(makeFighter(d, "cu" + i)));
 };
 const saveC = () => { try { localStorage.setItem(CKEY, JSON.stringify(customs)); return true; } catch (e) { return false; } };
@@ -117,11 +121,8 @@ const tune = (f, m) => {
   return n;
 };
 const power = (f, i) => {
-  const act = f.c.act, d = f.c.custom, k = act.length ? act[(f.air && act.length > 4 + i ? 4 + i : i) % act.length] : "ball", b = { rk: 4, st: 22, kb: 5, re: 0, y0: 10, y1: 130, d: 60, w: "castW", p: "cast" }, ray = { ...b, w: "idle", y0: 30, y1: 135, kb: .8 }, sh = (o) => ({ vx: 6.5, vy: 0, r: 15, d: 66, life: 110, n: 1, ...o });
-  const q = { ball: { ...b, s: 11, a: 1, r: 22, sh: sh({ kind: "blast" }) }, laser: { ...ray, s: 9, a: 26, r: 13, d: 25, re: 480, multi: 5, ev: 5, ray: "laser", p: "eyes", w: "eyes", col: "#ff2a2a" }, chest: { ...ray, s: 18, a: 36, r: 20, d: 36, re: 480, multi: 6, ev: 6, ray: "chest", p: "chest", w: "chest", kb: 1.6 }, fists: { ...b, s: 7, a: 26, r: 12, sh: sh({ vx: 9.5, r: 12, d: 27, life: 70, n: 5, gap: 5, kind: "blast" }) }, fire: { ...b, s: 11, a: 1, r: 22, sh: sh({ r: 17, d: 72, kind: "fireball", el: "fire", c: "#ff6a1f" }) }, bolt: { ...b, s: 13, a: 10, r: 18, p: "win", sky: 1 }, ice: { ...ray, s: 9, a: 28, r: 14, d: 21, re: 185, multi: 5, ev: 5, ray: "ice", el: "ice", col: "#a8f0ff", p: "eyes", w: "castW" },
-    toss: { ...b, s: 9, a: 1, r: 18, w: "hvW", p: "hv", sh: sh({ vx: 9, r: 18, d: 70, life: 90, kind: "shield" }) } }[k];
-  if (q) return start2(f, q);
-  const c = f.c, o = c.sp2; c.sp2 = { tele: { k: "tele", d: 78 }, slam: { k: "leap", d: 105 }, dash: { k: "rush", v: 9, d: 82 }, rocket: { k: "rise", d: 92 } }[k]; special2(f, true); c.sp2 = o;
+  const act = f.c.act;
+  cast(f, act.length ? act[(f.air && act.length > 4 + i ? 4 + i : i) % act.length] : "ball");
 };
 const fly = (f, i, o) => {
   if (!f.c.fly) return; const m = f.mv;
@@ -133,8 +134,10 @@ const fly = (f, i, o) => {
 // Runs every step: burning, chill, healing, energy
 const status = (f) => {
   const c = f.c; if (f.hp <= 0) { f.burn = f.chill = 0; return; }
-  if (f.burn > 0) { if (--f.burn % 12 == 0) f.hp = Math.max(1, f.hp - 5); if (f.burn % 4 == 0) fx.push({ x: f.x + (R() - .5) * 36, y: f.y - R() * 110, vx: 0, vy: -2.4, l: 16, m: 18, c: "#ff7a1f", r: 5, g: 0 }); }
-  if (f.chill > 0) { f.chill--; if (!f.air && f.st == "walk") f.vx *= .55; if (f.chill % 6 == 0) fx.push({ x: f.x + (R() - .5) * 40, y: f.y - R() * 110, vx: 0, vy: .6, l: 18, m: 20, c: "#a8f0ff", r: 4, g: 0 }); }
+  if (f.burn > 0) { if (--f.burn % STATUS.fire.every == 0) f.hp = Math.max(1, f.hp - STATUS.fire.dmg); if (f.burn % 4 == 0) emit(f.x + (R() - .5) * 36, f.y - R() * 110, 0, -2.4, 16, 18, "#ff7a1f", 5); }
+  if (f.chill > 0) { f.chill--; if (!f.air && f.st == "walk") f.vx *= STATUS.ice.slow; if (f.chill % 6 == 0) emit(f.x + (R() - .5) * 40, f.y - R() * 110, 0, .6, 18, 20, "#a8f0ff", 4); }
+  if (f.formT > 0 && --f.formT <= 0) revert(f);
+  if (f.ward && --f.ward.t <= 0) f.ward = null;
   if (c.heal && phase == "go") { f.hp = Math.min(c.hp, f.hp + .09); f.red = Math.max(f.red, f.hp); }
   if (c.energy && phase == "go") teams[f.side].mt = Math.min(300, teams[f.side].mt + .16);
   if (c.fast && f.st == "walk" && T % 5 == 0) ghost(f, .8);
@@ -146,7 +149,7 @@ const rayFx = (f, m) => {
   g.save(); g.translate(x, y); g.scale(f.dir, 1); g.rotate(a);
   if (ice) { g.globalCompositeOperation = "lighter"; for (let i = 0; i < 26; i++) { const p = (i / 26 + T * .045) % 1, r = 5 + p * 17; g.globalAlpha = (1 - p) * .7 * k; g.fillStyle = i % 3 ? "#8fe4ff" : "#fff"; g.save(); g.translate(p * len, Math.sin(i * 7.1) * p * 44); g.rotate(i + T * .1); g.fillRect(-r / 2, -r / 2, r, r); g.restore(); } }
   else if (ch) { bloom(g, 60, 0, 150, c, .9 * k); for (const [z, v] of [[62, shade2(c, -.5)], [44, c], [20, "#fff"]]) { g.fillStyle = v; g.beginPath(); g.moveTo(0, -6); for (let i = 1; i <= 24; i++) g.lineTo(i * 28, -z * k * (.5 + .1 * Math.sin(i * 1.8 - T))); for (let i = 24; i > 0; i--) g.lineTo(i * 28, z * k * (.5 + .1 * Math.sin(i * 1.6 - T + 1))); g.lineTo(0, 6); g.fill(); } orb3(g, 0, 0, 17 * k, c); orb3(g, 0, 0, 9 * k, "#ffffff"); }
-  else { bloom(g, 0, 0, 40, c, 1); for (const q of [-3.4, 2.6]) for (const [z, v, al] of [[11, c, .45], [5.4, c, 1], [2, "#fff", 1]]) { g.globalAlpha = al * k; g.fillStyle = v; g.fillRect(0, q - z / 2, len, z); } g.globalAlpha = 1; bloom(g, len, 0, 40, c, .9); if (T % 2) fx.push({ x: x + f.dir * Math.cos(a) * len, y: y - FL + Math.sin(a) * len, vx: -f.dir * R() * 4, vy: -R() * 5, l: 12, m: 14, c, r: 4, g: .2 }); }
+  else { bloom(g, 0, 0, 40, c, 1); for (const q of [-3.4, 2.6]) for (const [z, v, al] of [[11, c, .45], [5.4, c, 1], [2, "#fff", 1]]) { g.globalAlpha = al * k; g.fillStyle = v; g.fillRect(0, q - z / 2, len, z); } g.globalAlpha = 1; bloom(g, len, 0, 40, c, .9); if (T % 2) emit(x + f.dir * Math.cos(a) * len, y - FL + Math.sin(a) * len, -f.dir * R() * 4, -R() * 5, 12, 14, c, 4, .2); }
   g.restore();
 };
 const newShots = (g, p, d) => {

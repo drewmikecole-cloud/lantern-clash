@@ -81,7 +81,7 @@ const Ed = (() => {
   const fightersPane = () => {
     const make = (d) => { if (d.name == "New hero") d.name = "Hero " + (customs.length + 1); customs.push(d); cur = customs.length - 1; past = []; next = []; photo = null; store(); }, full = customs.length >= MAXC;
     return [el("h3", {}, "New fighter"), el("div", { className: "crow" }, btn("From a photo", () => { make(NEWC()); mode = "look"; tab = "photo"; draw(true); }, { id: "n-photo", className: "go", disabled: full }), btn("From scratch", () => { make(NEWC()); mode = "look"; tab = "face"; draw(true); }, { id: "n-new", disabled: full }), btn("Random", () => { make(NEWC()); mode = "look"; random(); past = []; mode = "moves"; random(); past = []; mode = "fighters"; draw(); }, { id: "n-rand", disabled: full })),
-      full ? el("p", {}, "All " + MAXC + " places are used. Delete one to make another.") : null, el("h3", {}, "Name"), el("input", { type: "text", id: "cname", maxLength: 14, value: D().name, "aria-label": "Fighter name", autocomplete: "off", oninput: (e) => change(() => { D().name = e.target.value.trim() || "Hero"; }, "name") }),
+      full ? el("p", {}, "All " + MAXC + " places are used. Delete one to make another.") : null, el("h3", {}, "Name"), el("input", { type: "text", id: "cname", value: D().name, "aria-label": "Fighter name", autocomplete: "off", oninput: (e) => change(() => { D().name = e.target.value.trim() || "Hero"; }, "name") }),
       el("h3", {}, "Saved fighters, " + customs.length + " of " + MAXC), el("div", { className: "ctiles" }, customs.map((d, i) => { const b = btn("", () => { cur = i; past = []; next = []; photo = null; compare = false; armed = -1; say3(""); draw(); }, { className: "ctile", id: "g-" + i, "aria-pressed": i == cur }), c = el("canvas", { width: 96, height: 96 }); jobs.push(() => c.getContext("2d").drawImage(port2(BASE + i, 96, 96), 0, 0)); b.append(c, d.name); return b; })),
       el("div", { className: "crow" }, btn("Edit look", () => { mode = "look"; tab = "face"; draw(true); }, { id: "g-look" }), btn("Edit moves", () => { mode = "moves"; tab = "style"; draw(true); }, { id: "g-moves" }), btn("Copy", () => { const d = cleanC(JSON.parse(JSON.stringify(D()))); d.name = (d.name.slice(0, 12) + " 2").slice(0, 14); make(d); draw(); }, { id: "g-copy", disabled: full }), btn(armed == cur ? "Press again to delete" : "Delete", () => { if (armed != cur) { armed = cur; draw(); return; } armed = -1; customs.splice(cur, 1); if (sv.tour && [...sv.tour.me, ...sv.tour.op.flat()].some((v) => v >= BASE)) { sv.tour = null; save(); } if (!customs.length) customs.push(NEWC()); cur = Math.min(cur, customs.length - 1); past = []; next = []; photo = null; store(); draw(); }, { id: "g-del" }))];
   };
@@ -127,5 +127,7 @@ const Ed = (() => {
   const close = () => { editing = false; root.hidden = true; photo = null; jobs = []; busy = false; S.ok(); };
   const test = () => { const i = BASE + cur; close(); setMode("train"); tour = null; const r = shuf([0, 1, 2, 3, 4, 5, 6, 7]); pick = [[i, r[0]], [r[1], r[2]]]; stI = R() * 3 | 0; kz = 1; newFight2(pick[0], pick[1]); };
   $("cdone").onclick = close;
+  // Straight to the match with the fighter being edited already picked
+  $("cfight").onclick = () => { const i = BASE + cur; close(); mode = "arcade"; tour = null; preset = i; openSetup(); };
   return { open, pad, read };
 })();

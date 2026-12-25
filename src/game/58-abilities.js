@@ -1,0 +1,93 @@
+// The ability engine. A power is a row of data in ABILITIES; its "kind" names the shared system that runs it.
+const HIT = { rk: 4, st: 22, kb: 5, re: 0, y0: 10, y1: 130, d: 60, w: "castW", p: "cast" };
+const RAY = { ...HIT, w: "idle", y0: 30, y1: 135, kb: .8 };
+const DASH = { rk: 4, re: 70, y0: 10, y1: 130, st: 24, kb: 6, d: 60 };
+const SHOT = { vx: 6.5, vy: 0, r: 15, d: 66, life: 110, n: 1 };
+const KINDS = {
+  projectile: (f, a) => start2(f, { ...HIT, ...a.move, sh: { ...SHOT, ...a.shot } }),
+  beam: (f, a) => start2(f, { ...RAY, ...a.move }),
+  sky: (f, a) => start2(f, { ...HIT, ...a.move, sky: 1 }),
+  melee: (f, a) => start2(f, { ...DASH, s: 7, a: 5, r: 18, w: "hvW", p: "hv", re: 80, ...a.move }),
+  rush: (f, a) => start2(f, { ...DASH, d: a.d, s: 9, a: a.multi ? 26 : 16, r: 18, w: "hvW", p: "dash", go: a.v, kb: a.multi ? 1 : 9, multi: a.multi, ev: 6 }),
+  rise: (f, a) => start2(f, { ...DASH, d: a.d, s: 5, a: 14, r: 26, w: "upW", p: "up", rise: 1, la: -10, kb: 3, y1: 150, re: 56 }),
+  teleport: (f, a) => start2(f, { ...DASH, d: a.d, s: 13, a: 5, r: 17, w: "castW", p: "kick", tele: 1, kb: 6 }),
+  leap: (f, a) => start2(f, { ...DASH, d: a.d, s: 8, a: 34, r: 20, w: "upW", p: "asmash", leap: 1, kb: 6, la: -6, y0: -20 }),
+  summon: (f, a) => start2(f, { ...HIT, s: 12, a: 1, r: 20, d: 0, call: a.unit }),
+  shield: (f, a) => start2(f, { ...HIT, s: 6, a: 1, r: 14, d: 0, ward: a.ward }),
+  transform: (f, a) => start2(f, { ...HIT, s: 14, a: 1, r: 14, d: 0, form: a.form }),
+  // Timed movement boost, using the same timed-form system
+  movement: (f, a) => start2(f, { ...HIT, s: 4, a: 1, r: 6, d: 0, form: a.form })
+};
+const ABILITIES = {
+  fly: { n: "Flight", t: "Jump, then hold Up to fly. Steer any way.", kind: "passive", mods: { fly: true } },
+  speed: { n: "Super speed", t: "Move and attack much faster.", kind: "passive", mods: { spd: 1.5, fast: true } },
+  strong: { n: "Super strength", t: "All hits do 30% more damage.", kind: "passive", mods: { dmg: 1.3 } },
+  tough: { n: "Iron skin", t: "Take 25% less damage.", kind: "passive", mods: { def: .75 } },
+  heal: { n: "Healing", t: "Slowly recover health.", kind: "passive", mods: { heal: true } },
+  energy: { n: "Endless energy", t: "The super meter fills by itself.", kind: "passive", mods: { energy: true } },
+  laser: { n: "Laser vision", t: "Red beams from the eyes.", kind: "beam", move: { s: 9, a: 26, r: 13, d: 25, re: 480, multi: 5, ev: 5, ray: "laser", p: "eyes", w: "eyes", col: "#ff2a2a" } },
+  chest: { n: "Chest blast", t: "A huge beam from the chest.", kind: "beam", move: { s: 18, a: 36, r: 20, d: 36, re: 480, multi: 6, ev: 6, ray: "chest", p: "chest", w: "chest", kb: 1.6 } },
+  fists: { n: "Fist blasts", t: "Rapid energy shots.", kind: "projectile", move: { s: 7, a: 26, r: 12 }, shot: { vx: 9.5, r: 12, d: 27, life: 70, n: 5, gap: 5, kind: "blast" } },
+  fire: { n: "Fireball", t: "Sets the rival on fire.", kind: "projectile", move: { s: 11, a: 1, r: 22 }, shot: { r: 17, d: 72, kind: "fireball", el: "fire", c: "#ff6a1f" } },
+  bolt: { n: "Lightning strike", t: "Thunder from the sky.", kind: "sky", move: { s: 13, a: 10, r: 18, p: "win" } },
+  ice: { n: "Ice breath", t: "Freezes and slows.", kind: "beam", move: { s: 9, a: 28, r: 14, d: 21, re: 185, multi: 5, ev: 5, ray: "ice", el: "ice", col: "#a8f0ff", p: "eyes", w: "castW" } },
+  tele: { n: "Teleport strike", t: "Appear behind and hit.", kind: "teleport", d: 78 },
+  slam: { n: "Ground slam", t: "Leap and crash down.", kind: "leap", d: 105 },
+  dash: { n: "Power dash", t: "Charge through.", kind: "rush", v: 9, d: 82 },
+  rocket: { n: "Rocket uppercut", t: "Blast upward.", kind: "rise", d: 92 },
+  toss: { n: "Shield throw", t: "Spins out and returns. Needs a shield.", kind: "projectile", move: { s: 9, a: 1, r: 18, w: "hvW", p: "hv" }, shot: { vx: 9, r: 18, d: 70, life: 90, kind: "shield" } },
+  // Used when a fighter has no attack power picked
+  ball: { n: "Energy ball", kind: "projectile", hidden: true, move: { s: 11, a: 1, r: 22 }, shot: { kind: "blast" } }
+};
+const cast = (f, id) => { const a = ABILITIES[id]; KINDS[a.kind](f, a); };
+
+// ---------- Status effects ----------
+const STATUS = {
+  fire: { key: "burn", time: 84, every: 12, dmg: 5 },
+  ice: { key: "chill", time: 110, slow: .55 },
+  bolt: { stun: 7, hit: (x, y) => spark2(x, y, 10, "#5ad0ff", 7) }
+};
+
+// ---------- Timed forms (transformations and movement boosts) ----------
+// form: { time, spd, dmg, def, size, glow, look }. The fighter gets a changed copy of its sheet until time runs out.
+const transform = (f, o) => {
+  revert(f); const c = f.c;
+  f.base = c; f.formT = o.time || 480;
+  f.c = { ...c, spd: c.spd * (o.spd || 1), dmg: (c.dmg || 1) * (o.dmg || 1), def: (c.def || 1) * (o.def || 1), s: c.s * (o.size || 1), glow: o.glow || c.glow, look: o.look && c.look ? { ...c.look, ...o.look } : c.look };
+  burst2(f.x, f.y - 60, f.c.glow, 40);
+};
+const revert = (f) => { if (f.base) { f.c = f.base; f.base = null; f.formT = 0; } };
+
+// ---------- Barriers ----------
+const raise = (f, o) => { f.ward = { hp: o.hp || 120, t: o.time || 300 }; };
+// Returns true if the barrier took the whole hit
+const warded = (v, dmg, x, y) => {
+  const w = v.ward; if (!w) return false;
+  w.hp -= dmg; burst2(x, y, v.c.glow, 18); S.block(); if (w.hp <= 0) v.ward = null;
+  return true;
+};
+
+// ---------- Summons (one helper per side) ----------
+// unit: { time, every, d, reach, shot }. It follows its owner, fires shot, or strikes when close.
+const summons = [null, null];
+const summon = (f, u) => { summons[f.side] = { u, x: f.x - f.dir * 46, y: f.y - 130, t: u.time || 420 }; burst2(f.x - f.dir * 46, f.y - 130, f.c.glow, 26); };
+const summonStep = () => {
+  for (const s of [0, 1]) {
+    const m = summons[s]; if (!m) continue;
+    const f = A(s), o = A(1 - s), u = m.u;
+    if (--m.t <= 0 || f.hp <= 0) { burst2(m.x, m.y, f.c.glow, 20); summons[s] = null; continue; }
+    m.x = lerp(m.x, f.x - f.dir * 46, .07); m.y = lerp(m.y, f.y - 130 + Math.sin(m.t * .08) * 8, .07);
+    if (m.t % (u.every || 70) || phase != "go") continue;
+    const d = Math.sign(o.x - m.x) || 1;
+    if (u.reach && Math.abs(o.x - m.x) < u.reach) hurt2(f, o, { d: u.d || 30, st: 16, kb: 3, vx: d, rk: 4 }, o.x, o.y - 70, true);
+    else if (u.shot) { const sh = { ...SHOT, d: u.d || 30, ...u.shot }, far = Math.abs(o.x - m.x) / sh.vx || 1; fire({ s, x: m.x, y: m.y, vx: sh.vx * d, vy: clamp((o.y - 70 - m.y) / far, -6, 6), r: sh.r, d: sh.d, l: sh.life, k: sh.kind || "blast", c: f.c.glow, c2: f.c.b, t: 0, own: f.c.custom }); }
+  }
+};
+// Picture of barriers and summons
+const engineFx = (g) => {
+  for (const s of [0, 1]) {
+    const f = A(s), m = summons[s];
+    if (f.ward && !f.gone) { g.save(); g.globalCompositeOperation = "lighter"; g.strokeStyle = f.c.glow; g.lineWidth = 3; g.globalAlpha = .5 + .2 * Math.sin(T * .2); g.beginPath(); g.ellipse(f.x, f.y + FL - 62 * f.c.s, 44 * f.c.s, 76 * f.c.s, 0, 0, TAU); g.stroke(); g.restore(); }
+    if (m) { bloom(g, m.x, m.y + FL, 34, f.c.glow, .8); orb3(g, m.x, m.y + FL, 11, f.c.glow); orb3(g, m.x + 2, m.y + FL - 2, 4, "#ffffff"); }
+  }
+};

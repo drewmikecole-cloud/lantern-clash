@@ -22,7 +22,7 @@ try {
   assert.equal(await page.evaluate(() => LC.scene), "title"); step("title screen");
 
   await page.touchscreen.tap(420, 150); await page.waitForFunction(() => LC.scene == "menu" && LC.cam == 1);
-  await page.touchscreen.tap(80, 105); await page.waitForFunction(() => LC.scene == "select" && LC.zoom == 1); step("menu and zoom to fighter select");
+  await page.touchscreen.tap(80, 105); await page.waitForFunction(() => LC.scene == "setup"); await page.waitForTimeout(300); await page.keyboard.press("Enter"); await page.waitForFunction(() => LC.scene == "select" && LC.zoom == 1); step("menu, match setup and zoom to fighter select");
 
   await page.evaluate(() => { requestAnimationFrame = () => 0; }); await page.waitForTimeout(80);
   await page.evaluate(() => {

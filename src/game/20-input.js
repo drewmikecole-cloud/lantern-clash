@@ -17,7 +17,7 @@ function stk2(e) {
   nub.style.transform = "translate(".concat(dx * k, "px,").concat(dy * k, "px)");
 }
 function kb2(m) {
-  const o = mk(), a = (l) => l.some((k) => key[k]) ? 1 : 0;
+  const o = mk(), a = (l) => l.some((k) => key[k] || tapped[k]) ? 1 : 0;
   o.x = (key[m.R] ? 1 : 0) - (key[m.L] ? 1 : 0);
   o.y = (key[m.D] ? 1 : 0) - (key[m.U] ? 1 : 0);
   for (const b of B) o[b] = a(m[b]);
@@ -54,7 +54,7 @@ function poll2() {
     if (padN) note = "Controller connected";
     noteT = 150;
   }
-  let a = mix(mix(kb2(KM[0]), tp), { ...mk(), ok: key.Enter ? 1 : 0, st: key.Escape || key.KeyP ? 1 : 0 }), b = kb2(KM[1]);
+  let a = mix(mix(mix(kb2(KM[0]), tp), { ...mk(), ...touched }), { ...mk(), ok: key.Enter ? 1 : 0, st: key.Escape || key.KeyP ? 1 : 0 }), b = kb2(KM[1]);
   const two = mode == "vs" && (scene == "select" || scene == "fight");
   if (!two) {
     a = mix(a, b);
@@ -71,6 +71,8 @@ function poll2() {
     a.ok = a.ok || tp.l;
     a.bk = a.bk || tp.h;
   }
+  for (const k in tapped) delete tapped[k];
+  for (const k in touched) delete touched[k];
   [a, b].forEach((n, i) => {
     I[i] = n;
     for (const k in n) {
@@ -84,13 +86,14 @@ function poll2() {
   });
 }
 const B = ["l", "h", "s", "u", "t"], mk = () => ({ x: 0, y: 0, l: 0, h: 0, s: 0, u: 0, t: 0, st: 0, ok: 0, bk: 0 });
-const key = {}, KM = [
+const key = {}, tapped = {}, touched = {}, KM = [
   { l: ["KeyF"], h: ["KeyG"], s: ["KeyH"], u: ["KeyT"], t: ["KeyR"], L: "KeyA", R: "KeyD", U: "KeyW", D: "KeyS", ok: ["KeyF", "Enter", "Space"], bk: ["KeyG", "Escape", "Backspace"] },
   { l: ["KeyJ", "Numpad1"], h: ["KeyK", "Numpad2"], s: ["KeyL", "Numpad3"], u: ["KeyI", "Numpad5"], t: ["KeyU", "Numpad4"], L: "ArrowLeft", R: "ArrowRight", U: "ArrowUp", D: "ArrowDown", ok: ["KeyJ", "Numpad1"], bk: ["KeyK", "Numpad2"] }
 ];
 addEventListener("keydown", (e) => {
   if (editing || e.metaKey || e.ctrlKey) return;
   key[e.code] = 1;
+  if (!e.repeat) tapped[e.code] = 1;
   wake2();
   setTouch2(false);
   if (/^(Arrow|Space|Back)/.test(e.code)) e.preventDefault();
@@ -121,7 +124,7 @@ for (const n of ["pointerup", "pointercancel"]) stick.addEventListener(n, () => 
 for (const b of document.querySelectorAll("#btns button")) {
   const k = b.dataset.b;
   b.addEventListener("pointerdown", (e) => {
-    tp[k] = 1;
+    tp[k] = touched[k] = 1;
     b.classList.add("on");
     wake2();
     e.preventDefault();

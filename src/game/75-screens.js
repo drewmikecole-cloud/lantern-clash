@@ -60,25 +60,51 @@ const SC = {
     }
     if (k > .5 && (ed[0].ok || ed[0].st)) go2(mi[cur][1]);
   },
+  setup() {
+    T++;
+    camTo(1, 0);
+    scenery([0, 4]);
+    const rows = setupRows(), n = rows.length, w = Math.min(380, VW - 24), x = VW / 2 - w / 2;
+    cur = clamp(cur, 0, n - 1);
+    G.fillStyle = "#06162acc"; G.fillRect(0, 0, VW, VH);
+    tx2("Match setup", VW / 2, 40 + TM, 22, "#ffd84a", "center", 5);
+    if (preset != null && CH[preset]) sm("Your fighter: " + short(CH[preset].n, 24), VW / 2, 62 + TM, 15, "#8fffe4", "center", w);
+    rows.forEach((r, i) => {
+      const y = 74 + i * 46, step = (d) => { cur = i; r[2](d); };
+      item2(r[1] ? r[0] + ": " + r[1] : r[0], VW / 2, y, w, i == cur, () => step(1), 36);
+    });
+    const e = ed[0];
+    if (e.y) { cur = (cur + e.y + n) % n; S.move(); }
+    else if (e.x && rows[cur][1]) rows[cur][2](e.x);
+    else if (T > 8 && (e.ok || e.st)) rows[cur][2](1);
+    else if (e.bk) rows[n - 1][2]();
+  },
   select() {
     T++;
     camTo(1, 1);
-    const n = VW < 500, two = mode == "vs", solo = pick[0].length < 2 ? pick[0].length : 1;
-    // Alone: left is your fighter, right is your partner. Two players: one side each.
-    const L = two ? pick[0].length > 1 ? pick[0][1] : cs[0] : pick[0].length ? pick[0][0] : cs[0];
-    const RT = two ? pick[1].length > 1 ? pick[1][1] : cs[1] : pick[0].length > 1 ? pick[0][1] : pick[0].length ? cs[0] : 4;
-    const dim = !two && !pick[0].length ? .84 * ease(clamp(kz * 1.6 - .5, 0, 1)) : 0;
+    const n = VW < 500, two = mode == "vs", rival = two || picksRival(), size = match.size;
+    const full = (p) => pick[p].length >= size;
+    // Which side is picking now (both at once with two players)
+    const side = full(0) && rival ? 1 : 0;
+    const lead = (p) => full(p) ? pick[p][0] : cs[p];
+    let L, RT;
+    if (rival) { L = lead(0); RT = two || full(0) ? lead(1) : 4; }
+    else { L = pick[0].length ? pick[0][0] : cs[0]; RT = pick[0].length > 1 ? pick[0][1] : pick[0].length && !full(0) ? cs[0] : 4; }
+    const dim = (rival ? !two && !full(0) : !pick[0].length || size < 2) ? .84 * ease(clamp(kz * 1.6 - .5, 0, 1)) : 0;
     const c = scenery(null), k = ease(clamp((kz - .5) / .5, 0, 1));
-    // First picks wait behind their team-mate
-    if (two && k > 0) for (const p of [0, 1]) if (pick[p].length) actor(pick[p][0], c.cx + (p ? 1 : -1) * c.half * (n ? .5 : .56), c.feet - 26, c.s * .78, p ? -1 : 1, .38);
     actor(L, c.cx - c.half, c.feet, c.s, 1);
     actor(RT, c.cx + c.half, c.feet, c.s, -1, dim);
-    // Roster rises from the bottom
-    const N = CH.length, one = (VW - 2 * HM - 20 - (N - 1) * 4) / N, rows = one < 40 ? 2 : 1, per = Math.ceil(N / rows), cw = rows > 1 ? Math.min(40, (VW - 2 * HM - 12) / per - 4) : Math.min(62, one), gx = VW / 2 - (cw * per + (per - 1) * 4) / 2, gy = VH - (cw + 4) * rows - 8 - BM + (1 - k) * 110;
+    // Roster rises from the bottom; with many fighters it is split into pages
+    const N = CH.length, room = VW - 2 * HM - 12, one = (room - 8 - (N - 1) * 4) / N, rows = one < 40 ? 2 : 1;
+    let per = Math.ceil(N / rows), cw = rows > 1 ? Math.min(40, room / per - 4) : Math.min(62, one);
+    const paged = cw < 30;
+    if (paged) { cw = 36; per = Math.floor((room - 76) / 40); }
+    const size2 = paged ? per * 2 : N, at0 = two ? cs[0] : cs[side], page = Math.floor(at0 / size2), from = page * size2;
+    const gx = VW / 2 - (cw * per + (per - 1) * 4) / 2, gy = VH - (cw + 4) * rows - 8 - BM + (1 - k) * 110;
     const f = G.createLinearGradient(0, gy - 74, 0, VH); f.addColorStop(0, "rgba(3,16,23,0)"); f.addColorStop(.62, "rgba(3,16,23," + .85 * k + ")"); f.addColorStop(1, "rgba(3,16,23," + .96 * k + ")");
     G.fillStyle = f; G.fillRect(0, gy - 74, VW, VH);
-    CH.forEach((q, i) => {
-      const x = gx + i % per * (cw + 4), gy0 = gy, hot = [0, 1].map((p) => (!p || two) && cs[p] == i && pick[p].length < 2), y = gy0 + (i / per | 0) * (cw + 4) - ((hot[0] || hot[1]) && rows < 2 ? 5 : 0);
+    for (let i = from; i < Math.min(N, from + size2); i++) {
+      const j = i - from, x = gx + j % per * (cw + 4), hot = [0, 1].map((p) => (two || p == side) && cs[p] == i && !full(p)), y = gy + (j / per | 0) * (cw + 4) - ((hot[0] || hot[1]) && rows < 2 ? 5 : 0);
       box2(x, y, cw, cw, OUT, 2);
       G.drawImage(port2(i, 124, 124), x, y, cw, cw);
       for (const p of [0, 1]) {
@@ -86,18 +112,22 @@ const SC = {
         if (at >= 0) {
           G.fillStyle = p ? "#c93768e6" : "#137a70e6";
           G.fillRect(x, y + (p ? 0 : cw - 15), cw, 15);
-          sm(two ? "P" + (p + 1) : at ? "Partner" : "Fighter", x + cw / 2, y + (p ? 12 : cw - 3), 13, "#fff", "center", cw - 4);
+          sm(two ? "P" + (p + 1) : p ? "Rival" : at ? "Tag " + at : "You", x + cw / 2, y + (p ? 12 : cw - 3), 13, "#fff", "center", cw - 4);
         }
         if (hot[p]) { G.strokeStyle = p ? "#ff9fc0" : "#8fffe4"; G.lineWidth = 3.5; const q2 = p ? 3 : -1; G.strokeRect(x + q2, y + q2, cw - 2 * q2, cw - 2 * q2); }
       }
-      if (k > .8) reg(x - 2, rows > 1 ? y - 2 : gy - 6, cw + 4, rows > 1 ? cw + 4 : cw + 14, () => {
-        const p = pick[0].length < 2 ? 0 : two ? 1 : 0;
+      if (k > .8) reg(x - 2, y - 2, cw + 4, cw + 4, () => {
+        const p = !full(0) ? 0 : rival ? 1 : 0;
         if (cs[p] == i) choose2(p, i);
         else { cs[p] = i; S.move(); }
       });
-    });
+    }
+    const turnPage = (d) => { const p = two && full(0) ? 1 : side, pages = Math.ceil(N / size2); cs[p] = ((page + d + pages) % pages) * size2; S.move(); };
+    if (paged && k > .8) { item2("<", gx - 22, gy + 20, 30, false, () => turnPage(-1), 34); item2(">", VW - gx + 22, gy + 20, 30, false, () => turnPage(1), 34); }
     G.globalAlpha = k;
-    tx2(pick[0].length < 2 ? (two ? "Player 1: " : "") + (pick[0].length ? "Choose your partner" : "Choose your fighter") : two && pick[1].length < 2 ? "Player 2: " + (pick[1].length ? "Choose your partner" : "Choose your fighter") : "Team set", VW / 2, 28 + TM, n ? 14 : 19, "#fff1d0", "center", 4, "head", VW - (n ? 110 : 220 + 2 * HM));
+    const what = (p) => size < 2 || !pick[p].length ? "Choose your fighter" : "Choose tag partner " + pick[p].length;
+    const title = !full(0) ? (two ? "Player 1: " : "") + what(0) : rival && !full(1) ? (two ? "Player 2: " + what(1) : "Choose the rival" + (size > 1 ? " " + (pick[1].length + 1) + " of " + size : "")) : "Team set";
+    tx2(title, VW / 2, 28 + TM, n ? 14 : 19, "#fff1d0", "center", 4, "head", VW - (n ? 110 : 220 + 2 * HM));
     const nm = (i, al) => {
       const x = al == "left" ? HM + (n ? 12 : 22) : VW - HM - (n ? 12 : 22), w = VW * (n ? .4 : .3);
       tx2(CH[i].n, x, gy - 26, n ? 17 : 22, "#7dff5a", al, 4, "head", w);
@@ -105,48 +135,51 @@ const SC = {
     };
     nm(L, "left");
     if (dim < .1) nm(RT, "right");
-    const q = CH[solo && !two ? RT : L], ready = !(two ? pick[0].length > 1 && pick[1].length > 1 : pick[0].length > 1);
+    const q = CH[two ? L : cs[side]], ready = !full(0) || rival && !full(1);
     if (!two) {
       const r = [["Special", q.sp.n], [q.custom ? "Forward + Special" : "Down + Special", q.sp2.n], ["Super", q.su.n]];
       if (n) sm(r.map((v) => v[1]).join("  |  "), VW / 2, 48, 13, "#ffd0a8", "center", VW - 30);
       else {
         panel(VW / 2 - 84, 44 + TM, 168, 112, "#0d2a4cd9", 3); G.strokeStyle = "#8fdcf4"; G.lineWidth = 1.5; G.strokeRect(VW / 2 - 81, 47 + TM, 162, 106);
+        r.forEach((v, i) => { sm(v[0], VW / 2, 62 + TM + i * 34, 13, "#ffc48f", "center", 150); sm(v[1], VW / 2, 77 + TM + i * 34, 15, "#fff1d0", "center", 150); });
       }
-      if (!n) r.forEach((v, i) => { sm(v[0], VW / 2, 62 + TM + i * 34, 13, "#ffc48f", "center", 150); sm(v[1], VW / 2, 77 + TM + i * 34, 15, "#fff1d0", "center", 150); });
     }
     if (ready && k > .8) item2("Pick", VW / 2, gy - 44, 96, true, () => {
-      const p = pick[0].length < 2 ? 0 : 1;
+      const p = !full(0) ? 0 : 1;
       choose2(p, cs[p]);
     }, 32);
-    const back = () => { scene = "menu"; cur = 0; kz = Math.min(kz, 1); S.move(); };
+    const back = () => { openSetup(); kz = Math.min(kz, 1); S.move(); };
     item2("Back", VW - HM - 46, 8 + TM, 74, false, back, 30);
     G.globalAlpha = 1;
-    if (k > .5) for (const p of [0, 1]) {
-      if (p && !two) continue;
-      const e = ed[p];
-      if (pick[p].length < 2) {
-        if (e.x) {
-          do cs[p] = (cs[p] + e.x + CH.length) % CH.length; while (pick[p].includes(cs[p]));
+    if (k > .5) for (const p of two ? [0, 1] : [0]) {
+      const e = ed[p], s = two ? p : side;
+      if (!full(s)) {
+        if (e.x || e.y) {
+          const d = e.x || e.y * per;
+          do cs[s] = (cs[s] + d % N + N) % N; while (pick[s].includes(cs[s]) && e.x);
           S.move();
         }
-        if (e.ok) choose2(p, cs[p]);
+        if (e.ok && T > 8) choose2(s, cs[s]);
       }
       if (e.bk) {
-        if (pick[p].length) { cs[p] = pick[p].pop(); S.move(); }
+        if (pick[s].length) { cs[s] = pick[s].pop(); S.move(); }
+        else if (s == 1 && !two) { cs[0] = pick[0].pop(); S.move(); }
         else if (!p) { back(); return; }
       }
     }
-    if (pick[0].length > 1 && (!two || pick[1].length > 1) && T > 45) {
-      if (!two) {
+    if (full(0) && (!rival || full(1)) && T > 45) {
+      if (!rival) {
+        // Random rivals come from the built-in roster; arcade is a run of three
         const r = shuf([0, 1, 2, 3, 4, 5, 6, 7].filter((i) => !pick[0].includes(i)));
+        const op = [0, 1, 2].map((m) => Array.from({ length: size }, (_, j) => r[(m * size + j) % r.length]));
         if (mode == "arcade") {
-          tour = { i: 0, op: [r.slice(0, 2), r.slice(2, 4), r.slice(4, 6)] };
-          sv.tour = { i: 0, me: pick[0], op: tour.op };
+          tour = { i: 0, op };
+          sv.tour = { i: 0, me: pick[0], op, rounds: match.rounds };
           save();
         }
-        pick[1] = r.slice(0, 2);
+        pick[1] = op[0];
       }
-      stI = mode == "arcade" ? 0 : R() * 3 | 0;
+      stI = mode == "arcade" && tour ? 0 : R() * 3 | 0;
       scene = "vs";
       T = 0;
     }
@@ -172,7 +205,8 @@ const SC = {
     const k = 1 - Math.pow(1 - clamp(T / 22, 0, 1), 3), n = VW < 500, o = (1 - k) * 300;
     for (const p of [0, 1]) {
       const d = p ? -1 : 1, x = (q) => p ? VW - q + o : q - o;
-      stand2(pick[p][1], x(n ? 118 : 196), n ? 250 : 290, n ? 1 : 1.35, d);
+      if (pick[p][2] != null) stand2(pick[p][2], x(n ? 170 : 270), n ? 225 : 262, n ? .8 : 1.1, d);
+      if (pick[p][1] != null) stand2(pick[p][1], x(n ? 118 : 196), n ? 250 : 290, n ? 1 : 1.35, d);
       stand2(pick[p][0], x(n ? 62 : 98), n ? 318 : 318, n ? 1.25 : 1.75, d);
     }
     g.save(); g.globalCompositeOperation = "lighter"; bolt(g, VW * .58, -5, VW * .42, VH + 5, "#ffb84a", 3.4, 30); if (T % 3) bolt(g, VW * .58, -5, VW * .42, VH + 5, "#ff3a5a", 2, 60); g.restore();
@@ -180,9 +214,9 @@ const SC = {
     logo("VS", VW / 2, n ? 200 : 206, n ? 62 : 92);
     for (const p of [0, 1]) {
       tx2(CH[pick[p][0]].n, p ? VW - 14 - HM : 14 + HM, 38, n ? 16 : 23, "#fff1d0", p ? "right" : "left", 4, "head", VW / 2 - 24 - HM);
-      sm("with " + CH[pick[p][1]].n, p ? VW - 14 - HM : 14 + HM, 60, 16, "#fff1d0", p ? "right" : "left");
+      if (pick[p].length > 1) sm("with " + pick[p].slice(1).map((i) => short(CH[i].n)).join(" and "), p ? VW - 14 - HM : 14 + HM, 60, 16, "#fff1d0", p ? "right" : "left", VW / 2 - 24 - HM);
     }
-    sm((tour ? "Match ".concat(tour.i + 1, " of 3, ") : "") + ST[stI].n, VW / 2, 346, 16, "#fff1d0", "center");
+    sm((tour ? "Match ".concat(tour.i + 1, " of 3, ") : "") + (match.rounds > 1 && mode != "train" ? "Best of " + match.rounds + ", " : "") + ST[stI].n, VW / 2, 346, 16, "#fff1d0", "center");
     reg(0, 0, VW, VH, () => T = 200);
     if (ed[0].ok || ed[1].ok) T = Math.max(T, 200);
     if (T > 130) newFight2(pick[0], pick[1]);
@@ -190,7 +224,8 @@ const SC = {
   fight() {
     fight2();
     if (scene != "fight") return;
-    if (LC.quiet) return;
+    // Catching up after a slow frame: run the rules only and draw once at the end
+    if (lag) return;
     world2();
     blit2();
     hud2();
@@ -208,7 +243,7 @@ const SC = {
       G.fillRect(0, 0, VW, VH);
       if (showMoves) return moves2();
       tx2("Paused", VW / 2, 92, 36, "#ffd84a", "center", 5);
-      ["Resume", "How to fight", "Quit match"].forEach((t, i) => item2(t, VW / 2, 120 + i * 52, 240, i == pcur, [() => paused = false, () => showMoves = true, quit2][i], 42));
+      ["Resume", "How to fight", "Graphics: " + { auto: "Auto", high: "High", low: "Low" }[gfx], "Quit match"].forEach((t, i) => item2(t, VW / 2, 120 + i * 52, 240, i == pcur, [() => paused = false, () => showMoves = true, nextGfx, quit2][i], 42));
     }
   },
   result() {
@@ -216,11 +251,10 @@ const SC = {
     const w = A(winner), me = mode != "vs" && winner == 1, champ = tour && winner == 0 && tour.i == 2;
     backdrop2(me ? "#20383d" : "#e0902a", me ? "#28444a" : "#e89d36");
     stand2(w.id, VW / 2 + 30, 280, 1.15, 1, P.win);
-    const p = teams[winner].m[1 - teams[winner].a];
-    stand2(p.id, VW / 2 - 80, 280, 1.05, 1);
+    teams[winner].m.filter((q) => q != w).forEach((q, i) => stand2(q.id, VW / 2 - 80 - i * 60, 280 - i * 18, 1.05 - i * .15, 1));
     blit2();
     tx2(champ ? "Tour champion" : mode == "vs" ? "Player ".concat(winner + 1, " wins") : me ? "Defeated" : "You win", VW / 2, 44, n2() ? 27 : 36, "#fff1d0", "center", 5);
-    sm(w.c.n + " takes the match", VW / 2, 66, 16, "#fff1d0", "center");
+    sm(short(w.c.n, 30) + " takes the match" + (need > 1 ? " " + wins[winner] + " to " + wins[1 - winner] : ""), VW / 2, 66, 16, "#fff1d0", "center", VW - 24);
     const next = () => {
       S.ok();
       if (tour) {
@@ -238,7 +272,7 @@ const SC = {
       }
       scene = "vs";
       T = 0;
-    }, o = [[champ ? "Finish" : tour && winner == 0 ? "Next match" : "Rematch", next], ["Change team", () => go2(mode)], ["Menu", quit2]];
+    }, o = [[champ ? "Finish" : tour && winner == 0 ? "Next match" : "Rematch", next], ["Change team", () => { tour = null; openSetup(); }], ["Menu", quit2]];
     o.forEach((q, i) => item2(q[0], VW / 2 + (i - 1) * (n2() ? 134 : 190), 292, n2() ? 124 : 172, i == cur, () => {
       if (T > 20) q[1]();
     }, 42));
