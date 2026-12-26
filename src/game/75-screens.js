@@ -4,6 +4,7 @@ let mapPick = -1, mapCur = 0;
 const mapFor = () => mapPick >= 0 && mapPick < ST.length ? mapPick : R() * ST.length | 0;
 // The roster shows a random tile between the built-in fighters and your own
 const onRnd = [false, false];
+let usedRnd = false;
 const rosterLen = () => CH.length + (CH.length > BASE ? 1 : 0);
 const rosterAt = (p) => onRnd[p] ? BASE : cs[p] >= BASE && CH.length > BASE ? cs[p] + 1 : cs[p];
 const rosterGo = (p, pos) => { onRnd[p] = CH.length > BASE && pos == BASE; if (!onRnd[p]) cs[p] = CH.length > BASE && pos > BASE ? pos - 1 : pos; };
@@ -12,7 +13,9 @@ const pickRandom = (p) => {
   const pool = CH.map((_, i) => i).filter((i) => i >= BASE && !pick[p].includes(i));
   if (!pool.length || pick[p].length >= match.size) return;
   const i = pool[R() * pool.length | 0];
-  onRnd[p] = false; cs[p] = i; choose2(p, i);
+  usedRnd = true; onRnd[p] = false; cs[p] = i; choose2(p, i);
+  // Stay on the tile while this side still has room, so it can be tapped again
+  onRnd[p] = pick[p].length < match.size;
 };
 const SC = {
   title() {
@@ -97,7 +100,7 @@ const SC = {
   select() {
     T++;
     camTo(1, 1);
-    const n = VW < 500, two = mode == "vs", rival = two || picksRival(), size = match.size;
+    const n = VW < 500, two = mode == "vs", rival = two || picksRival() || usedRnd, size = match.size;
     const full = (p) => pick[p].length >= size;
     // Which side is picking now (both at once with two players)
     const side = full(0) && rival ? 1 : 0;
