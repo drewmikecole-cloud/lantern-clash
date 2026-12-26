@@ -33,19 +33,30 @@ const oldFighter = (d) => {
   Object.assign(L.col, { skin: c("skin", L.col.skin), hair: hc, brow: hc, beard: hc, top: a, sleeve: d.out == "jacket" ? b : a, top2: b, hands: b, shoes: b, back: b, neck: b, hat: e, belt: e, armor: e, pants: shade22(a) });
   return { name: d.name, look: L, moves: { ...d } };
 };
-// Saved data is checked field by field before it is used
-const cleanC = (d) => {
-  const n = NEWC(); if (!d || typeof d != "object") return n; if (!d.look) d = oldFighter(d);
-  const L = d.look || {}, m = d.moves || {};
+const MAXFITS = 8;
+const cleanLook = (L) => {
+  const n = { look: NEWLOOK() };
   for (const k in PARTS) if (PARTS[k].some((o) => o[0] == L[k])) n.look[k] = L[k];
   for (const k in RANGES) if (typeof L[k] == "number" && L[k] >= RANGES[k][0] && L[k] <= RANGES[k][1]) n.look[k] = L[k];
   for (const k in COLORS) if (L.col && HEX.test(L.col[k])) n.look.col[k] = L.col[k];
   // Capes saved before they had a second color were trimmed in the belt color
   if (!(L.col && HEX.test(L.col.back2))) n.look.col.back2 = n.look.col.belt;
+  return n.look;
+};
+// Saved data is checked field by field before it is used
+const cleanC = (d) => {
+  const n = NEWC(); if (!d || typeof d != "object") return n; if (!d.look) d = oldFighter(d);
+  const L = d.look || {}, m = d.moves || {};
+  n.look = cleanLook(L);
+  if (Array.isArray(d.fits) && d.fits.length) {
+    n.fits = d.fits.slice(0, MAXFITS).map((q, i) => ({ n: String(q && q.n || "Outfit " + (i + 1)).slice(0, 18), look: cleanLook((q && q.look) || {}) }));
+    n.wear = clamp(d.wear | 0, 0, n.fits.length - 1);
+  }
   for (const k in OPTS) if (OPTS[k].includes(m[k])) n.moves[k] = m[k];
   for (const k of ["glow", "wc", "s1", "s2"]) if (HEX.test(m[k])) n.moves[k] = m[k];
   if (typeof d.name == "string") n.name = d.name.trim() || "Hero";
   if (Array.isArray(m.pw)) n.moves.pw = [...new Set(m.pw.filter((k) => Object.hasOwn(POWERS, k)))];
+  if (Array.isArray(m.map)) n.moves.map = Array.from({ length: 8 }, (_, i) => Object.hasOwn(POWERS, m.map[i]) ? m.map[i] : "");
   if (m.sz >= .7 && m.sz <= 1.4) n.moves.sz = +m.sz;
   if (m.rglow >= .3 && m.rglow <= 1.8) n.moves.rglow = +m.rglow;
   if (m.eglow >= .3 && m.eglow <= 1.8) n.moves.eglow = +m.eglow;
@@ -61,11 +72,37 @@ const cleanC = (d) => {
   return n;
 };
 const actives = (m) => m.pw.filter((k) => ACTIVE.includes(k) && (k != "toss" || m.shield != "none")).slice(0, 8);
+// What each of the eight Special inputs does. Without a saved map, powers fill them in order.
+const slotsOf = (m) => {
+  const act = actives(m); if (!m.map) return act;
+  const s = Array(8).fill("");
+  m.map.forEach((k, i) => { if (act.includes(k) && !s.includes(k)) s[i] = k; });
+  for (const k of act) if (!s.includes(k)) s[s.indexOf("")] = k;
+  return s;
+};
+// Put a power on a button (or clear it with ""). A power already elsewhere swaps places.
+const mapSlot = (m, i, k) => {
+  const s = Array.from({ length: 8 }, (_, j) => slotsOf(m)[j] || ""), had = s.indexOf(k), old = s[i];
+  if (k && had >= 0) s[had] = old;
+  s[i] = k;
+  m.pw = m.pw.filter((p) => !actives(m).includes(p) || s.includes(p));
+  if (k && !m.pw.includes(k)) m.pw.push(k);
+  if (k == "toss" && m.shield == "none") m.shield = "round";
+  m.map = s;
+};
+// The power an input fires. An empty button falls back: air to ground, then to the first power.
+const slotPick = (act, i, air) => (air && act[4 + i]) || act[i] || (act.length < 8 && act[i % act.length]) || act.find(Boolean) || "ball";
+// Every input and what it does, for the creator and the in-fight list
+const buttonList = (m) => {
+  const s = slotsOf(m), w = WEAPONS[m.wp], gun = m.wp != "none" && w[5], nm = (i) => s[i] ? ABILITIES[s[i]].n : "Also " + ABILITIES[slotPick(s, i % 4, i > 3)].n;
+  return [["Light", gun == 6 ? "Throw a card" : m.wp == "none" || gun ? "Punch" : w[0] + " swing"], ["Heavy", gun && gun != 6 ? w[0] + " shot" : m.wp == "none" || gun ? "Heavy hit" : w[0] + " heavy swing"],
+    ["Down + Heavy", "Launcher"], ...SLOT.map((n, i) => [n, nm(i), i]), ["Super", SUPERS[m.su]], ["Tag", "Swap partner"], ["Light + Heavy", "Throw"], ["Hold away", "Block"]];
+};
 // Size and reach are the same for every custom fighter, whatever they look like
 const makeFighter = (d, id) => {
-  const m = d.moves, L = d.look, has = (k) => m.pw.includes(k), act = actives(m), nm = (k) => ABILITIES[k || "ball"].n, y = STYLES[m.style];
+  const m = d.moves, L = d.look, has = (k) => m.pw.includes(k), act = slotsOf(m), on = act.filter(Boolean), nm = (k) => ABILITIES[k || "ball"].n, y = STYLES[m.style];
   const c = { id, custom: { ...m, c3: L.col.belt }, look: L, act, n: d.name, tag: y.n + " style", s: 1, w: 1, spd: y.spd, hp: y.hp, skin: L.col.skin, a: L.col.top, b: L.col.top, c: L.col.belt, glow: m.glow, fx: m.fx, stance: y.stance, kick: y.kick, jab: y.jab, fly: false, fast: false, dmg: y.dmg, def: 1, heal: false, energy: false, shield: m.shield != "none",
-    sp: { k: "proj", n: nm(act[0]), o: { vx: 6, vy: 0, r: 16, d: 66, life: 110, kind: "fireball", n: 1 } }, sp2: { k: "rush", n: act.length > 1 ? nm(act[1]) : nm(act[0]), v: 8, d: 80 }, su: { k: m.su, n: SUPERS[m.su] }, fin: "Legendary" };
+    sp: { k: "proj", n: nm(on[0]), o: { vx: 6, vy: 0, r: 16, d: 66, life: 110, kind: "fireball", n: 1 } }, sp2: { k: "rush", n: nm(on[1] || on[0]), v: 8, d: 80 }, su: { k: m.su, n: SUPERS[m.su] }, fin: "Legendary" };
   // Passive powers are data too: spd, dmg and def multiply, the rest switch things on
   for (const k in ABILITIES) { const q = ABILITIES[k].mods; if (q && has(k)) for (const n in q) c[n] = typeof q[n] == "number" ? c[n] * q[n] : q[n]; }
   return c;
@@ -79,6 +116,11 @@ const install = () => {
   drawn = now;
   customs.forEach((d, i) => CH.push(makeFighter(d, "cu" + i)));
 };
+const copyLook = (l) => JSON.parse(JSON.stringify(l));
+// Change clothes: keep what's on now in its own place, then put the other outfit on
+const wearFit = (d, i) => { d.fits[d.wear].look = copyLook(d.look); d.wear = i; d.look = copyLook(d.fits[i].look); };
+const addFit = (d) => { if (!d.fits) { d.fits = [{ n: "Outfit 1", look: copyLook(d.look) }]; d.wear = 0; } if (d.fits.length >= MAXFITS) return; let k = d.fits.length + 1; while (d.fits.some((q) => q.n == "Outfit " + k)) k++; d.fits[d.wear].look = copyLook(d.look); d.fits.push({ n: "Outfit " + k, look: copyLook(d.look) }); d.wear = d.fits.length - 1; };
+const dropFit = (d) => { if (!d.fits || d.fits.length < 2) return; d.fits.splice(d.wear, 1); d.wear = Math.max(0, d.wear - 1); d.look = copyLook(d.fits[d.wear].look); };
 const saveC = () => { try { localStorage.setItem(CKEY, JSON.stringify(customs)); return true; } catch (e) { return false; } };
 const loadC = () => { try { const d = JSON.parse(localStorage.getItem(CKEY)); if (Array.isArray(d)) customs = d.slice(0, MAXC).map(cleanC); } catch (e) {} install(); };
 const customBack = (g, d, x, y, t, f) => {
@@ -188,7 +230,7 @@ const tune = (f, m) => {
 };
 const power = (f, i) => {
   const act = f.c.act;
-  cast(f, act.length ? act[(f.air && act.length > 4 + i ? 4 + i : i) % act.length] : "ball");
+  cast(f, slotPick(act, i, f.air));
 };
 const fly = (f, i, o) => {
   if (!f.c.fly || airOf(f)) return; const m = f.mv;

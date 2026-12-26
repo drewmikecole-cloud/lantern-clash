@@ -155,15 +155,7 @@ const drawHead = (g, L, t, w, f, noNeck) => {
     pg(g, [-10.6, -25.4, -12.4, -16, -10.6, -4, -6, 4, 2, 5, 3, cy + 1.4, jx + 2.4, .6 + my, 14.4, -7, 11.6, -4.6 + my, 7, -.4 + my, 1, -.6 + my, -3.6, -5, -5.4, -12, -4, -18.6, 3, -20, 14.6, -18.6, 14.6, -23, 7, -24.6, -2, -24.4], H);
     pg(g, [-10, -22, -11, -15, -10, -8, -8, -11, -8, -20], shade2(H, .3), 0); pg(g, [1, -20, 6, -17.4, 11, -20], H, 1); tones.push(H, shade2(H, .3));
   }
-  if (L.glasses == "visor") {
-    // A chunky wraparound frame, a slit lens in its own color and a round hinge at the temple
-    const fr = C.glasses, ln = C.lens;
-    pg(g, [-10, -18, -2, -19.6, 9, -19.8, 17, -18, 17.4, -10, 13, -7, 9.4, -8.4, 7.4, -6.8, 3.6, -8, -3, -8.2, -10, -9.6], fr, .8);
-    pg(g, [-9, -17.4, -1, -18.8, 9, -19, 16.2, -17.4, 11, -17.2, -2, -16.8], shade2(fr, .34), 0);
-    pg(g, [-2.6, -15.8, 17, -16, 16.6, -11.4, 12.8, -10.2, 0, -10.8], ln, 0);
-    g.fillStyle = shade2(ln, .55); g.fillRect(1, -15, 9, 1.4); g.fillStyle = shade2(fr, -.3); g.fillRect(11.4, -15.8, 1.4, 5);
-    orb3(g, -6.6, -13.6, 4.4, shade2(fr, .2)); orb3(g, -6.6, -13.6, 1.8, shade2(fr, .6));
-  }
+  if (L.glasses == "visor") pg(g, [-9.4, -17.6, 1, -19.4, 12, -19, 17.4, -17, 17.4, -10.4, 12, -8, 2, -8.6, -9.4, -10.2], faceTone(C.glasses), 1.4);
   if (L.hat == "band") { pg(g, [-13, -21.4, 0, -23, 15, -22, 15.4, -17.6, 0, -18.4, -13, -16.6], H, 1.3); pg(g, [-11, -20.6, 0, -22, 4, -22, 4, -20.6, -11, -19], shade2(H, .4), 0); locks(g, H, [[-12, -19, -32 - w, -21 + Math.sin(t * .14) * 5, 3.2, 4], [-12, -18, -27 - w, -12 + Math.sin(t * .14 + 1) * 5, 2.8, 3]]); }
   if (L.hat == "cap") { pg(g, [-13.6, -17, -13, -27, -6, -33.4, 5, -33.4, 13, -28, 15, -19, 1, -20.4], H); pg(g, [-11, -21, -9.6, -27, -4, -31.4, 1, -31.4, -4, -26, -6, -20.6], shade2(H, .34), 0); pg(g, [5, -21.6, 14.6, -21.6, 25, -17.4, 24, -14.6, 10, -17.4], shade22(H)); }
   if (L.hat == "beanie") { pg(g, [-13, -19, -12.6, -29, -5, -36, 5, -36, 12.6, -30, 14.4, -19], H); pg(g, [-11, -22, -9.6, -29, -4, -33.6, 0, -33.6, -5, -28, -6, -22], shade2(H, .34), 0); pg(g, [-14, -22.6, 15.4, -22.6, 15.8, -16.4, 0, -17.8, -14, -15.6], shade22(H), 1.3); }
@@ -173,7 +165,14 @@ const drawHead = (g, L, t, w, f, noNeck) => {
   if (L.hat == "horns") for (const q of [-1, 1]) lock(g, 2 + q * 9, -26, 2 + q * 23, -49, 5.4, H, q * 9);
   // Pixel details
   const q = g.getTransform(), at = (x, y) => [Math.round(q.a * x + q.c * y + q.e), Math.round(q.b * x + q.d * y + q.f)], turn = Math.round(Math.atan2(q.b, q.a) / (Math.PI / 2)), px = [], put = (x, y, rows, dy = 0, dx = 0) => rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] != ".") px.push([at(x, y), i + dx, j + dy, r[i]]); });
-  if (L.hat == "mask") return void eyeQ.push({ px, turn, on: tones, pal: {} });
+  const visorPx = () => {
+    if (L.glasses != "visor") return;
+    const v = [], fr = C.glasses, ln = C.lens, o = at(-1.6, -16), h = at(-7.4, -16);
+    const stamp = (p, rows) => rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] != ".") v.push([p, i, j, r[i]]); });
+    stamp(o, ["HHHHHHHHHHHH", "LWWWWLLLLLLL", "LLLLLLLLLLLL", ".kLLLLLLLLk."]); stamp(h, [".HH.", "HkkH", "HkkH", ".HH."]);
+    eyeQ.push({ px: v, turn, on: [faceTone(fr), ...tones], pal: { H: shade2(fr, .34), k: shade2(fr, -.4), L: ln, W: mixHex(ln, "#ffffff", .65) } });
+  };
+  if (L.hat == "mask") { eyeQ.push({ px, turn, on: tones, pal: {} }); return visorPx(); }
   if (L.marks == "freckles") put(-1, -8.4, ["S.S...S.", ".S...S.S"]); if (L.marks == "mole") put(11, -4.6, ["K"]); if (L.marks == "paint") { put(.2, -10, ["RRRR", ".RR."]); put(9, -10, ["RRR", ".R."]); }
   if (!sealed) put(6.4, -11.4 + my * .4, NOSES[L.nose]);
   if (L.hat != "helm") put(b == "none" || b == "stubble" ? 3.4 : 4, -3 + my * .9, MOUTHS[L.mouth]);
@@ -190,6 +189,7 @@ const drawHead = (g, L, t, w, f, noNeck) => {
   else if (L.glasses != "none" && L.glasses != "visor") { const r = FRAMES[L.glasses]; put(.6, -14, r[0], -1, -1); put(9, -14, r[1], -1, -1); put(.6, -14, ["F"], 0, 5); put(.6, -14, ["FFF"], 0, -4); }
   const solidEye = C.eye2.toLowerCase() == C.eye.toLowerCase();
   eyeQ.push({ px, turn, on: tones, pal: { K: "#120b16", W: C.eye2, I: C.eye, P: solidEye ? C.eye : "#120b16", D: solidEye ? C.eye : shade2(C.eye, -.45), S: shade2(C.skin, -.34), H: shade2(C.skin, .34), B: C.brow, M: shade2(C.lips, -.45), T: "#fff8ec", R: C.lips, Q: bc, F: C.glasses, Z: mixHex(C.glasses, "#ffffff", .6), G: L.glasses == "shades" ? shade2(C.glasses, -.3) : C.glasses } });
+  visorPx();
 };
 
 // ----- Body -----

@@ -148,6 +148,15 @@ const SC = {
       const p = !full(0) ? 0 : 1;
       choose2(p, cs[p]);
     }, 32);
+    // Custom fighters with more than one outfit can change before the fight
+    {
+      const p = !full(0) ? 0 : 1, i = cs[two ? p : side], d = customs[i - BASE];
+      if (ready && d && d.fits && d.fits.length > 1 && k > .8) {
+        const next = () => { wearFit(d, (d.wear + 1) % d.fits.length); saveC(); install(); S.move(); };
+        item2(d.fits[d.wear].n + "  >", VW / 2, gy - 80, 190, false, next, 30);
+        if (ed[0].t || two && ed[1].t) next();
+      }
+    }
     const back = () => { openSetup(); kz = Math.min(kz, 1); S.move(); };
     item2("Back", VW - HM - 46, 8 + TM, 74, false, back, 30);
     G.globalAlpha = 1;

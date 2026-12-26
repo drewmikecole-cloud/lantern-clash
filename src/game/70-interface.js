@@ -80,8 +80,18 @@ function hud2() {
 function moves2() {
   box2(14, 14, VW - 28, VH - 28, "#0d2a4c", 3);
   G.strokeStyle = "#8fdcf4"; G.lineWidth = 2; G.strokeRect(18, 18, VW - 36, VH - 36);
-  tx2("How to fight", VW / 2, 44, 22, "#ffd84a", "center");
   const n = VW < 500, c = n ? [26, 172] : [34 + HM, 200 + HM];
+  // In a fight with your own fighter: that fighter's buttons, not the general list
+  const own = scene == "fight" && A(0).c.custom;
+  tx2(own ? A(0).c.n + "'s buttons" : "How to fight", VW / 2, 44, 22, "#ffd84a", "center", 3, "head", VW - 60);
+  if (own) {
+    const rows = buttonList(own), cols = n ? 1 : 2, per = Math.ceil(rows.length / cols), w = (VW - 68 - 2 * HM) / cols, step = Math.min(30, (VH - 100) / per);
+    rows.forEach(([b, what], i) => {
+      const x = 34 + HM + (i / per | 0) * w, y = 74 + i % per * step;
+      sm(b, x, y, 13, "#ffe04a", "left", w * .48); sm(what, x + w * .5, y, 13, what.startsWith("Also ") ? "#7a9ac0" : "#fff1d0", "left", w * .48);
+    });
+    return reg(0, 0, VW, VH, () => { showMoves = false; S.move(); });
+  }
   const q = [["Light, Light, Heavy", "Basic combo. Keep tapping as hits land"], ["Down + Heavy", "Launcher. Press Up to chase into the air"], ["Special", "Each fighter’s ranged move"], ["Down or Forward + Special", "Second special move"], ["Super", "Uses 1 bar of meter"], ["Tag", "Swap partner. The benched one heals"], ["Light + Heavy together", "Throw. Beats blocking"], ["Hold away", "Block"]];
   q.forEach((r, i) => {
     const y = 70 + i * (n ? 32 : 22);
