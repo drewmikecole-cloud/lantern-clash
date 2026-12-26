@@ -59,3 +59,4 @@ body.touch #pad{display:block}
 @media(orientation:portrait){.cbody{flex-direction:column}.cview{width:100%;max-width:none;height:40%;flex:none}#cr header b{display:none}}
 @media(max-height:400px){#cr button{min-height:36px}#cr header{padding:2px 8px}#cmsg{min-height:0}}
 @media(prefers-reduced-motion:reduce){#cr *{scroll-behavior:auto}}
+.slotbar{border:2px solid #ffd23a;background:#142044;padding:6px 10px;margin-bottom:8px}.slotbar p{margin:0 0 6px}.slotbar .crow{flex-wrap:wrap}.slotbar.free{border-color:#5ae08a;margin:0 0 8px}.cards small.tag{color:#ffd23a}

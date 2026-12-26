@@ -140,6 +140,7 @@ const world2 = () => {
   }
   for (const f of fl) if (!f.gone && f.st == "atk" && f.mv.ray && f.t >= f.mv.s && f.t < f.mv.s + f.mv.a) rayFx(f, f.mv);
   for (const f of fl) if (!f.gone && f.st == "atk" && f.mv.sup == "beam" && beamOrig(f) == "eyes" && f.t >= f.mv.s && f.t < f.mv.s + f.mv.a) eyeBeam(f, f.mv);
+  for (const f of fl) if (!f.gone && f.st == "atk" && f.c.custom) drawArc(g, f);
   for (const p of pr) shot2(p);
   engineFx(g);
   magicFx(g);

@@ -2,7 +2,7 @@
 const setMode = (m) => { mode = m; };
 const Ed = (() => {
   const root = $("cr"), pane = $("cpane"), pv = $("cpv"), ref = $("cref");
-  const LOOKTABS = [["outfits", "Outfits"], ["photo", "Photo"], ["face", "Face"], ["eyes", "Eyes"], ["hair", "Hair"], ["body", "Body"], ["top", "Clothes"], ["arms", "Arms"], ["legs", "Legs"], ["gear", "Gear"]], MOVETABS = [["buttons", "Buttons"], ["style", "Style"], ["powers", "Powers"], ["magic", "Magic"], ["rings", "Rings"], ["elements", "Elements"], ["move", "Movement"], ["super", "Super"], ["weapon", "Weapon"], ["gadgets", "Gadgets"], ["human", "Superhuman"], ["forms", "Forms"], ["shield", "Shield"], ["fx", "Effects"]];
+  const LOOKTABS = [["outfits", "Outfits"], ["photo", "Photo"], ["face", "Face"], ["eyes", "Eyes"], ["hair", "Hair"], ["body", "Body"], ["top", "Clothes"], ["arms", "Arms"], ["legs", "Legs"], ["gear", "Gear"]], MOVETABS = [["buttons", "Buttons"], ["powers", "● Powers"], ["magic", "● Magic"], ["rings", "● Rings"], ["elements", "● Elements"], ["gadgets", "● Gadgets"], ["human", "● Superhuman"], ["forms", "● Forms"], ["style", "Style"], ["move", "Movement"], ["super", "Super"], ["weapon", "Weapon"], ["shield", "Shield"], ["fx", "Effects"]];
   let cur = 0, mode = "fighters", tab = "photo", photo = null, compare = false, busy = false, armed = -1, act = 0, past = [], next = [], lastKey = "", lastAt = 0, hold = 0, jobs = [], bslot = -1;
   const el = (t, p = {}, ...k) => { const e = document.createElement(t); for (const a in p) if (a in e && !a.startsWith("aria") && a != "role" && a != "list") e[a] = p[a]; else e.setAttribute(a, p[a]); e.append(...k.flat().filter((v) => v != null)); return e; };
   const btn = (text, onclick, p = {}) => el("button", { type: "button", onclick, ...p }, text), D = () => customs[cur], L = () => D().look, M1 = () => D().moves, say3 = (t) => { $("cmsg").textContent = t; };
@@ -62,6 +62,17 @@ const Ed = (() => {
     return out;
   };
   const pickCards = (keys) => { const on = slotsOf(M1()); return el("div", { className: "cards" }, keys.map((k) => { const has = M1().pw.includes(k), i = on.indexOf(k); return btn([POWERS[k][0], el("small", {}, POWERS[k][1]), i >= 0 ? el("small", {}, SLOT[i]) : null], () => { if (!has && on.filter(Boolean).length > 7) return say3("8 attack powers is the most. Turn one off first."); say3(""); change(() => { const m = M1(); if (has) m.pw = m.pw.filter((v) => v != k); else m.pw.push(k); }); draw(); }, { id: "w-" + k, "aria-pressed": has }); })); };
+  const decals = () => [...tiles("Decoration on clothes and armor", "decal", "torso"), ...(L().decal == "none" ? [] : [look("Decoration color", "decal"), ...tiles("Where it goes", "dspot", "body"), slide("dsize")])];
+  // Which moves tabs hold powers that each take one of the 8 Special buttons
+  const SLOTTABS = ["powers", "magic", "rings", "elements", "gadgets", "human", "forms"];
+  const slotBar = () => {
+    if (tab == "buttons") return [];
+    if (!SLOTTABS.includes(tab)) return [el("p", { className: "slotbar free" }, "FREE. Nothing on this tab uses your 8 buttons.")];
+    const on = slotsOf(M1()).filter(Boolean);
+    return [el("div", { className: "slotbar" }, el("p", {}, "\u25cf Each power here takes 1 of your 8 buttons. Used: " + on.length + " of 8." + (tab == "powers" ? " The \"Always on\" ones are free." : "")),
+      el("div", { className: "crow" }, on.map((k) => btn("\u2715 " + POWERS[k][0], () => { say3(""); change(() => { M1().pw = M1().pw.filter((v) => v != k); }); draw(); }, { id: "off-" + k, "aria-label": "Remove " + POWERS[k][0] }))))];
+  };
+  const badge = () => { const on = slotsOf(M1()); for (const b of pane.querySelectorAll('button[id^="w-"]')) { const k = b.id.slice(2), i = on.indexOf(k), free = PASSIVE.includes(k); [...b.querySelectorAll("small")].slice(1).forEach((e) => e.remove()); b.append(el("small", { className: "tag" }, free ? "FREE" : i >= 0 ? "\u2713 ON: " + SLOT[i] : "\u25cf 1 button")); } };
   const PANES = {
     buttons: () => {
       const m = M1(), s = slotsOf(m);
@@ -90,10 +101,10 @@ const Ed = (() => {
     eyes: () => [...tiles("Eyes", "eyes", "head"), look("Iris color", "eye", "eye"), look("Eye white color (around the iris)", "eye2", "white"), el("p", {}, "Pick the same color for both to get solid eyes."), ...tiles("Eyebrows", "brows", "head"), look("Eyebrow color", "brow", "hair"), ...tiles("Glasses and masks", "glasses", "head"), look(L().glasses == "visor" ? "Visor frame color" : "Glasses, mask or visor color", "glasses"), ...(L().glasses == "visor" ? [look("Visor lens color", "lens")] : [])],
     hair: () => [...tiles("Hairstyle", "hair", "head"), look("Hair color", "hair", "hair"), ...tiles("Facial hair", "beard", "head"), look("Facial hair color", "beard", "hair")],
     body: () => [...tiles("Body type", "build", "body"), slide("tall"), slide("shoulders"), slide("leg"), el("p", {}, "Looks only. Size never changes reach, speed or health.")],
-    top: () => [...tiles("Jacket or coat (worn over the top)", "coat", "torso"), look("Coat color", "coat"), look("Coat trim color", "coat2"), ...tiles("Top", "torso", "torso"), look("Main color", "top"), look("Detail color", "top2"), ...tiles("Neck", "neck", "torso"), look("Neckwear and tie", "neck"), ...tiles("Belt", "belt", "torso"), look("Belt color", "belt")],
+    top: () => [...tiles("Jacket or coat (worn over the top)", "coat", "torso"), look("Coat color", "coat"), look("Coat trim color", "coat2"), ...tiles("Top", "torso", "torso"), look("Main color", "top"), look("Detail color", "top2"), ...tiles("Neck", "neck", "torso"), look("Neckwear and tie", "neck"), ...tiles("Belt", "belt", "torso"), look("Belt color", "belt"), ...decals()],
     arms: () => [...tiles("Sleeves", "sleeves", "torso"), look("Sleeve color", "sleeve"), ...tiles("Hands", "hands", "torso"), look("Hand wear color", "hands")],
     legs: () => [...tiles("Pants", "legs", "legs"), look("Pants color", "pants"), ...tiles("Shoes", "feet", "legs"), look("Shoe color", "shoes")],
-    gear: () => [...tiles("Headwear", "hat", "head"), look("Headwear color", "hat"), look("Fin, wing or trim color", "hat2"), ...tiles("Earrings", "ears", "head"), look("Earring color", "ears"), ...tiles("Armor", "armor", "body"), look("Armor color", "armor"), ...tiles("Back", "back", "body"), look("Back color", "back"), look("Cape second color (lining and trim)", "back2")],
+    gear: () => [...tiles("Headwear", "hat", "head"), look("Headwear color", "hat"), look("Fin, wing or trim color", "hat2"), ...tiles("Earrings", "ears", "head"), look("Earring color", "ears"), ...tiles("Armor", "armor", "body"), look("Armor color", "armor"), ...tiles("Back", "back", "body"), look("Back color", "back"), look("Cape second color (lining and trim)", "back2"), ...decals()],
     style: () => [el("h3", {}, "Fighting style"), el("div", { className: "cards" }, OPTS.style.map((k) => btn([STYLES[k].n, el("small", {}, STYLES[k].t)], () => { change(() => { M1().style = k; }); draw(); }, { id: "y-" + k, "aria-pressed": M1().style == k }))), el("p", {}, "Style sets speed, health and stance. Looks never do.")],
     powers: () => { const on = slotsOf(M1()), grid = (keys) => el("div", { className: "cards" }, keys.map((k) => { const has = M1().pw.includes(k), i = on.indexOf(k); return btn([POWERS[k][0], el("small", {}, POWERS[k][1]), i >= 0 ? el("small", {}, SLOT[i]) : null], () => { if (!has && ACTIVE.includes(k) && on.filter(Boolean).length > 7) return say3("8 attack powers is the most. Turn one off first."); say3(""); change(() => { const m = M1(); if (has) m.pw = m.pw.filter((v) => v != k); else { if (k == "toss" && m.shield == "none") m.shield = "round"; m.pw.push(k); } }); draw(); }, { id: "w-" + k, "aria-pressed": has }); })); return [el("h3", {}, "Always on"), grid(PASSIVE), el("h3", {}, "Special attacks"), el("p", {}, "Up to 8. They go on the Special button in the order you pick them."), grid(ACTIVE.filter((k) => !SPELLKEYS.includes(k) && !RINGKEYS.includes(k) && !ELEMKEYS.includes(k) && !GADKEYS.includes(k) && !HUMKEYS.includes(k) && !FORMKEYS.includes(k)))]; },
     gadgets: () => {
@@ -201,7 +212,7 @@ const Ed = (() => {
     if (!editing) return; if (top && !busy) say3(""); const f = document.activeElement?.id, y = top ? 0 : pane.scrollTop, tabs = mode == "look" ? LOOKTABS : mode == "moves" ? MOVETABS : []; jobs = []; if (tabs.length && !tabs.some((t) => t[0] == tab)) tab = tabs[0][0];
     $("cmode").replaceChildren(...[["fighters", "Fighters"], ["look", "Look"], ["moves", "Moves"]].map(([k, n]) => btn(n, () => { mode = k; armed = -1; draw(true); }, { id: "h-" + k, "aria-pressed": mode == k })));
     $("ctabs").hidden = !tabs.length; $("ctabs").replaceChildren(...tabs.map(([k, n]) => btn(n, () => { tab = k; bslot = -1; draw(true); }, { role: "tab", id: "b-" + k, "aria-selected": tab == k })));
-    pane.replaceChildren(...(mode == "fighters" ? fightersPane() : PANES[tab]()).filter((v) => v != null)); pane.scrollTop = y; tools(); showRef(); $("b-" + tab)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    pane.replaceChildren(...(mode == "fighters" ? fightersPane() : [...(mode == "moves" ? slotBar() : []), ...PANES[tab]()]).filter((v) => v != null)); if (mode == "moves") badge(); pane.scrollTop = y; tools(); showRef(); $("b-" + tab)?.scrollIntoView({ block: "nearest", inline: "nearest" });
     if (f && document.activeElement?.id != f) { const e = $(f); if (e && root.contains(e) && !e.disabled) e.focus({ preventScroll: true }); else if (root.classList.contains("pad")) (pane.querySelector("button:not(:disabled),input") || $("cdone")).focus(); }
   };
   // ----- controller and arrow keys: move to the nearest control in that direction -----

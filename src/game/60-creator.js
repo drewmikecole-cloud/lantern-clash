@@ -185,10 +185,38 @@ const drawWeapon = (g, d, t, f) => {
     if (w == "spear") { pg(g, [-6, len - 16, 0, len - 22, 6, len - 16, 0, len + 8], m); pg(g, [-6, len - 16, 0, len - 20, 0, len + 5], lit, 0); lock(g, 0, len - 22, -10, len - 34, 3, tr); }
   }
   const z0 = w == "sword" || w == "great" ? 10 : len - 26, z1 = len;
+  // The element flares while swinging
+  const hot = f.st == "atk", elc = ELEM[e][1];
+  if (elc) for (let i = 0; i < (hot ? 7 : 3); i++) { const k = (t * .06 + i * .31) % 1, x = Math.sin(i * 7.3 + t * .11) * (8 + k * 12), y = lerp(z0, z1, (i * .37) % 1); g.fillStyle = k < .4 ? "#ffffff" : elc; g.fillRect(x - 1.5, y - k * 22, 3, 3); }
+  if (hot && !elc) { const k = (t * .12) % 1; g.fillStyle = "#ffffff"; g.fillRect(-1, lerp(z0, z1, k) - 5, 2.4, 10); g.fillRect(-5, lerp(z0, z1, k) - 1, 10, 2.4); }
   if (e == "fire") for (let i = 0; i < 6; i++) { const y = lerp(z0, z1, i / 5), q = i % 2 ? 1 : -1, k = 9 + (t * 3 + i * 5) % 9; lock(g, q * 4, y, q * (6 + k * .7), y - k * .5 + 9, 4.6, i % 3 ? "#ff7a1f" : "#ffd23a", q * 3); }
   if (e == "bolt") { g.lineWidth = 2; for (const [c, o] of [["#5ad0ff", 0], ["#ffffff", 3]]) { g.strokeStyle = c; g.beginPath(); for (let i = 0; i < 7; i++) g.lineTo(((i * 7 + (t >> 2) * 5 + o) % 5 - 2) * 5, lerp(z0 - 4, z1 + 4, i / 6)); g.stroke(); } }
   if (e == "water") { g.lineWidth = 3; for (const [c, o] of [["#2f9bff", 0], ["#e8fbff", Math.PI]]) { g.strokeStyle = c; g.beginPath(); for (let i = 0; i <= 14; i++) g.lineTo(Math.sin(i * .9 - t * .3 + o) * 9, lerp(z0 - 4, z1 + 4, i / 14)); g.stroke(); } for (let i = 0; i < 4; i++) { const k = (t * .05 + i * .27) % 1; orb3(g, (i % 2 ? 1 : -1) * (8 + k * 8), lerp(z1, z0, i / 4) + k * 14, 3.4 * (1 - k * .5), "#2f9bff"); } }
   if (e == "ice") for (let i = 0; i < 5; i++) { const y = lerp(z0, z1, i / 4), q = i % 2 ? 1 : -1; pg(g, [q * 3, y - 4, q * (12 + i % 3 * 3), y + 4, q * 3, y + 4], i % 2 ? "#a8f0ff" : "#e8fdff", 1); }
+};
+// The streak a weapon leaves through the air, dressed in its element. Drawn over the fighters.
+const weaponArc = (f) => {
+  const m = f.mv, d = f.c.custom, W0 = d && WEAPONS[d.wp]; if (!W0 || d.wp == "none" || W0[5] || m.sh || m.sup || !m.a || f.t < m.s || f.t >= m.s + m.a + 6) return;
+  const p = Math.min(1, (f.t - m.s + 1) / (m.a + 1)), fade = f.t < m.s + m.a ? 1 : 1 - (f.t - m.s - m.a) / 6, up = m.w == "upW", e = d.el;
+  const c = ELEM[e][1] || m.col || d.wc, a0 = up ? 1.25 : -1.7, a1 = up ? -1.45 : 1, head = lerp(a0, a1, p), tail = lerp(a0, a1, Math.max(0, p - .85)), r = Math.max(56, m.re * .82);
+  const x = f.x + f.dir * 14, y = FL + f.y - 78 * f.c.s, q = (a, k) => [x + f.dir * Math.cos(a) * r * k, y + Math.sin(a) * r * k * .92];
+  return { c, e, fade, head, tail, q };
+};
+const drawArc = (g, f) => {
+  const A = weaponArc(f); if (!A) return; const { c, e, fade, head, tail, q } = A, N = 12, pts = [], t = f.t * 3, at = (i) => lerp(tail, head, i / N);
+  for (let i = 0; i <= N; i++) pts.push(...q(at(i), 1.06)); for (let i = N; i >= 0; i--) pts.push(...q(at(i), 1.06 - .36 * (i / N)));
+  g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = .75 * fade; pg(g, pts, c, 0);
+  g.strokeStyle = "#ffffff"; g.lineWidth = 3; g.lineCap = "round"; g.beginPath(); for (let i = 4; i <= N; i++) g.lineTo(...q(at(i), 1.03)); g.stroke(); g.globalAlpha = fade;
+  const [hx, hy] = q(head, .98); bloom(g, hx, hy, 34, c, fade);
+  for (let i = 2; i <= N; i += 2) {
+    const [px, py] = q(at(i), 1.1), [ox, oy] = q(at(i), 1.34), j = Math.sin(i * 5.1 + t);
+    if (e == "fire") { pg(g, [...q(at(i) - .09, 1.02), ox + j * 4, oy - 12 - j * 5, ...q(at(i) + .09, 1.02)], i % 4 ? "#ff7a1f" : "#ffd23a", 0); bloom(g, px, py, 14, "#ff5a14", .5 * fade); }
+    else if (e == "bolt") bolt(g, px, py, ox + j * 10, oy - j * 10, "#5ad0ff", 1.6, 9);
+    else if (e == "ice") pg(g, [...q(at(i) - .06, 1.04), ox, oy, ...q(at(i) + .06, 1.04)], i % 4 ? "#a8f0ff" : "#ffffff", 0);
+    else if (e == "water") { g.fillStyle = "#2f9bff"; g.beginPath(); g.arc(ox + j * 4, oy + j * 6, 4.4 - i * .15, 0, TAU); g.fill(); bloom(g, ox, oy, 10, "#8fd8ff", .6 * fade); }
+    else { g.fillStyle = "#ffffff"; g.fillRect(ox - 1 + j * 5, oy - 1, 3, 3); }
+  }
+  g.restore();
 };
 const drawShield = (g, d, r = 20) => {
   const k = r * d.sz, sh = d.shield, pts = sh == "kite" ? [-.85, -.95, 0, -1.15, .85, -.95, .8, .1, 0, 1.35, -.8, .1] : sh == "tower" ? [-.75, -1.25, .75, -1.25, .85, -1, .85, 1.15, .7, 1.35, -.7, 1.35, -.85, 1.15, -.85, -1] : Array.from({ length: sh == "hex" ? 6 : 18 }, (_, i, n = sh == "hex" ? 6 : 18) => [Math.cos(i * TAU / n), Math.sin(i * TAU / n)]).flat();
