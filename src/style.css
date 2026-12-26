@@ -63,3 +63,6 @@ body.touch #pad{display:block}
 /* Upright phones: the Fighters, Look and Moves buttons get their own row */
 @media(orientation:portrait){#cr header{flex-wrap:wrap;justify-content:space-between}#cr #cmode{order:9;flex:0 0 100%;justify-content:center}}
 #cr #cpane p.ver{margin-top:18px;font-size:16px;opacity:.55}
+#ctabs,#cpane{transform:translateZ(0)}#ctabs{scroll-padding-left:96px}
+#cr #ctabs.all{flex-wrap:wrap;overflow-y:auto;max-height:70%}
+#cr #c-all{position:sticky;left:0;z-index:2;background:#123f6a;box-shadow:0 0 0 2px #8fdcf4}

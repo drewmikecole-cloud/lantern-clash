@@ -244,11 +244,20 @@ const Ed = (() => {
     }, { id: "t-fit", "aria-label": many ? "Next outfit. Wearing " + fits[D().wear || 0].n : "Add an outfit" });
     $("ctools").replaceChildren(outfit, btn(ANIM[act][0] + " \u25b8", () => { act = (act + 1) % ANIM.length; tools(); }, { id: "t-anim", "aria-label": "Preview move: " + ANIM[act][0] }), btn("Undo", undo, { id: "t-undo", disabled: !past.length }), btn("Redo", redo, { id: "t-redo", disabled: !next.length }), btn(D().fav ? "\u2605" : "\u2606", () => { change(() => { if (D().fav) delete D().fav; else D().fav = true; }); refresh(); }, { id: "g-fav", "aria-label": D().fav ? "Remove from favorites" : "Favorite", "aria-pressed": !!D().fav }), ...(mode == "fighters" ? [] : [btn("Random", random, { id: "t-rand" })]), ...(photo ? [btn("Photo", () => { compare = !compare; showRef(); tools(); }, { id: "t-cmp", "aria-pressed": compare, "aria-label": "Compare with photo" })] : []), btn("Test", test, { id: "t-test" })); if (f && f.startsWith("t-")) $(f)?.focus({ preventScroll: true });
   };
+  let tabKey = "", allTabs = false;
+  const tabRow = (tabs) => {
+    const row = $("ctabs"), key = tabs.map((t) => t[0]).join();
+    row.hidden = !tabs.length;
+    if (key != tabKey) { tabKey = key; allTabs = false; row.replaceChildren(...(tabs.length ? [btn("", () => { allTabs = !allTabs; draw(); }, { id: "c-all", "aria-label": "Show all tabs" })] : []), ...tabs.map(([k, n]) => btn(n, () => { tab = k; bslot = -1; allTabs = false; draw(true); }, { role: "tab", id: "b-" + k }))); }
+    for (const [k] of tabs) $("b-" + k).setAttribute("aria-selected", tab == k);
+    if (tabs.length) $("c-all").textContent = allTabs ? "\u2715 Close" : "\u25a6 All";
+    row.classList.toggle("all", allTabs);
+  };
   const refresh = () => { const y = pane.scrollTop; draw(); pane.scrollTop = y; };
   const draw = (top) => {
     if (!editing) return; if (top && !busy) say3(""); const f = document.activeElement?.id, y = top ? 0 : pane.scrollTop, tabs = mode == "look" ? LOOKTABS : mode == "moves" ? MOVETABS : []; jobs = []; if (tabs.length && !tabs.some((t) => t[0] == tab)) tab = tabs[0][0];
     $("cmode").replaceChildren(...[["fighters", "Fighters"], ["look", "Look"], ["moves", "Moves"]].map(([k, n]) => btn(n, () => { mode = k; armed = -1; draw(true); }, { id: "h-" + k, "aria-pressed": mode == k })));
-    $("ctabs").hidden = !tabs.length; $("ctabs").replaceChildren(...tabs.map(([k, n]) => btn(n, () => { tab = k; bslot = -1; draw(true); }, { role: "tab", id: "b-" + k, "aria-selected": tab == k })));
+    tabRow(tabs);
     // A tab that fails says why instead of coming up empty
     try { pane.replaceChildren(...(mode == "fighters" ? fightersPane() : [...(mode == "moves" ? slotBar() : []), ...PANES[tab]()]).filter((v) => v != null)); if (mode == "moves") badge(); }
     catch (e) { pane.replaceChildren(el("p", {}, "This tab hit a problem. Send a screenshot of this message: " + tab + ": " + e.message)); }

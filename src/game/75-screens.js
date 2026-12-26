@@ -41,6 +41,7 @@ const SC = {
   },
   menu() {
     T++;
+    if (editing) { regs = []; Ed.pad(ed[0], I[0]); return; }
     camTo(1, 0);
     const mi = sv.tour ? [["Continue tour", "c"], ...MI] : MI, n = VW < 500, k = ease(clamp((kt - .35) / .65, 0, 1)) * (1 - ease(clamp(kz * 2.2, 0, 1)));
     scenery([0, 4]);
@@ -65,7 +66,6 @@ const SC = {
     if (mi[cur]) sm(DESC[mi[cur][1]], x, 344 - BM, 14, "#fff1d0", "left", n ? VW - 32 : Math.min(320, VW * .42));
     if (sv.w + sv.l) sm("Won " + sv.w + "   Lost " + sv.l + "   Tours " + sv.t, VW - HM - 14, 24 + TM, 13, "#fff1d0", "right");
     G.globalAlpha = 1;
-    if (editing) { regs = []; Ed.pad(ed[0], I[0]); return; }
     if (padOpen) return padScreen();
     if (showMoves) {
       regs = [];
