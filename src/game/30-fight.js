@@ -66,11 +66,14 @@ function special2(f, d) {
 const superTint = (f) => ((f.c.custom || {}).pcol || {}).super || "";
 // The color of everything a super draws
 const superGlow = (f) => superTint(f) || f.c.glow;
+const beamOrig = (f) => (f.c.su.k == "beam" && (f.c.custom || {}).orig) || "hands";
+// Where the mega beam leaves the body: [forward, height above the floor line]
+const beamAt = (f) => { const o = beamOrig(f), s = f.c.s; return o == "eyes" ? [19 * s, -116 * s] : o == "chest" ? [15 * s, -82 * s] : [46, -88]; };
 function superM2(f) {
   const t = teams[f.side];
   t.mt -= 100;
   const k = f.c.su.k, big = !!SUPERFX[k], sky = k == "rain" || k == "water" || big;
-  start2(f, { s: 6, a: big ? 92 : k == "flurry" ? 70 : 64, r: 24, d: k == "flurry" ? 24 : 21, re: k == "beam" ? 460 : 86, y0: k == "beam" ? 50 : 0, y1: k == "beam" ? 125 : 150, st: 22, kb: k == "beam" ? 1.4 : 0.5, w: "castW", p: k == "flurry" ? "jab" : sky ? "win" : "cast", rk: 5, multi: sky ? 0 : k == "flurry" ? 10 : 11, ev: 6, sup: k, go: k == "flurry" ? 3.4 : 0, none: sky });
+  start2(f, { s: 6, a: big ? 92 : k == "flurry" ? 70 : 64, r: 24, d: k == "flurry" ? 24 : 21, re: k == "beam" ? 460 : 86, y0: k == "beam" ? 50 : 0, y1: k == "beam" ? 125 : 150, st: 22, kb: k == "beam" ? 1.4 : 0.5, w: "castW", p: k == "flurry" ? "jab" : sky ? "win" : beamOrig(f) == "hands" ? "cast" : beamOrig(f), rk: 5, multi: sky ? 0 : k == "flurry" ? 10 : 11, ev: 6, sup: k, go: k == "flurry" ? 3.4 : 0, none: sky });
   f.inv = 26;
   zoom = { f, t: 46 };
   flash = 5;

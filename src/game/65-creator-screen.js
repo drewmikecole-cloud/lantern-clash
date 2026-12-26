@@ -129,7 +129,7 @@ const Ed = (() => {
         el("label", { className: "csl" }, el("span", {}, "Glow"), el("input", { type: "range", id: "r-glow", min: .3, max: 1.8, step: .1, value: M1().glowAmt, oninput: (e) => change(() => { M1().glowAmt = +e.target.value; }, "glow") })),
         ...Object.entries(MLOOK).flatMap(([key, [title]]) => row(title, key, (v) => v == "auto" ? "School" : v[0].toUpperCase() + v.slice(1)))];
     },
-    super: () => [...row("Super move", "su", (v) => SUPERS[v]), el("p", {}, "Costs one bar of meter."),
+    super: () => [...row("Super move", "su", (v) => SUPERS[v]), el("p", {}, "Costs one bar of meter."), ...(M1().su == "beam" ? row("Beam comes from", "orig", (v) => ({ hands: "Hands", chest: "Chest", eyes: "Eyes" })[v]) : []),
       el("h3", {}, "Super color"), el("label", { className: "csl" }, el("span", {}, "Color"), el("input", { type: "color", id: "su-color", value: (M1().pcol || {}).super || M1().glow, oninput: (e) => change(() => { M1().pcol = { ...M1().pcol, super: e.target.value }; }, "pcsuper"), onchange: () => draw() })),
       el("div", { className: "crow" }, btn("Use normal color", () => { change(() => { const p = { ...M1().pcol }; delete p.super; M1().pcol = p; }); draw(); }, { id: "su-reset" }))],
     weapon: () => { const w = M1().wp; const pair = PAIRED[w] ? [el("h3", {}, "How many"), el("div", { className: "crow" }, [1, 2].map((n) => btn(n == 1 ? "One" : "Two", () => { change(() => { M1().wq = n; }); draw(); }, { id: "m-wq-" + n, "aria-pressed": M1().wq == n })))] : [];

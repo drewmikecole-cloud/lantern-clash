@@ -14,15 +14,17 @@ const LOOK = {
 const ink = (h) => shade2(h, -.76);
 const pg = (g, p, c, o = 1.5) => { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fillStyle = c; g.fill(); if (o) { g.lineWidth = o; g.lineJoin = "round"; g.strokeStyle = c[0] == "#" ? ink(c) : OUT; g.stroke(); } };
 // Tapered limb in three flat tones
-const tube = (g, x1, y1, r1, x2, y2, r2, c, b = 1) => {
+const tube = (g, x1, y1, r1, x2, y2, r2, c, b = 1, pass = 0) => {
   const a = Math.atan2(y2 - y1, x2 - x1), d = Math.hypot(x2 - x1, y2 - y1), H = Math.PI / 2;
   const path = (k, ox, oy) => {
     const q = (u, v) => [x1 + ox + Math.cos(a) * u - Math.sin(a) * v, y1 + oy + Math.sin(a) * u + Math.cos(a) * v];
     g.beginPath(); g.arc(x1 + ox, y1 + oy, r1 * k, a + H, a - H); g.quadraticCurveTo(...q(d * .45, -(r1 + b) * k), ...q(d, -r2 * k)); g.arc(x2 + ox, y2 + oy, r2 * k, a - H, a + H); g.quadraticCurveTo(...q(d * .45, (r1 + b) * k), ...q(0, r1 * k)); g.closePath();
   };
+  if (pass == 1) { path(1, 0, 0); g.strokeStyle = ink(c); g.lineWidth = 3; return g.stroke(); }
   g.save(); path(1, 0, 0); g.fillStyle = shade2(c, -.42); g.fill(); g.clip(); path(.9, -r1 * .28, -r1 * .3); g.fillStyle = c; g.fill(); path(.3, -r1 * .42, -r1 * .45); g.fillStyle = shade2(c, .34); g.fill(); g.restore();
-  path(1, 0, 0); g.strokeStyle = ink(c); g.lineWidth = 1.5; g.stroke();
+  if (!pass) { path(1, 0, 0); g.strokeStyle = ink(c); g.lineWidth = 1.5; g.stroke(); }
 };
+const limb = (g, ...parts) => { for (const pass of [1, 2]) for (const q of parts) tube(g, ...q, pass); };
 const orb3 = (g, x, y, r, c) => { g.save(); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = shade2(c, -.42); g.fill(); g.clip(); g.beginPath(); g.arc(x - r * .25, y - r * .28, r * .88, 0, TAU); g.fillStyle = c; g.fill(); g.beginPath(); g.arc(x - r * .38, y - r * .42, r * .36, 0, TAU); g.fillStyle = shade2(c, .5); g.fill(); g.restore(); g.beginPath(); g.arc(x, y, r, 0, TAU); g.strokeStyle = ink(c); g.lineWidth = 1.5; g.stroke(); };
 // A lock of hair or cloth: root width w, bending through to a point
 const lock = (g, x, y, tx, ty, w, c, bend = 0) => {
