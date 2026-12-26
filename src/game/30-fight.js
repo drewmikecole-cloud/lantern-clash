@@ -69,8 +69,8 @@ const superGlow = (f) => superTint(f) || f.c.glow;
 function superM2(f) {
   const t = teams[f.side];
   t.mt -= 100;
-  const k = f.c.su.k, sky = k == "rain" || k == "water";
-  start2(f, { s: 6, a: k == "flurry" ? 70 : 64, r: 24, d: k == "flurry" ? 24 : 21, re: k == "beam" ? 460 : 86, y0: k == "beam" ? 50 : 0, y1: k == "beam" ? 125 : 150, st: 22, kb: k == "beam" ? 1.4 : 0.5, w: "castW", p: k == "flurry" ? "jab" : sky ? "win" : "cast", rk: 5, multi: sky ? 0 : k == "flurry" ? 10 : 11, ev: 6, sup: k, go: k == "flurry" ? 3.4 : 0, none: sky });
+  const k = f.c.su.k, big = !!SUPERFX[k], sky = k == "rain" || k == "water" || big;
+  start2(f, { s: 6, a: big ? 92 : k == "flurry" ? 70 : 64, r: 24, d: k == "flurry" ? 24 : 21, re: k == "beam" ? 460 : 86, y0: k == "beam" ? 50 : 0, y1: k == "beam" ? 125 : 150, st: 22, kb: k == "beam" ? 1.4 : 0.5, w: "castW", p: k == "flurry" ? "jab" : sky ? "win" : "cast", rk: 5, multi: sky ? 0 : k == "flurry" ? 10 : 11, ev: 6, sup: k, go: k == "flurry" ? 3.4 : 0, none: sky });
   f.inv = 26;
   zoom = { f, t: 46 };
   flash = 5;
@@ -243,6 +243,7 @@ function mstep2(f) {
   var _a2;
   const m = f.mv, o = opp(f), t = f.t;
   if (m.spell && t == m.s) castSpell(f, m.spell);
+  if (m.sup && SUPERFX[m.sup] && t == m.s) SUPERFX[m.sup](f);
   if (m.sky && t == m.s) fire({ s: f.side, x: o.x, y: -300, vx: 0, vy: 24, g: 0, r: 24, d: 84, l: 40, k: "thunder", tint: m.tint || "", c: m.tint || f.c.glow, c2: f.c.b, t: 0, el: "bolt" });
   if (t == m.s) {
     if (m.sh && !m.sh.gap) shoot2(f, m.sh);

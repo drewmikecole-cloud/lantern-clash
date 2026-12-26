@@ -10,7 +10,7 @@ const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great:
 // Weapons that can be carried one or two at a time
 const PAIRED = { katana: 1, saber: 1, sword: 1, knife: 1, baton: 1, claws: 1 };
 const ELEM = { plain: ["Plain", ""], fire: ["Flaming", "#ff7a1f"], bolt: ["Electric", "#5ad0ff"], ice: ["Ice", "#a8f0ff"], water: ["Water", "#2f9bff"] };
-const SUPERS = { beam: "Mega beam", rain: "Meteor storm", flurry: "Hyper combo", water: "Tsunami" };
+const SUPERS = { beam: "Mega beam", rain: "Meteor storm", flurry: "Hyper combo", water: "Tsunami", quake: "Earth hurl", abyss: "Thing from the deep" };
 const STYLES = {
   balanced: { n: "Balanced", t: "Even speed, strength and health.", spd: 3, hp: 1000, dmg: 1 },
   boxer: { n: "Boxer", t: "Fast light attacks and quick feet. Shorter reach.", spd: 3.3, hp: 980, dmg: 1, jab: 1, stance: "stBoxer" },
@@ -18,7 +18,7 @@ const STYLES = {
   power: { n: "Powerhouse", t: "Slow, tough and hits hard.", spd: 2.3, hp: 1150, dmg: 1.16, stance: "stPower" },
   swift: { n: "Swift", t: "Very fast with less health.", spd: 3.8, hp: 900, dmg: .95, stance: "stSwift" }
 };
-const AURAS = { flames: "Flames", bolt: "Lightning", ice: "Frost", water: "Water", stars: "Star dust", shadow: "Shadow", rainbow: "Rainbow", rune: "Rune magic", cosmic: "Cosmic", holy: "Halo light", petals: "Petal storm", none: "None" };
+const AURAS = { flames: "Flames", bolt: "Lightning", ice: "Frost", water: "Water", stars: "Star dust", shadow: "Shadow", rainbow: "Rainbow", rune: "Rune magic", cosmic: "Cosmic", holy: "Halo light", petals: "Petal storm", sonar: "Echo waves", bats: "Bats", none: "None" };
 const OPTS = { style: Object.keys(STYLES), fx: Object.keys(AURAS), wp: Object.keys(WEAPONS), el: Object.keys(ELEM), shield: ["none", "round", "kite", "tower", "hex"], em: ["none", "bolt", "star", "cross", "flame", "eye"], su: Object.keys(SUPERS), school: Object.keys(SCHOOLS), ring: Object.keys(RINGS), air: Object.keys(AIRS), dash: Object.keys(DASHES), wmat: Object.keys(WMATS), wshape: Object.keys(WSHAPES), gtrail: Object.keys(GTRAILS), ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1]])) };
 // Effects the player can recolor: [key, label, normal color]
 const PCOLORS = [["laser", "Laser vision", "#ff2a2a"], ["chest", "Chest blast", ""], ["fists", "Fist blasts", ""], ["fire", "Fireball", "#ff7a1f"], ["ice", "Ice breath", "#a8f0ff"], ["bolt", "Lightning strike", "#5ad0ff"], ["water", "Water blast", "#2f9bff"], ["tide", "Tidal wave", "#2f9bff"], ["super", "Super move", ""], ["weapon", "Weapon shots and glow", ""]];

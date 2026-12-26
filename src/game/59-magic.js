@@ -205,6 +205,7 @@ const spellFx = (g, e) => {
 const magicShot = (g, p, d) => {
   const st = p.st, r = p.r, t = p.t;
   if (st.elem) return elemShot(g, p, d);
+  if (st.sup) return slab(g, p.t, st.c1);
   if (st.gad && p.shape != "missile") return gadShot(g, p, d);
   if (p.shape == "missile") { g.rotate(Math.atan2(p.vy, p.vx)); for (let i = 1; i < 5; i++) mote(g, -16 - i * 8, Math.sin(t * .6 + i) * 3, 5 - i, "wisp", st.c2); solid(g, [-15, -6, 6, -6, 17, 0, 6, 6, -15, 6], st); solid(g, [-15, -6, -22, -13, -8, -6], st); solid(g, [-15, 6, -22, 13, -8, 6], st); return; }
   if (p.shape == "blade") { g.rotate(Math.atan2(p.vy, p.vx)); pg(g, [-20, -4, 10, -4, 22, 0, 10, 4, -20, 4], st.c2); pg(g, [-20, -10, -15, -10, -15, 10, -20, 10], st.c1); return; }

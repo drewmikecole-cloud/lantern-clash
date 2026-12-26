@@ -13,7 +13,7 @@ const PARTS = {
   beard: [["none", "None"], ["stubble", "Stubble"], ["moustache", "Mustache"], ["goatee", "Goatee"], ["short", "Short beard"], ["full", "Full beard"], ["long", "Long beard"], ["burns", "Sideburns"]],
   marks: [["none", "None"], ["freckles", "Freckles"], ["mole", "Beauty mark"], ["scar", "Scar"], ["paint", "War paint"]],
   glasses: [["none", "None"], ["round", "Round"], ["square", "Square"], ["shades", "Sunglasses"], ["domino", "Hero mask"], ["visor", "Visor"]],
-  hat: [["none", "None"], ["band", "Headband"], ["cap", "Cap"], ["beanie", "Beanie"], ["hood", "Hood"], ["phones", "Headphones"], ["crown", "Crown"], ["horns", "Horns"], ["halo", "Halo"], ["cowl", "Cowl"], ["eared", "Eared cowl"], ["horned", "Horned cowl"], ["warhelm", "War helm"], ["helm", "Full helmet"]],
+  hat: [["none", "None"], ["band", "Headband"], ["cap", "Cap"], ["beanie", "Beanie"], ["hood", "Hood"], ["phones", "Headphones"], ["crown", "Crown"], ["horns", "Horns"], ["halo", "Halo"], ["cowl", "Cowl"], ["eared", "Eared cowl"], ["horned", "Horned cowl"], ["warhelm", "War helm"], ["helm", "Full helmet"], ["mask", "Blank mask"]],
   ears: [["none", "None"], ["stud", "Studs"], ["hoop", "Hoops"]],
   neck: [["none", "None"], ["scarf", "Scarf"], ["chain", "Chain"], ["medal", "Medal"]],
   build: [["slim", "Slim"], ["athletic", "Athletic"], ["strong", "Strong"], ["heavy", "Heavy"]],
@@ -62,7 +62,7 @@ const HAIRDO = {
 // Hats that sit over the hair hide its top; the sides and back still show
 const COVERS = { cap: 1, beanie: 1, hood: 1, warhelm: 1 };
 // These hide the hair completely; the eyes are painted onto them
-const SEALED = { cowl: 1, eared: 1, horned: 1, helm: 1 };
+const SEALED = { cowl: 1, eared: 1, horned: 1, helm: 1, mask: 1 };
 
 // ----- Face details are placed pixel by pixel after the sprite is cleaned up, so they never blur -----
 // K line, W white, I iris, P pupil, D dark iris, S shade, H light, B brow, M mouth, T teeth, R lips, F frame, G glass
@@ -84,7 +84,7 @@ const drawHead = (g, L, t, w, f) => {
   const sealed = SEALED[L.hat];
   if (do_.back && !sealed && !(cover && (L.hair == "spiky" || L.hair == "bun")) && L.hat != "hood") do_.back(g, C.hair, t, w, C.skin);
   // Neck, ear, face
-  tube(g, -2, 7, 5, 0, -3, 4.6, shade22(C.skin), 0);
+  tube(g, -2, 7, 5, 0, -3, 4.6, shade22(L.hat == "mask" ? C.hat : C.skin), 0);
   const face = [-10, -21, -7, -24, 9, -24, 13, -20, 14, -14, 13.4, -8, jx + 1.6, -.6 + my, 5.6, cy, 1.6, cy, bx, -1.8 + my * .6, -8.4, -9];
   g.save(); pg(g, face, base); g.clip(); pg(g, [-12, -24, -3, -24, -4.4, -9, 2.4, cy + 1, -12, 4], dark, 0); pg(g, [-10, -25, 15, -25, 15, -18.6, -10, -17], dark, 0); g.restore();
   pg(g, [-6, -13.6, -9.6, -14, -10.4, -10, -8, -6.6, -5.4, -8], C.skin, 1.2);
@@ -102,7 +102,12 @@ const drawHead = (g, L, t, w, f) => {
   if (cover) { g.save(); g.beginPath(); g.rect(-60, -19, 120, 90); g.clip(); if (L.hat != "hood" && do_.front) do_.front(g, C.hair, t, w, C.skin); g.restore(); }
   else if (do_.front && !sealed) do_.front(g, C.hair, t, w, C.skin);
   const H = C.hat;
-  if (sealed) {
+  // One flat piece over the whole face: no nose, mouth or chin shading, just two plain lenses
+  if (L.hat == "mask") {
+    pg(g, [-11, -2, -14, -18, -9, -29, 2, -32.6, 12, -28, 15.4, -18, 14.4, -8, jx + 2.6, .4 + my, 6, cy + 1, 1, cy + 1, bx - 1, -.8 + my * .6, -8, -5], H);
+    pg(g, [-11, -18, -7, -27, 1, -30.4, -3, -26, -8, -19], shade2(H, .3), 0); tones.push(H, shade2(H, .3));
+    for (const [x, r] of [[2.4, 4.4], [11.8, 3.4]]) { g.fillStyle = C.eye2; g.beginPath(); g.ellipse(x, -12.4, r, 3.9, -.1, 0, TAU); g.fill(); g.strokeStyle = ink(H); g.lineWidth = 1.2; g.stroke(); }
+  } else if (sealed) {
     if (L.hat == "eared") for (const [x, d] of [[-8, -1], [7, 1]]) pg(g, [x - 5, -27, x + d * 3, -43, x + 5, -28], H);
     if (L.hat == "horned") for (const x of [-6, 9]) pg(g, [x - 4, -28, x + 1, -38, x + 4, -28], shade2(H, -.2));
     const shell = L.hat == "helm" ? [-13, 0, -15, -18, -10, -30, 2, -34, 13, -29, 16, -19, 15, -6, 12, 2 + my, 3, cy + 1.6, -7, 3] : [-11, -2, -14, -18, -9, -29, 2, -32.6, 12, -28, 15, -19, 14, -8, 7, -7, 2, -5, -1, -1, -6, 1];
@@ -119,6 +124,7 @@ const drawHead = (g, L, t, w, f) => {
   if (L.hat == "horns") for (const q of [-1, 1]) lock(g, 2 + q * 9, -26, 2 + q * 23, -49, 5.4, H, q * 9);
   // Pixel details
   const q = g.getTransform(), at = (x, y) => [Math.round(q.a * x + q.c * y + q.e), Math.round(q.b * x + q.d * y + q.f)], turn = Math.round(Math.atan2(q.b, q.a) / (Math.PI / 2)), px = [], put = (x, y, rows, dy = 0, dx = 0) => rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] != ".") px.push([at(x, y), i + dx, j + dy, r[i]]); });
+  if (L.hat == "mask") return void eyeQ.push({ px, turn, on: tones, pal: {} });
   if (L.marks == "freckles") put(-1, -8.4, ["S.S...S.", ".S...S.S"]); if (L.marks == "mole") put(11, -4.6, ["K"]); if (L.marks == "paint") { put(.2, -10, ["RRRR", ".RR."]); put(9, -10, ["RRR", ".R."]); }
   if (!sealed) put(6.4, -11.4 + my * .4, NOSES[L.nose]);
   if (L.hat != "helm") put(b == "none" || b == "stubble" ? 3.4 : 4, -3 + my * .9, MOUTHS[L.mouth]);
