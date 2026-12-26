@@ -25,7 +25,6 @@ const low = () => gfx == "low" || gfx == "auto" && slow;
 let gapAvg = 16.7;
 function timeFrame(ms, gap = 16.7) {
   cost = cost * .95 + ms * .05; gapAvg = gapAvg * .97 + Math.min(gap, 60) * .03;
-  const want = low() ? 1 : 4 / 3; if (want != PX) { PX = want; wb.width = Math.ceil(VW * PX); wb.height = VH * PX; }
   if (gfx != "auto" || slow || scene != "fight" || paused || document.hidden) return;
   slowFor = cost > 13 || gapAvg > 21.5 ? slowFor + 1 : 0;
   if (slowFor > 120) slow = true;

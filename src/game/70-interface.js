@@ -187,8 +187,9 @@ const tx2 = (s, x, y, z, c, al = "left", o = 3, font = "head", max) => {
   if (max && w > max * 1.5) { s = s.slice(0, 120); while (s.length > 3 && w > max * 1.2) { s = s.slice(0, -1); w = G.measureText(s + "..").width; } s += ".."; w = G.measureText(s).width; }
   if (max && w > max) w = max; G.textAlign = "left"; G.textBaseline = "alphabetic";
   const lx = px5(al == "center" ? x - w / 2 : al == "right" ? x - w : x), ly = px5(y), e = head ? Math.max(1, q / 8) * (o > 3 ? 1.5 : 1) : 1;
-  if (o) { G.fillStyle = OUT; for (const [a, b] of [[-e, 0], [e, 0], [0, -e], [0, e], [-e, -e], [e, -e], [-e, e], [e, e], [e, e * 2], [0, e * 2]]) G.fillText(s, lx + a, ly + b, max); }
-  G.fillStyle = c; G.fillText(s, lx, ly, max);
+  const face = G.font; later((g) => { g.font = face; g.textAlign = "left"; g.textBaseline = "alphabetic";
+  if (o) { g.fillStyle = OUT; for (const [a, b] of [[-e, 0], [e, 0], [0, -e], [0, e], [-e, -e], [e, -e], [-e, e], [e, e], [e, e * 2], [0, e * 2]]) g.fillText(s, lx + a, ly + b, max); }
+  g.fillStyle = c; g.fillText(s, lx, ly, max); });
 };
 const bands = (y0, y1, cs) => linG(0, y0, 0, y1, cs);
 const plate = (x, y, w, h, sk) => { G.beginPath(); G.moveTo(x + sk, y); G.lineTo(x + w, y); G.lineTo(x + w - sk, y + h); G.lineTo(x, y + h); G.closePath(); };
@@ -220,7 +221,7 @@ const gauge = (x, y, w, h, v, red, fill, sk = h * .7) => {
   G.fillStyle = "rgba(255,255,255,.5)"; G.fillRect(end - q, y + h * .1, q, h * .2); G.fillStyle = "rgba(40,0,40,.26)"; G.fillRect(end - q, y + h * .68, q, h * .32); if (q > 2 && q < w - 1) { G.fillStyle = "#ffffff"; G.fillRect(end - q, y, 1.6, h); } G.restore();
 };
 const facePlate = (id, x, y, s, out, flip) => {
-  const p = [x, y + s * .16, x + s * .16, y, x + s, y, x + s, y + s * .84, x + s * .84, y + s, x, y + s]; G.save(); shape(p, OUT, OUT, 7); shape(p, OUT, "#ffffff", 4); G.strokeStyle = linG(x, y, x + s, y + s, ["#ffe88a", "#f0a02a", "#fff4b0", "#b8601a"]); G.lineWidth = 3; G.stroke(); G.clip(); G.imageSmoothingEnabled = true; if (flip) { G.translate(2 * x + s, 0); G.scale(-1, 1); } G.drawImage(port2(id, 132, 132), x, y, s, s); if (out) { G.fillStyle = "rgba(20,10,40,.72)"; G.fillRect(x, y, s, s); } G.restore();
+  const p = [x, y + s * .16, x + s * .16, y, x + s, y, x + s, y + s * .84, x + s * .84, y + s, x, y + s]; G.save(); shape(p, OUT, OUT, 7); shape(p, OUT, "#ffffff", 4); G.strokeStyle = linG(x, y, x + s, y + s, ["#ffe88a", "#f0a02a", "#fff4b0", "#b8601a"]); G.lineWidth = 3; G.stroke(); G.clip(); { const q = Math.round(s * PX), im = port2(id, q, q), m = G.getTransform(); G.imageSmoothingEnabled = false; G.setTransform(Math.sign(m.a), 0, 0, 1, Math.round(m.a * x + m.e), Math.round(m.d * y + m.f)); G.drawImage(im, 0, 0); G.setTransform(m); } if (out) { G.fillStyle = "rgba(20,10,40,.72)"; G.fillRect(x, y, s, s); } G.restore();
 };
 const hudSide = (s, t, f, n, bw) => {
   const slim = VW < 500, ps = slim ? 40 : 50, x0 = ps + 13, W1 = bw - x0 + 6, low1 = f.hp / f.c.hp < .25, X = (x) => s ? VW - x : x, al = s ? "right" : "left";
@@ -286,5 +287,5 @@ const pixelLogo = (s, x, y, z, al = "center") => {
     const D1 = inkd("#1a0610"), E = inkd("#8a1420"), R1 = inkd("#ff5a1f"); for (let a = -4; a <= 4; a++) for (let b = -4; b <= 7; b++) if (Math.abs(a) + Math.abs(b) < 8) g.drawImage(D1, a, b); for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) g.drawImage(R1, a, b); for (let b = 5; b > 0; b--) g.drawImage(E, 0, b);
     q.globalCompositeOperation = "source-in"; ["#fffbe0", "#fff2a0", "#ffe04a", "#ffc02a", "#ff961f", "#f86a1a", "#e8431f", "#c4242a"].forEach((v, i) => 0); const r = q.createLinearGradient(0, 6, 0, 22); ["#fffbe0", "#fff2a0", "#ffe04a", "#ffc02a", "#ff961f", "#f86a1a", "#e8431f", "#c4242a"].forEach((v, i) => { r.addColorStop(i / 8, v); r.addColorStop((i + .99) / 8, v); }); q.fillStyle = r; q.fillRect(0, 0, w, h); g.drawImage(m, 0, 0); if (document.fonts.check("16px " + HFONT)) logoC[s] = c;
   }
-  G.save(); G.imageSmoothingEnabled = false; const W1 = w * k; G.drawImage(c, px5(al == "center" ? x - W1 / 2 : x - 5 * k), px5(y - 22 * k), W1, h * k); G.restore();
+  G.save(); const W1 = w * k, X0 = px5(al == "center" ? x - W1 / 2 : x - 5 * k), Y0 = px5(y - 22 * k); later((g) => { g.imageSmoothingEnabled = false; g.drawImage(c, X0, Y0, W1, h * k); }); void ( 0); G.restore();
 };

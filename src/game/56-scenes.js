@@ -1,9 +1,9 @@
 // Painted arenas. Every scene has a sky, a far view, buildings, a floor and moving parts (live).
 // Layers slide at their own speed as the camera moves, and the floor shears in perspective.
-const HZ = 272, TOPX = 44, LQ = 4 / 3;
+const HZ = 272, TOPX = 44, LQ = PX;
 const LAYK = [.07, .3, .64];
 const spanK = (k) => VW + (SW - VW) * k + 12;
-const sceneLayer = (w, fn) => { const c = document.createElement("canvas"); c.width = Math.ceil(w * LQ); c.height = Math.ceil((VH + TOPX) * LQ); const g = c.getContext("2d"); g.scale(LQ, LQ); g.translate(0, TOPX); fn(g, w); return { c, w }; };
+const sceneLayer = (w, fn, k = 0, haze = "", far = 0) => { const c = document.createElement("canvas"), S = 2; c.width = Math.ceil(w * PX) * S; c.height = Math.ceil((VH + TOPX) * PX) * S; const g = c.getContext("2d"); g.scale(PX * S, PX * S); g.translate(0, TOPX); fn(g, w); const o = toPixels(c, S, k, haze, far); return { c: o, w: o.width / PX }; };
 
 // ---------- Materials ----------
 const INK1 = "#1a1020";
@@ -218,17 +218,17 @@ const moon2 = {
 
 // ---------- Putting it on screen ----------
 let camY = 0;
-const buildScene = (s) => { const wide = [0, 1, 2].map((k) => spanK(LAYK[k])); return [s.sky, s.far, s.mid].map((fn, k) => sceneLayer(wide[k], fn)).concat(sceneLayer(SW + 260, s.floor)); };
+const buildScene = (s) => { const wide = [0, 1, 2].map((k) => spanK(LAYK[k])); return [s.sky, s.far, s.mid].map((fn, k) => sceneLayer(wide[k], fn, [.05, .22, .46][k], s.haze, [0, .3, 0][k])).concat(sceneLayer(SW + 260, s.floor, .5)); };
 // Screen x of a layer's left edge for the current camera
 const layerX = (L, k) => Math.round((VW / 2 - L.w / 2 - (cam - (SW - VW) / 2) * k) * PX) / PX;
 const drawScene = (g) => {
   const s = ST[stI].scene, up = camY; if (!s || !bgL[0] || !bgL[0].c) return;
-  const put = (i, k, v) => { const L = bgL[i]; g.drawImage(L.c, layerX(L, k), -TOPX + up * v, L.w, VH + TOPX); };
+  g.imageSmoothingEnabled = false; const put = (i, k, v) => { const L = bgL[i]; g.drawImage(L.c, layerX(L, k), Math.round((-TOPX + up * v) * PX) / PX, L.w, L.c.height / PX); };
   put(0, LAYK[0], .25); put(1, LAYK[1], .5); put(2, LAYK[2], .8);
   const w = bgL[2].w, X = (x, k) => VW / 2 - (k > .5 ? bgL[2].w : k > .2 ? bgL[1].w : bgL[0].w) / 2 - (cam - (SW - VW) / 2) * k + (k > .5 ? x : k > .2 ? x / w * bgL[1].w : x / w * bgL[0].w);
-  if (s.live && !low()) { g.save(); g.translate(0, up * .8); s.live(g, w, X); g.restore(); }
+  if (s.live && !low()) { fxBegin(); const l = W; l.save(); l.translate(0, up * .8); s.live(l, w, X); l.restore(); fxEnd(); }
   // The floor slides faster the nearer it is, which is what makes it read as ground
-  const F = bgL[3], n = low() ? 8 : 24, h = (VH - HZ + 4) / n; for (let i = 0; i < n; i++) { const y = HZ - 4 + i * h, k = 1 + (y + h / 2 - FL) * .0078; g.drawImage(F.c, 0, (y + TOPX) * LQ, F.c.width, (h + .8) * LQ, VW / 2 - F.w / 2 - (cam - (SW - VW) / 2) * k, y + up, F.w, h + .8); }
+  const F = bgL[3], top = Math.floor((HZ - 4) * PX), rows = Math.ceil(VH * PX) - top + 1, mid = (cam - (SW - VW) / 2); g.save(); g.imageSmoothingEnabled = false; g.scale(1 / PX, 1 / PX); for (let i = 0; i < rows; i += 2) { const y = (top + i) / PX, k = 1 + (y - FL) * .0078; g.drawImage(F.c, 0, top + i + TOPX * PX, F.c.width, 2, Math.round(((VW - F.w) / 2 - mid * k) * PX), top + i + Math.round(up * PX), F.c.width, 2); } g.restore();
   if (up > 0) { g.fillStyle = "#0a0612"; }
 };
 // Fighters cast a leaning shadow away from the light

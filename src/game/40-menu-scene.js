@@ -142,11 +142,11 @@ const actor = (i, x, y, s, dir, tint = 0, p = P.idle) => {
   const c = CH[i], v = art.tmp;
   if (!tint) flames(G, x, y, 50 * s, 122 * s * c.s, c.glow, 1.05, true, c.fx);
   G.fillStyle = "#0008"; G.beginPath(); G.ellipse(x, y + 3, 44 * s, 6 * s, 0, 0, TAU); G.fill();
-  const im = sprite(c, p, T + i * 17, { rim: c.glow }), g = v.getContext("2d");
-  if (v.width != SPW) { v.width = SPW; v.height = SPH; }
-  g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, SPW, SPH); g.drawImage(im, 0, 0);
-  if (tint) { g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(8,5,18," + tint + ")"; g.fillRect(0, 0, SPW, SPH); }
-  G.save(); G.translate(x, y); G.scale(s * dir, s); G.imageSmoothingEnabled = true; G.drawImage(v, -AX / UP, -AY / UP, SPW / UP, SPH / UP); G.imageSmoothingEnabled = true; G.restore();
+  const dn = Math.max(.2, Math.round(s * G.getTransform().d * 20) / 20), im = sprite(c, p, T + i * 17, { rim: c.glow }, dn), g = v.getContext("2d");
+  if (v.width != im.width || v.height != im.height) { v.width = im.width; v.height = im.height; }
+  g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, v.width, v.height); g.drawImage(im, 0, 0);
+  if (tint) { g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(8,5,18," + tint + ")"; g.fillRect(0, 0, v.width, v.height); }
+  G.save(); G.translate(x, y); { const m = G.getTransform(); G.setTransform(dir, 0, 0, 1, Math.round(m.e), Math.round(m.f)); } G.imageSmoothingEnabled = false; G.drawImage(v, -Math.round(AX / UP * dn), -Math.round(AY / UP * dn)); G.restore(); G.imageSmoothingEnabled = true;
   if (!tint) flames(G, x, y, 46 * s, 80 * s, c.glow, .3, false, c.fx);
 };
 // Where the pair stands, in view units
@@ -187,7 +187,7 @@ const scenery = (pair, tints = [0, 0]) => {
   g.globalCompositeOperation = "source-over";
   put(art.pier, 1);
   { const q = g.createLinearGradient(0, 0, 0, VH); q.addColorStop(0, "rgba(28,4,48,.6)"); q.addColorStop(.5, "rgba(170,20,50,.2)"); q.addColorStop(1, "rgba(24,4,30,.34)"); g.fillStyle = q; g.fillRect(0, 0, VW, VH); bloom(g, b[0], b[1], 100 * b[2], "#ff9a3a", pulse + .2); }
-  G.setTransform(Q, 0, 0, Q, 0, 0); G.imageSmoothingEnabled = true; G.imageSmoothingQuality = "low";
+  G.setTransform(PX, 0, 0, PX, 0, 0); G.imageSmoothingEnabled = true; G.imageSmoothingQuality = "low";
   if (!soft) G.drawImage(art.small, 0, 0, VW, VH);
   else {
     // Two gentle enlargements hide the pixels

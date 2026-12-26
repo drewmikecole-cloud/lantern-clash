@@ -26,7 +26,7 @@ function startRound() {
   phase = "intro";
   pt = 0;
   stop = 0;
-  shouts.length = 0; slamF.t = 0;
+  shouts.length = 0; for (const c of comboPop) c.show = c.n = 0; slamF.t = 0;
   fin = null;
   cam = (SW - VW) / 2;
   paused = false;
@@ -397,39 +397,45 @@ function move2(f) {
 // Wind-ups lean the wrong way first, strikes snap past the target, recoveries settle.
 const STRIKE3 = { 2: "cross", 3: "hook" };
 function pose2(f) {
-  let n = "idle", k = .2, damp = .62;
-  const m = f.st == "atk" ? f.mv : null, v = f.pv || (f.pv = Array(9).fill(0));
+  let n = "idle";
+  const m = f.st == "atk" ? f.mv : null;
   if (m) {
     const act = f.t >= m.s && f.t < m.s + m.a + 5; n = f.t < m.s ? m.w : act ? m.p : m.cr ? "crouch" : f.air ? "drop" : "idle";
     // Bare-handed taps alternate fists instead of repeating one jab
     if (n == "jab" && m.rk == 1 && !m.hv && !m.sh && STRIKE3[f.ch]) n = STRIKE3[f.ch];
-    k = f.t < m.s + m.a ? .55 : .17; damp = f.t < m.s + m.a ? .42 : .66;
   } else if (f.st == "jump") n = f.flying && Math.abs(f.vx) > 1.2 ? "fly" : f.vy < -4 ? "rise" : f.vy > 3.5 ? "drop" : "jump";
-  else if (f.st == "hit") { n = f.big ? "reel" : f.low ? "gut" : "hit"; k = f.t < 4 ? .6 : .2; }
+  else if (f.st == "hit") { n = f.big ? "reel" : f.low ? "gut" : "hit"; }
   else n = { walk: "idle", fall: "fall", down: "fall", crouch: "crouch", block: "block", win: "win" }[f.st] || "idle";
   if ((f.st == "walk" || f.st == "crouch") && f.ix * f.dir < 0) {
     const d = opp(f);
     if (d.st == "atk" && Math.abs(d.x - f.x) < 160) n = f.st == "crouch" ? "crouch" : "block";
   }
-  if (n == "block") { k = .5; damp = .4; }
   n = poseFor(f, n);
   let q = [...(P[n == "idle" && f.c.stance || n] || P.idle)];
-  if (n == "idle" || n == "crouch" || f.st == "win" || f.st == "jump") q = breathe(q, T + f.side * 31, n == "crouch" ? .6 : 1);
+  if (n == "idle" || n == "crouch" || f.st == "win" || f.st == "jump") q = breathe(q, Math.floor((T + f.side * 31) / 9) * 9, n == "crouch" ? .6 : 1);
   if (f.st == "walk") {
     // A real step: the swinging leg bends at the knee, the planted leg straightens, shoulders counter
-    const ph = (f.step = (f.step || 0) + .062 * Math.min(5, Math.abs(f.vx)) * Math.sign(f.vx || 1) * f.dir), s = Math.sin(ph), c = Math.cos(ph);
+    const ph = (f.step = (f.step || 0) + .062 * Math.min(5, Math.abs(f.vx)) * Math.sign(f.vx || 1) * f.dir), ph8 = Math.round(ph / TAU * 8) * TAU / 8, s = Math.sin(ph8), c = Math.cos(ph8);
     q[0] += .05 + Math.abs(f.vx) * .012 * Math.sign(f.vx * f.dir); q[5] = .1 + s * .62; q[6] = q[5] - .14 - Math.max(0, c) * .95; q[7] = .1 - s * .62; q[8] = q[7] - .14 - Math.max(0, -c) * .95;
-    q[1] -= s * .2; q[2] -= s * .12; q[3] += s * .22; q[4] += s * .14; k = .34; damp = .5;
+    q[1] -= s * .2; q[2] -= s * .12; q[3] += s * .22; q[4] += s * .14;
   }
   if (f.st == "fall") { const w = Math.sin(T * .22) * .3; q[1] += w; q[3] -= w; q[5] += w * .8; q[7] -= w * .8; }
   if (m && m.multi && !m.ray && m.sup != "beam" && f.t > m.s) {
     const s = (T >> 2) % 3;
     if (s) q = [...P[s == 1 ? "cross" : "hook"]];
-    k = .72; damp = .3;
   }
-  // The first frames of a strike overshoot, which reads as weight behind the blow
-  const over = m && f.t >= m.s && f.t < m.s + 3 ? .16 : 0;
-  for (let i = 0; i < 9; i++) { const to = q[i] + (q[i] - f.p[i]) * over; v[i] = v[i] * damp + (to - f.p[i]) * k; f.p[i] += clamp(v[i], -1.5, 1.5); }
+  // Key frames, held: a strike snaps out past its mark, freezes there, then settles; everything else
+  // moves through two drawn in-betweens. No sliding between poses.
+  const hit = m && f.t >= m.s && f.t < m.s + m.a, key = n + (hit ? "!" : "") + (m ? f.ai2 || "" : "");
+  if (f.kfK != key) { f.kfK = key; f.kfN = 0; f.kfT = 0; }
+  if (f.st == "walk" || m && m.multi) { f.p = q; f.kfT = 0; f.kfN = 9; }
+  else if (--f.kfT <= 0) {
+    const N = f.kfN++, set = (z) => { f.p = f.p.map((o, i) => o + (q[i] - o) * z); };
+    if (hit) { set(N ? 1 : 1.16); f.kfT = N ? 4 : 3; }
+    else if (m && f.t < m.s) { set(N ? 1 : .6); f.kfT = 2; }
+    else if (f.st == "hit" || n == "block") { set(1); f.kfT = 4; }
+    else { set(N == 0 ? .45 : N == 1 ? .8 : 1); f.kfT = N < 2 ? 3 : 5; }
+  }
   // Cloth and hair trail behind the body and swing past it
   const push = f.vx + (m && f.t >= m.s && f.t < m.s + m.a ? f.dir * 5 : 0); f.wv = (f.wv || 0) * .84 + (push - (f.wnd || 0)) * .09; f.wnd = clamp((f.wnd || 0) + f.wv, -9, 9);
   // Squash and stretch: long on the way up, short on landing

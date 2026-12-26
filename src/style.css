@@ -101,3 +101,18 @@ body.touch #pad{display:block}
 #cr button.sw[aria-pressed="true"] { outline: 3px solid #ffd23a; outline-offset: 1px; }
 #cr .ctile { overflow-wrap: normal; word-break: normal; hyphens: none; font-size: 16px; }
 @media (orientation: landscape) and (max-width: 740px) { #cr header > b { display: none; } #cr header button { padding-left: 9px; padding-right: 9px; font-size: 18px; } #cmode { justify-content: center; } }
+
+/* ----- Pixel cabinet: hard steps, square corners, no blur ----- */
+canvas{image-rendering:pixelated}
+#cr{background:repeating-conic-gradient(#120c3a 0 25%,#160f42 0 50%) 0 0/8px 8px}
+#cr button,.b,#how button{border-radius:0!important;transition:none;background:linear-gradient(#5a9af8 0 12%,#2f68d8 0 50%,#1f4aa8 0 84%,#122a70 0)!important;box-shadow:inset 2px 2px 0 #a8d4ff,inset -2px -2px 0 #0a1850,0 -2px 0 #140824,0 2px 0 #140824,-2px 0 0 #140824,2px 0 0 #140824,0 5px 0 #140824!important;text-shadow:2px 2px 0 #0a1038}
+#cr button[aria-pressed=true],#cr button[aria-selected=true]{background:linear-gradient(#ffe88a 0 12%,#ff9a2a 0 50%,#e8501c 0 84%,#a01a20 0)!important;box-shadow:inset 2px 2px 0 #fff6c0,inset -2px -2px 0 #7a1020,0 -2px 0 #140824,0 2px 0 #140824,-2px 0 0 #140824,2px 0 0 #140824,0 5px 0 #140824!important}
+#cr #cdone,#cr button.go{background:linear-gradient(#fffbe0 0 12%,#ffd83a 0 50%,#f0a01a 0 84%,#b8680a 0)!important;text-shadow:none}
+#cr header{background:linear-gradient(#2a62d0 0 34%,#1f4aa8 0 72%,#12286e 0)}
+#cr button.sw{border-radius:0!important;width:30px;box-shadow:inset 3px 3px 0 rgba(255,255,255,.35),inset -3px -3px 0 rgba(0,0,0,.3),0 0 0 2px #0a0616!important;border:0}
+#cpv,.ctile canvas,#cr input[type=text],#cr input[type=color],.slotbar,#how div{border-radius:0!important}
+.ctile canvas{background:linear-gradient(#5a78d8 0 25%,#4058b8 0 50%,#2c3c90 0 75%,#1e2868 0);box-shadow:inset 0 0 0 2px #a8c8ff}
+#btns button{background-image:radial-gradient(circle at 36% 28%,#ffffffd0 0 12%,transparent 0),radial-gradient(circle at 42% 38%,#ffffff48 0 40%,transparent 0),radial-gradient(circle at 50% 50%,transparent 0 62%,#00000050 0)!important}
+#stick{background:radial-gradient(circle,#2a3a90b0 0 34%,#1c2668b0 0 60%,#120c3ab0 0)!important}
+#nub{background:radial-gradient(circle at 34% 28%,#fff 0 12%,#ff7a6a 0 30%,#e02a2a 0 60%,#8a0a1a 0)!important}
+#cref{image-rendering:auto}

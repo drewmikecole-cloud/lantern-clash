@@ -126,7 +126,7 @@ const SC = {
       const id = N > CH.length ? i == BASE ? -1 : i > BASE ? i - 1 : i : i;
       const j = i - from, x = gx + j % per * (cw + 4), hot = [0, 1].map((p) => (two || p == side) && rosterAt(p) == i && !full(p)), y = gy + (j / per | 0) * (cw + 4) - ((hot[0] || hot[1]) && rows < 2 ? 5 : 0);
       box2(x, y, cw, cw, OUT, 2);
-      if (id >= 0) G.drawImage(port2(id, 124, 124), x, y, cw, cw);
+      if (id >= 0) { const q = Math.round(cw * PX), m = G.getTransform(); G.imageSmoothingEnabled = false; G.setTransform(1, 0, 0, 1, Math.round(m.a * x + m.e), Math.round(m.d * y + m.f)); G.drawImage(port2(id, q, q), 0, 0); G.setTransform(m); }
       else { box2(x + 1, y + 1, cw - 2, cw - 2, "#5a2a8a", 0); tx2("?", x + cw / 2, y + cw * .62, cw * .55, "#ffe04a", "center", 3); sm("Random", x + cw / 2, y + cw - 3, 12, "#fff1d0", "center", cw - 2); }
       for (const p of [0, 1]) {
         const at = pick[p].indexOf(id);

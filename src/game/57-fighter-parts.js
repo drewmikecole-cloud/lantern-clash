@@ -443,6 +443,7 @@ const bodyOf = (g, c, p, t, f) => {
     if (L.sleeves == "long" && ["shirt", "suit", "jacket"].includes(L.torso)) tube(g, lx(.84), ly(.84), r - .6, lx(.96), ly(.96), r - .4, D(L.torso == "suit" ? C.top2 : shade22(C.sleeve), d), 0);
     }
     if (sleeved) { const cc = D(C.coat, d); flesh2(g, ["upper", q[0], q[1], r + 2.2, q[2], q[3], r + 1.2, cc, mu, 1], ["fore", q[2], q[3], r + 1.4, lx(.9), ly(.9), r + 1.6, cc, mu * .6, 1]); tube(g, lx(.76), ly(.76), r + 1.2, lx(.9), ly(.9), r + 1.3, D(C.coat2, d), 1); }
+    if (!d && !(rk != "none" && !sleeved)) { const y = sleeved ? C.coat : L.sleeves == "long" || L.sleeves == "short" ? cloth : L.torso == "bare" ? C.skin : ""; if (y) yoke(g, q, r + (sleeved ? 1.6 : 1), y, cx, cy); }
     if (rk == "none") {
     if (HK == "bracers") { const e = D(C.hands, d); plateLimb(g, q[2], q[3], q[4], q[5], r + .6, e, .24, .9); }
     if (L.armor == "mechp") plateLimb(g, q[2], q[3], q[4], q[5], r + 1, D(C.armor, d), .12, .88, C.glow2);
@@ -485,7 +486,7 @@ const bodyOf = (g, c, p, t, f) => {
     if (FK == "heavy") pg(g, [-2, -7, 8, -5, 17, 0, 6, 1.6], D(C.armor, d), 1.3); g.restore();
     if (!high && (FK == "boots" || FK == "heavy" || FK == "tall")) { const [x, y] = u(FK == "tall" ? .14 : .44); curve(g, x - r * .9, y + 1, x, y + 3, x + r * .9, y + 1, mixHex(S1, "#ffffff", .3), 1.8); }
     const kd = () => { if (L.decal != "none" && (L.dspot == "knees" || L.dspot == "all")) decal(g, L.decal, kx + 1, ky, 4.4 * L.dsize, D(C.decal, d)); };
-    if (knees) { const e = D(C.armor, d); pg(g, [kx - 5, ky - 7, kx + 6, ky - 7, kx + 8, ky + 3, kx + 1, ky + 9, kx - 6, ky + 3], e, 1.2); pg(g, [kx - 3, ky - 5, kx + 3, ky - 5, kx, ky + 2], shade2(e, .4), 0); }
+    if (knees) { const e = D(C.armor, d); kneeOf(g, kx, ky, r, e); }
     kd();
   };
   const headSpace = (draw) => { g.save(); g.translate(cx + 3, cy - 1 + br); g.rotate(p[0] * .3); g.scale(HEADZ * L.head, HEADZ * L.head); draw(); g.restore(); };
@@ -550,7 +551,7 @@ const bodyOf = (g, c, p, t, f) => {
   const bz = L.beltz != 1; if (bz) { g.save(); g.scale(1, L.beltz); }
   if (BELTS[L.belt]) BELTS[L.belt](g, C, B, t);
   else if (L.belt == "champion") goldBelt(g, C.belt, B);
-  else if (L.belt != "none") { pg(g, [-B - 1.5, -4, B + 1.5, -4, B + 1.5, 5, -B - 1.5, 5], L.belt == "sash" ? C.belt : shade22(C.belt)); if (L.belt == "belt") pg(g, [-1, -5.6, 8, -5.6, 8, 6.4, -1, 6.4], C.belt); else pg(g, [-B - 3, -5, -B + 5, -5, -B + 4, 6, -B - 2, 6], shade22(C.belt), 1.2); }
+  else if (L.belt != "none") { beltOf(g, B, L.belt == "sash" ? C.belt : shade22(C.belt), C.belt, L.belt == "belt"); if (L.belt != "belt") pg(g, [-B - 3, -5, -B + 5, -5, -B + 4, 6, -B - 2, 6], shade22(C.belt), 1.2); }
   if (bz) g.restore();
   // A second logo, worn on the buckle
   if (L.belt != "none" && L.blogo && L.blogo != "none") decal(g, L.blogo, 3.5, L.belt == "champion" ? 1.6 : .5, (L.belt == "champion" ? 3.4 : 4.6) * Math.min(1, L.dsize), C.blogo || "#8a1c10", L.belt == "champion");
@@ -568,7 +569,7 @@ const bodyOf = (g, c, p, t, f) => {
   g.restore();
   if (L.neck == "scarf") locks(g, C.neck, [[cx - 2, cy + 2, cx - 34 - wind * 1.8, cy + 2 + Math.sin(t * .13) * 7, 5.6, 7], [cx - 2, cy + 4, cx - 28 - wind * 1.6, cy + 16 + Math.sin(t * .13 + 1) * 7, 4.6, 5]]);
   // Head
-  headSpace(() => drawHead(g, L, t, wind, f, true));
+  { const g0 = g; over(g, 1.6, 4.4, (g2) => { g = g2; headSpace(() => drawHead(g, L, t, wind, f, true)); }, .5); g = g0; }
   if (xf) formFront(g, c, cx, cy + br, hy, t);
   if (L.neck == "scarf") pg(g, [cx - 10, cy - 2, cx + 13, cy - 3, cx + 12, cy + 6, cx - 9, cy + 7], C.neck);
   // The shield is drawn last, over both arms, so no hand or forearm shows through its face
@@ -577,5 +578,5 @@ const bodyOf = (g, c, p, t, f) => {
     const x = sq[4] + Math.sin(sa[1]) * 4, y = sq[5] + Math.cos(sa[1]) * 4, w = d0.shield == "tower" ? .75 : d0.shield == "kite" ? .84 : 1;
     g.save(); g.translate(x + 21 * d0.sz * .82 * w - 7, y + 2); g.scale(.82, 1); drawShield(g, d0, 21); g.restore();
   };
-  doArm(fq, 0, 1); shd(); paintHeldShield(g); g.restore();
+  { const g0 = g; over(g, 2.4, 3.6, (g2) => { g = g2; doArm(fq, 0, 1); }); g = g0; } shd(); paintHeldShield(g); g.restore();
 };

@@ -11,7 +11,8 @@ const LOOK = {
   gnomon: { skin: "#2a2f3d", hair: "#2a2f3d", top: "#2a2f3d", sl: "#363c4e", fo: "#e0aa3c", gl: "#2a2f3d", pa: "#2c3242", bo: "#e0aa3c", tr: "#e0aa3c", coat: "#92242f", eye: "#fff0a0" },
   lou: { skin: "#57a85c", hair: "#eaf29a", top: "#57a85c", sl: "#57a85c", fo: "#eadfc6", gl: "#e0452f", pa: "#7c3320", bo: "#3f261b", tr: "#f7c64e", coat: "#c4502c", eye: "#fff08a" }
 };
-const ink = (h) => shade2(h, -.76);
+// Lines inside a sprite are deep shades of the part itself; only the outer outline is near black
+const ink = (h) => shade2(h, glowQ ? -.62 : -.76);
 // fur: animals are drawn with rounded outlines and brushed coats
 let fur = false;
 const pg = (g, p, c, o = 1.5) => {
@@ -19,7 +20,7 @@ const pg = (g, p, c, o = 1.5) => {
   if (o >= 1.2 && c[0] == "#" && !low()) {
     // Outlined shapes get a shadow edge, so armor, hats and gear have weight
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); }
-    const k = Math.min(3.2, Math.min(x1 - x0, y1 - y0) * .14);
+    const k = Math.min(4, Math.min(x1 - x0, y1 - y0) * .2);
     if (k > .7) { g.fillStyle = shade2(c, -.34); g.fill(); g.save(); g.clip(); g.translate(-k, -k); path(); g.fillStyle = c; g.fill(); if (MATS && finishOf(c)) { g.translate(k, k); finish(g, c, x0, y0, x1 - x0, y1 - y0); g.translate(-k, -k); } if (fur && y1 - y0 > 18 && x1 - x0 > 18) { g.translate(k, k); for (let i = 0; i < 16; i++) { const u = (i * .618) % 1, v = (i * .377) % 1, x = lerp(x0, x1, u), y = lerp(y0, y1, .2 + v * .75); brush(g, x + 5, y - 2, x + 1, y, x - 5, y + 4, 1, shade2(c, i % 3 ? -.3 : .24)); } } g.restore(); path(); } else { g.fillStyle = c; g.fill(); }
   } else { g.fillStyle = c; g.fill(); }
   if (o) { g.lineWidth = o; g.lineJoin = "round"; g.strokeStyle = c[0] == "#" ? ink(c) : OUT; g.stroke(); }
@@ -147,10 +148,20 @@ const BEHIND = {
   kettle(g, K, x, y, t) { for (const d of [-13, -3]) { pg(g, [x + d - 7, y + 14, x + d - 14, y - 32, x + d - 4, y - 34, x + d + 2, y + 10], K.sl); pg(g, [x + d - 16, y - 30, x + d - 16, y - 36, x + d - 2, y - 38, x + d - 2, y - 32], K.tr); const k = (t + d * 3 >> 2) % 3; lock(g, x + d - 9, y - 35, x + d - 14 - k * 3, y - 56 - k * 4, 5, "#ff7a2a", 3); } },
   grobb(g, K, x, y) { for (const v of [[-24, -18, -38, -44], [-26, -4, -48, -20], [-26, 12, -44, 8]]) lock(g, x + v[0] * .6, y + v[1] + 8, x + v[2], y + v[3], 7, "#6b543c", 6); }
 };
-const spriteC = {}, SPW = 460, SPH = 432, AX = 230, AY = 344, UP = 4 / 3;
+// Gear that wraps the body. A belt that follows the waist, with a loop at each side and a set buckle
+const beltOf = (g, B, c, b, buckle = true) => {
+  const w = B + 1.4; g.beginPath(); g.moveTo(-w, -5); g.quadraticCurveTo(B * .2, -1.2, w, -5); g.lineTo(w - .4, 3.4); g.quadraticCurveTo(B * .2, 7.4, -w + .4, 3.4); g.closePath(); g.fillStyle = shade2(c, -.38); g.fill(); g.strokeStyle = ink(c); g.lineWidth = 1.5; g.stroke();
+  g.save(); g.clip(); g.translate(0, -2.4); g.beginPath(); g.moveTo(-w - 2, -5); g.quadraticCurveTo(B * .2, -1.2, w - 2, -5); g.lineTo(w - 4, 3.4); g.quadraticCurveTo(B * .2, 7.4, -w - 2, 3.4); g.fillStyle = c; g.fill(); g.restore(); curve(g, -w + 1.4, -3.4, B * .1, .3, B * .5, -1.6, shade2(c, .4), 1.2); for (const x of [-.66, .74]) line(g, [B * x, -4.4, B * x, 4.6], shade2(c, -.6), 1.3);
+  if (buckle) { blob(g, [[-1.4, -4.4], [3.4, -4.6], [8, -4.6], [8.8, 1], [7.8, 6.2], [3.4, 6.8], [-1, 6.2], [-1.8, 1]]); g.fillStyle = shade2(b, -.4); g.fill(); g.strokeStyle = ink(b); g.lineWidth = 1.4; g.stroke(); blob(g, [[-.6, -3.4], [3, -3.6], [6.4, -3.4], [6.6, .4], [5.6, 4], [2.6, 4.4], [-.4, 4]]); g.fillStyle = b; g.fill(); line(g, [.2, -2.4, 4.6, -2.6], shade2(b, .6), 1.4); line(g, [1.4, .8, 5, .8], shade2(b, -.5), 1.3); }
+};
+// A knee guard cupped round the joint, with a strap behind it
+const kneeOf = (g, x, y, r, c) => { curve(g, x - r, y + 1, x, y + 4, x + r, y + 1, shade2(c, -.55), 2.4); blob(g, [[x - r * .5, y - 6.6], [x + r * .5, y - 6.4], [x + r * 1.04, y - 2], [x + r * .96, y + 3.6], [x + r * .3, y + 8.4], [x - r * .46, y + 4], [x - r * .7, y - 1.6]]); g.fillStyle = shade2(c, -.4); g.fill(); g.strokeStyle = ink(c); g.lineWidth = 1.3; g.stroke(); g.save(); g.clip(); blob(g, [[x - r * .8, y - 8], [x + r * .4, y - 7], [x + r * .7, y - 1.6], [x + r * .3, y + 3.4], [x - r * .7, y + 3]]); g.fillStyle = c; g.fill(); g.restore(); brush(g, x - r * .3, y - 4.6, x + r * .1, y - 5, x + r * .5, y - 3, 1.4, shade2(c, .5)); };
+// The sleeve runs up over the shoulder to the neck, so arm and body read as one garment
+const yoke = (g, q, r, c, cx, cy) => { const x = q[0], y = q[1]; blob(g, [[x - r * .95, y - r * .1], [x - r * .6, y - r * .95], [cx - 7, cy - 1.6], [cx - 3, cy + 1.6], [x + r * .5, y - r * .2], [x + r * .3, y + r * .5]]); g.fillStyle = c; g.fill(); brush(g, x - r * .7, y - r * .3, x - r * .1, y - r * .9, cx - 6, cy + .4, 1.5, shade2(c, .32)); };
+const spriteC = {}, UP = PX, SPW = 258, SPH = 243, AX = 129, AY = 192;
 const drawHero = (g, c, p, t, f) => {
   const K = LOOK[c.id], s = c.s * 1.1, T = LEGL, A = ARML, L = TORL, sl = SLIM[c.id], big = c.id == "kettle" || c.id == "grobb", wl = c.w * .5 + .5, m = sl ? .84 : big ? 1.2 : 1;
-  g.save(); g.scale(s, s);
+  const g0 = g; g.save(); g.scale(s, s);
   const lg = (u, l) => [Math.sin(u) * T, Math.cos(u) * T, Math.sin(u) * T + Math.sin(l) * T, Math.cos(u) * T + Math.cos(l) * T, l], F = lg(p[5], p[6]), N = lg(p[7], p[8]);
   const br = f.air ? 0 : Math.sin(t * .09), hy = -Math.max(F[3], N[3], f.air ? 46 : 0) - 5 + br * .8;
   if (f.rot) { g.translate(0, -48 + Math.min(1, Math.abs(f.rot) / 1.5) * (f.air ? 0 : 34)); g.rotate(f.rot); g.translate(0, 48); }
@@ -170,7 +181,7 @@ const drawHero = (g, c, p, t, f) => {
     if (big || c.id == "brinna") pg(g, [-z, -z * 1.1, z, -z * 1.1, z * .9, -z * .4, -z * .9, -z * .4], K.tr, 1.2); g.restore();
   };
   const doArm = (q, d, fr) => {
-    const r = 5.6 * wl * m, a = Math.atan2(q[4] - q[2], q[5] - q[3]); flesh2(g, ["upper", q[0], q[1], r + 1, q[2], q[3], r, D(K.sl, d), sl ? .6 : big ? 1.25 : 1], ["fore", q[2], q[3], r + .2, q[4], q[5], r - (sl ? 1.4 : .2), D(K.fo, d), sl ? .6 : big ? 1.25 : 1]);
+    const r = 5.6 * wl * m, a = Math.atan2(q[4] - q[2], q[5] - q[3]); flesh2(g, ["upper", q[0], q[1], r + 1, q[2], q[3], r, D(K.sl, d), sl ? .6 : big ? 1.25 : 1], ["fore", q[2], q[3], r + .2, q[4], q[5], r - (sl ? 1.4 : .2), D(K.fo, d), sl ? .6 : big ? 1.25 : 1]); if (!d) yoke(g, q, r, K.sl, cx, cy);
     if (c.id == "lou") for (let i = 1; i < 4; i++) { g.strokeStyle = "#8a7a5a"; g.lineWidth = 1.3; const x = lerp(q[2], q[4], i / 4), y = lerp(q[3], q[5], i / 4); g.beginPath(); g.moveTo(x - Math.cos(a) * r, y + Math.sin(a) * r - 1); g.lineTo(x + Math.cos(a) * r, y - Math.sin(a) * r + 1); g.stroke(); }
     hand(q[4] + Math.sin(a) * 4, q[5] + Math.cos(a) * 4, a, fr, d);
     if (["kettle", "gnomon", "grobb"].includes(c.id)) { const z = big ? 13 : 11, e = D(c.id == "grobb" ? "#45663a" : K.tr, d); pg(g, [q[0] - z, q[1] + 4, q[0] - z * .9, q[1] - z * .6, q[0], q[1] - z, q[0] + z * .9, q[1] - z * .4, q[0] + z, q[1] + 5, q[0], q[1] + 1], e); pg(g, [q[0] - z * .7, q[1] - z * .4, q[0], q[1] - z * .8, q[0] + z * .3, q[1] - z * .5, q[0] - z * .4, q[1]], shade2(e[0] == "#" ? e : K.tr, .4), 0); if (c.id == "gnomon") lock(g, q[0], q[1] - 7, q[0] - 12, q[1] - 26, 4, K.tr); }
@@ -178,7 +189,7 @@ const drawHero = (g, c, p, t, f) => {
   const leg = (q, o, d) => {
     const r = 7.6 * wl * m, kx = o + q[0], ky = hy + q[1], bx = o + q[2], by = hy + q[3]; const mu = sl ? .65 : big ? 1.2 : 1, turn = footTurn(q[4], -5 - by); flesh2(g, ["thigh", o, hy - 1, r + 1.6, kx, ky, r - .4, D(K.pa, d), mu], ["calf", kx, ky, r - .2, bx, by - 3, r - 1.4, D(K.pa, d), mu]);
     flesh2(g, ["calf", lerp(kx, bx, .4), lerp(ky, by, .4), r + .7, bx, by - 3, r - .6, D(K.bo, d), .3, 0]); curve(g, lerp(kx, bx, .44) - r, lerp(ky, by, .44) + 1, lerp(kx, bx, .47), lerp(ky, by, .47) + 3, lerp(kx, bx, .44) + r, lerp(ky, by, .44) + 1, D(K.tr, d), 2); g.save(); g.translate(bx, by); g.rotate(turn); footOf(g, D(K.bo, d), "boots", sl ? .88 : big ? 1.16 : 1); g.restore();
-    if (!sl || c.id == "brinna") { const e = D(K.tr, d); pg(g, [kx - 4, ky - 7, kx + 6, ky - 6, kx + 7, ky + 4, kx + 1, ky + 8, kx - 5, ky + 3], e, 1.2); }
+    if (!sl || c.id == "brinna") { kneeOf(g, kx, ky, r, D(K.tr, d)); }
   };
   doArm(arm(p[3], p[4], sh * .8), 1, 0); leg(N, -5 * wl, 1); leg(F, 5 * wl, 0);
   // Torso
@@ -194,64 +205,53 @@ const drawHero = (g, c, p, t, f) => {
   muscles(g, S, B, L, { grobb: .9, lou: 1, tempo: .8, luma: .7, brinna: .45, quill: .4 }[c.id] || .35, sl ? .7 : 1.1); torsoShade(g, S, B, L);
   g.restore();
   if (c.id == "kettle") { orb3(g, 3, -L * .56, 12, "#ff7a2a"); orb3(g, 3, -L * .56, 7 + (t >> 3) % 2, "#ffe45a"); g.strokeStyle = "#2a2f3a"; g.lineWidth = 2.6; for (const k of [-5, 3, 11]) { g.beginPath(); g.moveTo(k, -L * .56 - 11); g.lineTo(k, -L * .56 + 11); g.stroke(); } }
-  pg(g, [-B - 1.5, -4, B + 1.5, -4, B + 1.5, 5, -B - 1.5, 5], K.tr == K.top ? K.pa : c.id == "lou" ? K.tr : shade22(K.tr)); pg(g, [-1, -6, 9, -6, 9, 7, -1, 7], c.id == "lou" ? "#fff0a0" : K.tr);
+  beltOf(g, B, K.tr == K.top ? K.pa : c.id == "lou" ? K.tr : shade22(K.tr), c.id == "lou" ? "#fff0a0" : K.tr);
   g.restore();
   if (c.id != "kettle" && c.id != "gnomon") tube(g, cx, cy + 4, big ? 8 : sl ? 4.6 : 6.2, cx + 3, cy - 5, big ? 7 : sl ? 4 : 5.4, shade22(K.skin), 0);
   // Scarf for the travellers, then head and front arm
   if (c.id == "quill" || c.id == "lou") { lock(g, cx - 2, cy + 2, cx - 34 - wind * 1.8, cy + 2 + Math.sin(t * .13) * 7, 5.6, K.tr == "#f7c64e" ? K.coat : K.tr, 7); lock(g, cx - 2, cy + 4, cx - 28 - wind * 1.6, cy + 16 + Math.sin(t * .13 + 1) * 7, 4.6, c.id == "lou" ? K.coat : K.tr, 5); }
   g.save(); g.translate(cx + 3, cy - 1 + br); g.rotate(p[0] * .3); g.scale(HEADZ, HEADZ); faceMood = moodOf(f); faceBlink = faceMood == "hurt" || (t + 40) % 210 < 7; MANE[c.id](g, K, t, wind); g.restore();
   if (c.id == "quill" || c.id == "lou") pg(g, [cx - 10, cy - 3, cx + 13, cy - 4, cx + 12, cy + 5, cx - 9, cy + 6], c.id == "lou" ? K.coat : K.tr);
-  doArm(arm(p[1], p[2], -sh * .9), 0, 1); g.restore();
+  over(g, 2.4, 3.6, (g2) => { g = g2; doArm(arm(p[1], p[2], -sh * .9), 0, 1); }); g = g0; g.restore();
 };
 // Finished fighter sprites are kept and reused. Live fighters are redrawn only when their pose,
 // state or animation step changes, instead of every frame.
 const kept = new Map(), sheets = new WeakMap();
 let sheetN = 0, spriteHits = 0, spriteDraws = 0;
-// Bodies are redrawn on every other tick (each fighter on its own beat) while they still move at full speed
-const sprite = (c, p, t, f = {}) => {
-  if (f.side != null && f.hp != null && gfx != "high") { const k = f.st + (f.mv ? f.mv.p : "") + f.dir + (f.rim || "") + (f.mv && f.t >= f.mv.s); if (f.spr && f.sprC == c && f.sprK == k && f.sprT <= t && t - f.sprT < 2) return f.spr; f.sprK = k; f.sprT = t; f.sprC = c; return f.spr = spriteNow(c, p, t, f); }
-  return spriteNow(c, p, t, f);
-};
-const spriteNow = (c, p, t, f = {}) => {
-  if (p === P.idle || p === P.relax || p === P[c.stance]) p = breathe(p, t);
-  if (f.side == null) return paintSprite(c, p, t, f);
-  const soft = low(), ps = soft ? .1 : .03, ts = soft ? 10 : 3;
+// Sprites hold each drawing for several ticks, as arcade frames do. d: pixels per unit, for close-ups.
+const sprite = (c, p, t, f = {}, d = UP) => {
+  if (p === P.idle || p === P.relax || p === P[c.stance]) p = breathe(p, Math.floor(t / 9) * 9);
+  const soft = low(), ps = .05, ts = soft ? 12 : 7;
   if (!sheets.has(c)) sheets.set(c, ++sheetN);
-  const q = p.map((v) => Math.round(v / ps) * ps), tt = Math.floor(t / ts) * ts % 420, rot = Math.round(f.rot * 10) / 10 || 0;
-  const v = { side: f.side, st: f.st, air: f.air, flying: f.flying, noShield: f.noShield, dir: f.dir, ix: f.ix, rim: f.rim, hw: f.st == "atk" && f.mv && f.mv.hv ? 1 : 0, ro: magic.find((e) => e.away && e.f == f)?.away || 0, sw: f.st == "atk" && f.mv && f.mv.sw ? 1 : 0, hd: handOf(f), rot, vx: Math.round((f.wnd ?? f.vx ?? 0) * 2) / 2, vy: Math.round((f.vy || 0) / 2) * 2 };
-  const id = [sheets.get(c), q.map((n) => Math.round(n / ps)), tt, v.st, v.air | 0, v.flying | 0, v.noShield | 0, v.dir, Math.sign(v.ix || 0), v.rim, rot, v.vx, v.vy, soft | 0, v.hw, v.ro, v.sw, v.hd].join();
+  const q = p.map((v) => Math.round(v / ps) * ps), tt = Math.floor(t / ts) * ts % 420, rot = Math.round((f.rot || 0) / .2) * .2 || 0;
+  const v = { side: f.side, st: f.st, air: f.air, flying: f.flying, noShield: f.noShield, dir: f.dir, ix: f.ix, rim: f.rim, hw: f.st == "atk" && f.mv && f.mv.hv ? 1 : 0, ro: magic.find((e) => e.away && e.f == f)?.away || 0, sw: f.st == "atk" && f.mv && f.mv.sw ? 1 : 0, hd: handOf(f), rot, vx: Math.round((f.wnd ?? f.vx ?? 0) / 2) * 2, vy: Math.round((f.vy || 0) / 4) * 4, sq: Math.round((f.sq || 0) / .05) * .05 };
+  const w = Math.round(SPW / UP * d), h = Math.round(SPH / UP * d), id = [c.look && f.side == null ? JSON.stringify(c.look) + (c.custom ? [c.custom.wp, c.custom.wc, c.custom.shield, c.custom.s1, c.custom.wfin, c.custom.wsz] : "") : sheets.get(c), w, q.map((n) => Math.round(n / ps)), tt, v.st, v.air | 0, v.flying | 0, v.noShield | 0, v.dir, Math.sign(v.ix || 0), v.rim, rot, v.vx, v.vy, soft | 0, v.hw, v.ro, v.sw, v.hd, v.sq].join();
   let s = kept.get(id);
   if (s) { kept.delete(id); kept.set(id, s); spriteHits++; return s; }
   spriteDraws++;
-  if (kept.size >= (soft ? 30 : 44)) { const old = kept.keys().next().value; s = kept.get(old); kept.delete(old); }
-  else { s = document.createElement("canvas"); s.width = SPW; s.height = SPH; }
-  const k = s.getContext("2d"); k.clearRect(0, 0, SPW, SPH); k.drawImage(paintSprite(c, q, tt, v), 0, 0);
-  kept.set(id, s);
+  if (kept.size >= (soft ? 50 : 90)) { const old = kept.keys().next().value; s = kept.get(old); kept.delete(old); }
+  else s = document.createElement("canvas");
+  if (s.width != w || s.height != h) { s.width = w; s.height = h; }
+  paintSprite(s, c, q, tt, v, d); kept.set(id, s);
   return s;
 };
 // Open hands for casting and reaching, fists for everything else
 const handOf = (f) => { if (f.st == "win") return 1; const m = f.st == "atk" && f.mv; if (!m) return f.st == "fall" || f.st == "hit" ? 1 : 0; const p = f.t < m.s ? m.w : m.p; return p == "cast" || p == "castW" || p == "asmash" && m.sp || m.grab ? 1 : 0; };
-// Paint the figure, wrap it in form shadow, print dots and rim light, then ink the outline
-const paintSprite = (c, p, t, f) => {
-  // q: extra sharpness for close-ups
-  const Q = f.q || 1, SW1 = SPW * Q, SH1 = SPH * Q, mk = () => { const v = document.createElement("canvas"); v.width = SW1; v.height = SH1; return v; }, o = spriteC["a" + Q] || (spriteC["a" + Q] = { raw: mk(), tmp: mk(), out: mk() }), g = o.raw.getContext("2d"), k = o.tmp.getContext("2d"), r = o.out.getContext("2d"), soft = low();
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, SW1, SH1); g.setTransform(UP * Q, 0, 0, UP * Q, AX * Q, AY * Q); const glows = glowQ = []; try { (c.look ? drawCustom : drawHero)(g, c, p, t, f); } finally { glowQ = null; }
+// Paint the figure oversize, then make the finished sprite
+const paintSprite = (out, c, p, t, f, d) => {
+  const S = d <= 1.05 ? 2 : 1, w = out.width, h = out.height, o = spriteC[w] || (spriteC[w] = { raw: layerOf() }), g = o.raw.g, z = d * S; sizeLayer(o.raw, w * S, h * S);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, w * S, h * S); g.setTransform(z, 0, 0, z, Math.round(AX / UP * d) * S, Math.round(AY / UP * d) * S); if (f.sq) g.scale(1 - f.sq * .8, 1 + f.sq);
+  const glows = glowQ = []; try { (c.look ? drawCustom : drawHero)(g, c, p, t, f); } finally { glowQ = null; }
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
-  // An edge band: the figure minus itself, moved by dx, dy
-  const band = (dx, dy, fill, a) => { k.setTransform(1, 0, 0, 1, 0, 0); k.globalAlpha = 1; k.globalCompositeOperation = "copy"; k.drawImage(o.raw, 0, 0); k.globalCompositeOperation = "destination-out"; k.drawImage(o.raw, dx * Q, dy * Q); k.globalCompositeOperation = "source-in"; k.fillStyle = fill; k.fillRect(0, 0, SW1, SH1); g.globalCompositeOperation = "source-atop"; g.globalAlpha = a; g.drawImage(o.tmp, 0, 0); };
-  if (!soft) { band(-9, -7, dots(g), .22); band(-5, -4, "#1c0838", .3); }
-  band(2.4, 2.4, f.rim || "#fff6e0", f.rim ? .75 : .42);
-  g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
-  const tint = (col) => { k.globalAlpha = 1; k.globalCompositeOperation = "copy"; k.drawImage(o.raw, 0, 0); k.globalCompositeOperation = "source-in"; k.fillStyle = col; k.fillRect(0, 0, SW1, SH1); };
-  const ringOf = (d, n) => { d *= Q; for (let i = 0; i < n; i++) r.drawImage(o.tmp, Math.cos(i * TAU / n) * d, Math.sin(i * TAU / n) * d); };
-  r.globalCompositeOperation = "source-over"; r.clearRect(0, 0, SW1, SH1);
-  if (f.rim) { tint(f.rim); ringOf(3.4, 8); }
-  tint(HAIRLINE); ringOf(1.9, 8); r.drawImage(o.raw, 0, 0);
-  for (const [m, x, y, q, col, al] of glows) { r.setTransform(m); bloom(r, x, y, q, col, al * .5); } r.setTransform(1, 0, 0, 1, 0, 0);
-  return o.out;
+  toSprite(g, S, out.getContext("2d"), w, h, c, f.rim, d);
+  if (glows.length) { const r = out.getContext("2d"), l = o.raw.g; l.clearRect(0, 0, w * S, h * S); for (const [m, x, y, q, col, al] of glows) { l.setTransform(m.a / S, m.b / S, m.c / S, m.d / S, m.e / S, m.f / S); bloom(l, x, y, q, col, al * .32); } l.setTransform(1, 0, 0, 1, 0, 0); pixelate(l, w, h); r.globalCompositeOperation = "lighter"; r.globalAlpha = .7; r.drawImage(o.raw.c, 0, 0, w, h, 0, 0, w, h); r.globalAlpha = 1; r.globalCompositeOperation = "source-over"; }
 };
+// Puts a fighter on a canvas pixel for pixel: a bigger figure gets more detail, never bigger pixels
 const figure2 = (g, c, p, t, f = {}) => {
-  const v = sprite(c, p, t, f), o = g.imageSmoothingEnabled, q = g.getTransform(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-  g.save(); if (Math.abs(Math.abs(q.a) - UP) < .01) g.setTransform(Math.sign(q.a) * UP, 0, 0, UP, Math.round(q.e), Math.round(q.f));
-  g.drawImage(v, -AX / UP, -AY / UP, SPW / UP, SPH / UP); g.restore(); g.imageSmoothingEnabled = o;
+  const m = g.getTransform(), sx = Math.hypot(m.a, m.b), sy = Math.hypot(m.c, m.d); if (sy < .02) return;
+  const d = clamp(Math.round(sy * 20) / 20, .2, 3), v = sprite(c, p, t, f, d), thin = sx / sy;
+  g.save(); g.imageSmoothingEnabled = false; const flat = Math.abs(m.b) < .001 && Math.abs(m.c) < .001;
+  if (flat) { g.setTransform(Math.sign(m.a) * (Math.abs(thin - 1) < .06 ? 1 : thin), 0, 0, 1, Math.round(m.e), Math.round(m.f)); g.drawImage(v, -Math.round(AX / UP * d), -Math.round(AY / UP * d)); }
+  else g.drawImage(v, -AX / UP, -AY / UP, SPW / UP, SPH / UP);
+  g.restore();
 };

@@ -24,3 +24,11 @@ Static browser game. Published by GitHub Pages from `main` through `.github/work
 - Logic runs at 60 steps a second in `tick2()`. Fighter `hp`, `st` (state) and `mv` (current move) drive everything.
 - `window.LC` is a small test hook: `LC.tick()`, `LC.set(mode, teamA, teamB, stage)`, `LC.hp(side, value)`.
 - Names ending in 2 (`fight2`, `hurt2`) are the only versions. There is no first one.
+
+## Pixel art rules
+
+- The whole game is drawn on one grid, `PX` (.75) art pixels per game unit, and finished in `29-pixel.js`. Never draw at another pixel size, and never turn image smoothing on for the final picture.
+- `W` is the world, or its effects layer between `fxBegin()` and `fxEnd()`. `G` is the interface layer. `pixelate` finishes a layer: 12-bit color, hard edges, light in four dithered strengths. Lettering goes through `later()` so it stays sharp and lands on top.
+- Fighters and animals go through `toSprite`: a per-fighter palette, one outline, one light from the upper left. Draw them with `figure2` or `beastDraw`; a bigger figure gets more detail, not bigger pixels.
+- Bodies move by held key frames (`pose2`), not by easing between poses.
+- `over()` draws parts that sit in front of the body and gives them a cast shadow.
