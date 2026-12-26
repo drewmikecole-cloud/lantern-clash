@@ -1,6 +1,7 @@
 // Pixel lettering, buttons, health bars, timer and logo.
 function pauseIn2() {
-  const n = 4;
+  const n = 5;
+  if (padOpen) return;
   if (showMoves) {
     if (ed[0].ok || ed[0].bk || ed[1].ok) {
       showMoves = false;
@@ -13,7 +14,7 @@ function pauseIn2() {
     pcur = (pcur + y + n) % n;
     S.move();
   }
-  if (ed[0].ok || ed[1].ok) [() => paused = false, () => showMoves = true, nextGfx, quit2][pcur]();
+  if (ed[0].ok || ed[1].ok) [() => paused = false, () => showMoves = true, openPad, nextGfx, quit2][pcur]();
 }
 const nextGfx = () => { gfx = { auto: "high", high: "low", low: "auto" }[gfx]; slow = false; cost = slowFor = 0; save(); S.move(); };
 function quit2() {
@@ -88,21 +89,21 @@ function moves2() {
     const rows = buttonList(own), cols = n ? 1 : 2, per = Math.ceil(rows.length / cols), w = (VW - 68 - 2 * HM) / cols, step = Math.min(30, (VH - 100) / per);
     rows.forEach(([b, what], i) => {
       const x = 34 + HM + (i / per | 0) * w, y = 74 + i % per * step;
-      sm(b, x, y, 13, "#ffe04a", "left", w * .48); sm(what, x + w * .5, y, 13, what.startsWith("Also ") ? "#7a9ac0" : "#fff1d0", "left", w * .48);
+      sm(padWords(b), x, y, 13, "#ffe04a", "left", w * .48); sm(what, x + w * .5, y, 13, what.startsWith("Also ") ? "#7a9ac0" : "#fff1d0", "left", w * .48);
     });
     return reg(0, 0, VW, VH, () => { showMoves = false; S.move(); });
   }
-  const q = [["Light, Light, Heavy", "Basic combo. Keep tapping as hits land"], ["Down + Heavy", "Launcher. Press Up to chase into the air"], ["Special", "Each fighter’s ranged move"], ["Down or Forward + Special", "Second special move"], ["Super", "Uses 1 bar of meter"], ["Tag", "Swap partner. The benched one heals"], ["Light + Heavy together", "Throw. Beats blocking"], ["Hold away", "Block"]];
+  const q = [["Light, Light, Heavy", "Basic combo. Keep tapping as hits land"], ["Down + Heavy", "Launcher. Press Up to chase into the air"], ["Special", "Each fighter’s ranged move"], ["Down or Forward + Special", "Second special move"], ["Super", "Uses 1 bar of meter"], ["Tag", "Swap partner. The benched one heals"], ["Light + Heavy together", "Throw. Beats blocking"], ["Hold away or Block key", "Block"]];
   q.forEach((r, i) => {
     const y = 70 + i * (n ? 32 : 22);
     sm(r[0], c[0], y, 14, "#ffe04a", "left", n ? VW - 52 : 196);
     sm(r[1], n ? c[0] : c[1] + 36, n ? y + 14 : y, 14, "#fff1d0", "left", n ? VW - 52 : VW - 280 - 2 * HM);
   });
   if (!n) {
-    sm("Controller: X light, Y heavy, B special, RB or RT super, LB or LT tag, A jump", c[0], 264, 14, "#4fe0c8", "left", VW - 68 - 2 * HM);
-    sm("Keyboard 1: WASD, F light, G heavy, H special, T super, R tag, P pause", c[0], 286, 14, "#4fe0c8", "left", VW - 68 - 2 * HM);
-    sm("Keyboard 2: arrows, J light, K heavy, L special, I super, U tag", c[0], 308, 14, "#4fe0c8", "left", VW - 68 - 2 * HM);
-  } else sm("Pad: X light, Y heavy, B special, RB super, LB tag", 26, 334, 13, "#4fe0c8", "left", VW - 52);
+    sm(padLine(), c[0], 264, 14, "#4fe0c8", "left", VW - 68 - 2 * HM);
+    sm("Keyboard 1: WASD, F light, G heavy, H special, T super, R tag, V block, B throw", c[0], 286, 14, "#4fe0c8", "left", VW - 68 - 2 * HM);
+    sm("Keyboard 2: arrows, J light, K heavy, L special, I super, U tag, M block, O throw", c[0], 308, 14, "#4fe0c8", "left", VW - 68 - 2 * HM);
+  } else sm(padLine(), 26, 334, 13, "#4fe0c8", "left", VW - 52);
   reg(0, 0, VW, VH, () => {
     showMoves = false;
     S.move();
@@ -124,6 +125,7 @@ function go2(m) {
     showMoves = true;
     return;
   }
+  if (m == "k") return openPad();
   if (m == "e") return Ed.open();
   if (m == "c") {
     const q = sv.tour;

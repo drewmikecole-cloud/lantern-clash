@@ -44,7 +44,7 @@ const SC = {
     camTo(1, 0);
     const mi = sv.tour ? [["Continue tour", "c"], ...MI] : MI, n = VW < 500, k = ease(clamp((kt - .35) / .65, 0, 1)) * (1 - ease(clamp(kz * 2.2, 0, 1)));
     scenery([0, 4]);
-    const x = HM + (n ? 16 : 30) - (1 - k) * 260, w = n ? 206 : 274, gap = mi.length > 7 ? 30 : mi.length > 6 ? 33 : 37, y0 = 82;
+    const x = HM + (n ? 16 : 30) - (1 - k) * 260, w = n ? 206 : 274, gap = mi.length > 8 ? 27 : mi.length > 7 ? 30 : mi.length > 6 ? 33 : 37, y0 = 82;
     const sh = G.createLinearGradient(0, 0, HM + w * 1.55, 0);
     sh.addColorStop(0, "rgba(3,16,23," + .93 * k + ")"); sh.addColorStop(.6, "rgba(3,16,23," + .62 * k + ")"); sh.addColorStop(1, "rgba(3,16,23,0)");
     G.fillStyle = sh; G.fillRect(0, 0, HM + w * 1.55, VH);
@@ -53,7 +53,7 @@ const SC = {
     if (mouse && k > .9) { const i = Math.floor((mouse.y - y0) / gap); if (mouse.x > x - 20 && mouse.x < x + w && mi[i] && i != cur) { cur = i; S.move(); } }
     mouse = null;
     mi.forEach((m, i) => {
-      const y = y0 + i * gap, on = i == cur, small = "dms".includes(m[1]), t = m[0] + (m[1] == "d" ? ": " + ["easy", "normal", "hard"][diff] : m[1] == "s" ? mute ? ": off" : ": on" : m[1] == "c" ? ", match " + (sv.tour.i + 1) : "");
+      const y = y0 + i * gap, on = i == cur, small = "dmsk".includes(m[1]), t = m[0] + (m[1] == "d" ? ": " + ["easy", "normal", "hard"][diff] : m[1] == "s" ? mute ? ": off" : ": on" : m[1] == "c" ? ", match " + (sv.tour.i + 1) : "");
       if (on) {
         const b = G.createLinearGradient(x, 0, x + w, 0); ["#f0602a", "#f0602a", "#e04a24", "#c43a20", "#8f2412"].forEach((v, q) => { b.addColorStop(q / 5, v); b.addColorStop((q + .99) / 5, v); });
         G.fillStyle = b; G.beginPath(); G.moveTo(-10, y + 2); G.lineTo(x + w - 8, y + 2); G.lineTo(x + w - 8, y + 8); G.lineTo(x + w, y + 8); G.lineTo(x + w, y + gap - 9); G.lineTo(x + w - 8, y + gap - 9); G.lineTo(x + w - 8, y + gap - 3); G.lineTo(-10, y + gap - 3); G.fill();
@@ -66,6 +66,7 @@ const SC = {
     if (sv.w + sv.l) sm("Won " + sv.w + "   Lost " + sv.l + "   Tours " + sv.t, VW - HM - 14, 24 + TM, 13, "#fff1d0", "right");
     G.globalAlpha = 1;
     if (editing) { regs = []; Ed.pad(ed[0], I[0]); return; }
+    if (padOpen) return padScreen();
     if (showMoves) {
       regs = [];
       moves2();
@@ -305,8 +306,9 @@ const SC = {
       G.fillStyle = "#04262bcc";
       G.fillRect(0, 0, VW, VH);
       if (showMoves) return moves2();
+      if (padOpen) return padScreen();
       tx2("Paused", VW / 2, 92, 36, "#ffd84a", "center", 5);
-      ["Resume", "How to fight", "Graphics: " + { auto: "Auto", high: "High", low: "Low" }[gfx], "Quit match"].forEach((t, i) => item2(t, VW / 2, 120 + i * 52, 240, i == pcur, [() => paused = false, () => showMoves = true, nextGfx, quit2][i], 42));
+      ["Resume", "How to fight", "Controller", "Graphics: " + { auto: "Auto", high: "High", low: "Low" }[gfx], "Quit match"].forEach((t, i) => item2(t, VW / 2, 112 + i * 45, 240, i == pcur, [() => paused = false, () => showMoves = true, openPad, nextGfx, quit2][i], 37));
     }
   },
   result() {

@@ -43,6 +43,7 @@ const load = () => {
   if ([0, 1, 2].includes(d.diff)) diff = d.diff;
   mute = d.mute === true;
   if (["auto", "high", "low"].includes(d.gfx)) gfx = d.gfx;
+  if (d.pad && typeof d.pad == "object") sv.pad = { map: d.pad.map, rumble: d.pad.rumble !== false };
   sv.w = num(d.w); sv.l = num(d.l); sv.t = num(d.t);
   const q = d.tour;
   if (q && [0, 1, 2].includes(q.i) && team(q.me) && Array.isArray(q.op) && q.op.length == 3 && q.op.every(team)) sv.tour = { i: q.i, me: q.me, op: q.op, rounds: ROUNDS.includes(q.rounds) ? q.rounds : 1 };
@@ -56,5 +57,5 @@ const set = (f, s) => {
 };
 const sm = (s, x, y, z, c, al, max) => tx2(s, x, y, z, c, al, 2, "body", max);
 const pc = {};
-const MI = [["Fight", "arcade"], ["Two players", "vs"], ["Training", "train"], ["Create a fighter", "e"], ["Difficulty", "d"], ["How to fight", "m"], ["Sound", "s"]];
+const MI = [["Fight", "arcade"], ["Two players", "vs"], ["Training", "train"], ["Create a fighter", "e"], ["Difficulty", "d"], ["How to fight", "m"], ["Controller", "k"], ["Sound", "s"]];
 const shuf = (a) => a.map((v) => [R(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]);

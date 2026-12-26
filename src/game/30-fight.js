@@ -105,6 +105,7 @@ function hurt2(a, v, m, x, y, isP) {
     v.hp = Math.max(1, v.hp - (v.c.shield ? 0 : Math.round(m.d * (m.school == "void" || m.school == "darkness" ? 0.35 : 0.08))));
     burst2(x, y, "#bfeaff", 16);
     S.block();
+    rumble(v.side, .25, 70);
     tv.mt = Math.min(300, tv.mt + 3);
     ta.mt = Math.min(300, ta.mt + 2);
     if (!isP) a.vx -= dr * 1.4;
@@ -129,6 +130,8 @@ function hurt2(a, v, m, x, y, isP) {
   burst2(x, y, big ? "#ff8a2b" : "#fff1a0", big ? 30 : 19);
   spark2(x, y, big ? 20 : 9, R() > 0.5 ? "#fff1d0" : a.mv && a.st == "atk" && a.mv.sup ? superGlow(a) : a.c.glow);
   v.fl = 4;
+  rumble(v.side, big ? .9 : .45, big ? 220 : 90);
+  rumble(a.side, big ? .35 : .15, big ? 120 : 60);
   if (ELEM[m.el]?.[1]) { const c = ELEM[m.el][1]; burst2(x, y, c, big ? 52 : 36); spark2(x, y, big ? 26 : 16, c); for (let i = 0; i < 12; i++) emit(x + (R() - .5) * 20, y + (R() - .5) * 20, (R() - .5) * 8, m.el == "fire" ? -1 - R() * 4 : (R() - .6) * 7, 18 + R() * 12, 14, i % 3 ? c : "#ffffff", 4 + R() * 3); }
   const e = STATUS[m.el];
   v.vx = dr * m.kb * (e && e.push || 1);
@@ -192,6 +195,12 @@ function ctl2(f) {
   };
   const free = !f.air && (f.st == "idle" || f.st == "walk" || f.st == "crouch"), can = f.st == "atk" && f.hit && f.t >= f.mv.s;
   if (free) f.dir = o.x >= f.x ? 1 : -1;
+  // Block button: stand and guard for as long as it is held
+  if (i.g && !f.air && (free || f.st == "block") && !(b.th > 0)) {
+    if (f.st != "block") { set(f, "block"); f.vx = 0; }
+    f.dir = o.x >= f.x ? 1 : -1; f.t = 0; f.sn = 3; f.vx *= .7;
+    return;
+  }
   const rk = free || f.st == "jump" ? 0 : can ? f.rk : 99;
   if (rk == 99) return;
   if (b.u > 0 && t.mt >= 100 && rk < 5 && !f.air) {
@@ -201,6 +210,10 @@ function ctl2(f) {
   if (b.t > 0 && !f.air) {
     b.t = 0;
     return tag2(f.side);
+  }
+  if (free && b.th > 0) {
+    b.th = 0;
+    return start2(f, M.TH);
   }
   if (free && b.l > 0 && b.h > 0) {
     b.l = b.h = 0;
@@ -427,7 +440,7 @@ function shots2() {
 function fight2() {
   T++;
   if (noteT > 0) noteT--;
-  if (ed[0].st || ed[1].st) {
+  if (!padOpen && (ed[0].st || ed[1].st)) {
     paused = !paused;
     pcur = 0;
     showMoves = false;

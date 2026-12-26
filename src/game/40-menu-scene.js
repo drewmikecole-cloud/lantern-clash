@@ -216,4 +216,4 @@ const camTo = (t, z) => {
   const go = (v, to, d) => calm ? to : v < to ? Math.min(to, v + d) : Math.max(to, v - d);
   kt = go(kt, t, 1 / 60); kz = go(kz, z, 1 / 58);
 };
-const DESC = { c: "Pick up your saved tour where you left it.", arcade: "Pick two fighters and win three matches.", vs: "Two players on this device.", train: "Practise combos with full meter.", e: "Turn a photo into a fighter, or design your own.", d: "How tough the computer fights.", m: "Moves, combos and controls.", s: "Turn music and effects on or off." };
+const DESC = { k: "See and change your controller buttons.", c: "Pick up your saved tour where you left it.", arcade: "Pick two fighters and win three matches.", vs: "Two players on this device.", train: "Practise combos with full meter.", e: "Turn a photo into a fighter, or design your own.", d: "How tough the computer fights.", m: "Moves, combos and controls.", s: "Turn music and effects on or off." };

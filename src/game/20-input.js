@@ -21,19 +21,18 @@ function kb2(m) {
   o.x = (key[m.R] ? 1 : 0) - (key[m.L] ? 1 : 0);
   o.y = (key[m.D] ? 1 : 0) - (key[m.U] ? 1 : 0);
   for (const b of B) o[b] = a(m[b]);
+  o.g = a(m.g);
   o.ok = a(m.ok);
   o.bk = a(m.bk);
   return o;
 }
 function gp2(p) {
-  const o = mk(), b = (i) => p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.4) ? 1 : 0, ax = p.axes[0] || 0, ay = p.axes[1] || 0;
+  const o = mk(), b = (i) => p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.4) ? 1 : 0, ax = p.axes[0] || 0, ay = p.axes[1] || 0, m = padMap(), fight = scene == "fight" && !paused;
   o.x = b(15) || ax > 0.45 ? 1 : b(14) || ax < -0.45 ? -1 : 0;
-  o.y = b(13) || ay > 0.5 ? 1 : b(12) || ay < -0.6 || scene == "fight" && !paused && b(0) ? -1 : 0;
-  o.l = b(2);
-  o.h = b(3);
-  o.s = b(1);
-  o.u = b(5) || b(7);
-  o.t = b(4) || b(6);
+  o.y = b(13) || ay > 0.5 ? 1 : b(12) || ay < -0.6 || fight && b(m.j) ? -1 : 0;
+  for (const k of ["l", "h", "s", "u", "t", "g", "th"]) o[k] = b(m[k]);
+  // Both triggers at once, as in other tag fighters, fires the super
+  if (fight && o.g && o.th) { o.u = 1; o.g = o.th = 0; }
   o.st = b(9);
   o.ok = b(0);
   o.bk = b(1);
@@ -61,6 +60,8 @@ function poll2() {
     b = mk();
   }
   const pg = ps.map(gp2);
+  padOf[0] = two && ps.length == 1 ? null : ps[0] || null;
+  padOf[1] = two ? ps.length == 1 ? ps[0] : ps[1] || null : null;
   if (two && pg.length == 1) {
     b = mix(b, pg[0]);
   } else {
@@ -85,10 +86,10 @@ function poll2() {
     }
   });
 }
-const B = ["l", "h", "s", "u", "t"], mk = () => ({ x: 0, y: 0, l: 0, h: 0, s: 0, u: 0, t: 0, st: 0, ok: 0, bk: 0 });
+const B = ["l", "h", "s", "u", "t", "th"], mk = () => ({ x: 0, y: 0, l: 0, h: 0, s: 0, u: 0, t: 0, th: 0, g: 0, st: 0, ok: 0, bk: 0 });
 const key = {}, tapped = {}, touched = {}, KM = [
-  { l: ["KeyF"], h: ["KeyG"], s: ["KeyH"], u: ["KeyT"], t: ["KeyR"], L: "KeyA", R: "KeyD", U: "KeyW", D: "KeyS", ok: ["KeyF", "Enter", "Space"], bk: ["KeyG", "Escape", "Backspace"] },
-  { l: ["KeyJ", "Numpad1"], h: ["KeyK", "Numpad2"], s: ["KeyL", "Numpad3"], u: ["KeyI", "Numpad5"], t: ["KeyU", "Numpad4"], L: "ArrowLeft", R: "ArrowRight", U: "ArrowUp", D: "ArrowDown", ok: ["KeyJ", "Numpad1"], bk: ["KeyK", "Numpad2"] }
+  { l: ["KeyF"], h: ["KeyG"], s: ["KeyH"], u: ["KeyT"], t: ["KeyR"], g: ["KeyV"], th: ["KeyB"], L: "KeyA", R: "KeyD", U: "KeyW", D: "KeyS", ok: ["KeyF", "Enter", "Space"], bk: ["KeyG", "Escape", "Backspace"] },
+  { l: ["KeyJ", "Numpad1"], h: ["KeyK", "Numpad2"], s: ["KeyL", "Numpad3"], u: ["KeyI", "Numpad5"], t: ["KeyU", "Numpad4"], g: ["KeyM", "Numpad0"], th: ["KeyO", "Numpad6"], L: "ArrowLeft", R: "ArrowRight", U: "ArrowUp", D: "ArrowDown", ok: ["KeyJ", "Numpad1"], bk: ["KeyK", "Numpad2"] }
 ];
 addEventListener("keydown", (e) => {
   if (editing || e.metaKey || e.ctrlKey) return;
