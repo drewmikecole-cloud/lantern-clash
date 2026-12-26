@@ -5,7 +5,8 @@ const SHRUNK = { time: 480, size: .3, zoom: .3, spd: 1.45, dmg: .85 };
 const TINY = { time: 300, size: .34, zoom: .34, spd: 1.5, tiny: 1 };
 const GIANTFIST = { time: 30, size: 1.8, zoom: 1.8 };
 const drawScale = (f) => (f.c.zm || 1) * (f.szk ?? 1);
-const sizeSheet = (f) => f.c.zm && f.base ? f.base : f.c;
+// A giant is drawn from its normal-size sheet and scaled up, keeping any change of skin or build
+const sizeSheet = (f) => !(f.c.zm && f.base) ? f.c : f.c.look === f.base.look ? f.base : (f.c.sheet ||= { ...f.base, look: f.c.look });
 // Shrink out of sight, toss the rival around, then grow back
 SUPERFX.shrinkstorm = (f) => {
   shake = 6;

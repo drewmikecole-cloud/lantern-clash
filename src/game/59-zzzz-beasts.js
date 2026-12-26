@@ -4,6 +4,7 @@ const beastColor = (f, k) => ((f.c.custom || {}).pcol || {})[k] || BEASTS[k];
 
 // One animal, standing at 0,0 and facing right. run/atk/air choose the pose.
 const beastDraw = (g, k, c, t, q = {}) => {
+  if (k == "gorilla" || k == "panther" || k == "bull") return MOREBEASTS[k](g, c, t, q);
   const hi = mixHex(c, "#ffffff", .34), lo = mixHex(c, "#000000", .38), ink2 = "#150d14", P2 = (p, col, w = 2) => pg(g, p, col, w);
   const eye = (x, y) => { g.fillStyle = ink2; g.fillRect(x - 1, y - 1, 7, 5); g.fillStyle = "#ffd83a"; g.fillRect(x, y, 4, 3); };
   if (k == "hawk") {

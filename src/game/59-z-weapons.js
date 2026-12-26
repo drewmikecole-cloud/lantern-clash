@@ -111,6 +111,7 @@ const gadShot = (g, p, d) => {
   }
   else if (s == "gcard0") { g.rotate(t * .35 * d); pg(g, [-8, -12, 8, -12, 8, 12, -8, 12], "#f8f4ea", 1.6); pg(g, [0, -6, 4, 0, 0, 6, -4, 0], st.c1, 0); g.strokeStyle = st.c1; g.lineWidth = 1.4; g.strokeRect(-6, -10, 12, 20); bloom(g, 0, 0, 20, st.c1, .5); }
   else if (s == "kwave") { g.scale(d, 1); bloom(g, 0, 0, 46, st.c1, .7); for (const [w, c] of [[13, "#160d14"], [9, st.c1], [3, "#ffffff"]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.ellipse(-12, 0, 22, 40, 0, -1.25, 1.25); g.stroke(); } }
+  else if (s == "mrock") { g.rotate(t * .16 * d); boulder(g, 0, 0, 30, 0); pg(g, [-10, 6, 6, 2, 14, 14, -4, 20], "#5a3a24", 0); }
   else if (s == "krock") { g.rotate(t * .3 * d); bloom(g, 0, 0, 30, "#7ab8ff", .5); pg(g, [-14, -4, -4, -14, 10, -10, 14, 3, 4, 14, -10, 8], "#7a5434", 2); pg(g, [-14, -4, -4, -14, 10, -10, 1, -3], "#a8784a", 0); }
   else if (s == "gcurve") { g.rotate(t * .5 * d); pg(g, [-16, 2, -9, -9, 3, -13, 16, -8, 5, -5, -3, 1, -6, 10], "#cfd8e6", 1.6); pg(g, [-6, 10, -3, 1, 4, 5, 0, 12], st.c1, 1); }
   else if (s == "gslug") { g.rotate(Math.atan2(p.vy, p.vx)); pg(g, [-10, -3, 4, -4, 10, 0, 4, 4, -10, 3], st.c1, 1); pg(g, [-4, -1.4, 6, 0, -4, 1.4], "#ffffff", 0); }

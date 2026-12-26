@@ -210,3 +210,125 @@ Object.assign(GFX, {
     blastAt(g, tx, ty, t - 100, c, 140); if (t >= 100) for (let i = 0; i < 3; i++) ringAt(g, tx, ty, (t - 100) * (14 - i * 3), (t - 100) * (14 - i * 3), i == 1 ? "#ffffff" : c, 4);
   }
 });
+
+// ---------- Shapeshifter ----------
+Object.assign(BEASTS, { gorilla: "#4a4650", panther: "#2c2838", bull: "#7a3a2a" });
+const paw = (g, pts, w, c) => { g.lineCap = "round"; line(g, pts, "#150d14", w + 4); line(g, pts, c, w); };
+const MOREBEASTS = {
+  gorilla: (g, c, t, q) => {
+    const hi = mixHex(c, "#ffffff", .3), lo = shade2(c, -.34), step = q.run ? Math.sin(t * .34) : 0, up = q.atk, skin = mixHex(c, "#c8a890", .6);
+    paw(g, [-26, -40, -34 - step * 14, -18, -30 - step * 20, -4], 17, lo); paw(g, up ? [14, -86, 46, -116, 40, -148] : [18, -76, 38 + step * 16, -44, 44 + step * 22, -8], 19, lo);
+    pg(g, [-46, -38, -44, -72, -14, -100, 22, -104, 42, -86, 36, -54, 8, -36, -24, -30], c, 2.4); pg(g, [-30, -72, -8, -92, 18, -94, 30, -84, 2, -80], hi, 0); pg(g, [8, -80, 34, -76, 30, -54, 8, -48], skin, 1.4);
+    paw(g, [-18, -38, -14 + step * 14, -18, -8 + step * 20, -4], 18, c); paw(g, up ? [24, -86, 66, -92, 80, -124] : [28, -78, 56 - step * 16, -46, 62 - step * 22, -8], 21, c);
+    pg(g, [14, -100, 20, -126, 34, -132, 52, -122, 56, -104, 46, -90, 24, -90], c, 2.4); pg(g, [34, -116, 56, -116, 58, -98, 46, -92, 32, -98], skin, 1.6); pg(g, [30, -122, 58, -120, 58, -114, 30, -114], lo, 0);
+    g.fillStyle = "#ffd83a"; g.fillRect(40, -113, 4, 3); g.fillRect(50, -113, 4, 3); g.fillStyle = "#150d14"; g.fillRect(49, -104, 3, 3); if (up) pg(g, [40, -100, 56, -100, 48, -92], "#150d14", 0);
+  },
+  panther: (g, c, t, q) => {
+    const hi = mixHex(c, "#ffffff", .3), lo = shade2(c, -.34), step = q.run ? Math.sin(t * .4) : 0, air = q.air, w = Math.sin(t * .14) * 8;
+    const leg = (x, s, col) => paw(g, [x, -36, x + (air ? (x > 0 ? 20 : -20) : s * 14), air ? -24 : -18, x + (air ? (x > 0 ? 42 : -40) : s * 24), air ? -18 : -4], 8, col);
+    paw(g, [-40, -46, -66, -40 + w, -84, -52 + w, -88, -72 + w], 6, c);
+    leg(-30, -step, lo); leg(22, step, lo);
+    pg(g, [-46, -46, -34, -60, -8, -54, 20, -62, 40, -54, 36, -34, 10, -28, -18, -32, -38, -30], c, 2.4); pg(g, [-34, -54, -10, -50, 18, -57, 34, -52, 6, -46], hi, 0);
+    leg(-22, step, c); leg(32, -step, c);
+    pg(g, [28, -56, 34, -74, 42, -66, 50, -76, 56, -64, 70, -56, 68, -44, 52, -38, 34, -42], c, 2.4); pg(g, [52, -52, 70, -54, 68, -44, 52, -40], mixHex(c, "#ffffff", .25), 1.2);
+    g.fillStyle = "#7aff8a"; g.fillRect(48, -61, 5, 3); g.fillStyle = "#150d14"; g.fillRect(66, -56, 5, 4); if (q.atk) { for (const x of [56, 63]) pg(g, [x, -44, x + 4, -44, x + 2, -36], "#ffffff", 0); }
+  },
+  bull: (g, c, t, q) => {
+    const hi = mixHex(c, "#ffffff", .28), lo = shade2(c, -.34), step = q.run ? Math.sin(t * .44) : 0;
+    const leg = (x, s, col) => { paw(g, [x, -42, x + s * 16, -22, x + s * 24, -6], 10, col); pg(g, [x + s * 24 - 6, -8, x + s * 24 + 8, -8, x + s * 24 + 9, 0, x + s * 24 - 7, 0], "#3a2a20", 1.4); };
+    paw(g, [-48, -66, -66, -52 + Math.sin(t * .2) * 8, -68, -30], 4, c);
+    leg(-32, -step, lo); leg(26, step, lo);
+    pg(g, [-50, -68, -26, -82, 6, -92, 34, -86, 46, -62, 32, -40, -10, -36, -42, -40], c, 2.4); pg(g, [-32, -76, 4, -86, 28, -82, 6, -72], hi, 0);
+    leg(-22, step, c); leg(34, -step, c);
+    pg(g, [32, -78, 54, -80, 72, -62, 74, -44, 60, -38, 40, -48], c, 2.4); pg(g, [58, -54, 74, -52, 74, -42, 60, -38], mixHex(c, "#f0c8b0", .55), 1.4);
+    for (const [s, col] of [[-1, "#cfc4a8"], [1, "#f4ecd4"]]) pg(g, [46 + s * 6, -76, 52 + s * 14, -96, 68 + s * 8, -92, 58 + s * 10, -88, 56 + s * 6, -74], col, 1.6);
+    g.fillStyle = "#ff3a2a"; g.fillRect(56, -68, 5, 3); g.fillStyle = "#150d14"; g.fillRect(70, -48, 3, 3);
+  }
+};
+const GORILLA = { beast: "gorilla", time: 540, dmg: 1.3, def: .75, spd: .9, size: 1.1 }, PANTHER = { beast: "panther", time: 540, dmg: 1.12, spd: 1.55 };
+const spirit = (f, k, life, kind, more = {}) => place(f, k, life, { st: sst(f, beastColor(f, kind)), ...more });
+Object.assign(ABILITIES, {
+  gorillaform: { n: "Gorilla form", t: "Turn into a gorilla: heavy hands and a thick hide. Press again to change back.", kind: "beast", form: GORILLA },
+  pantherform: { n: "Panther form", t: "Turn into a very fast panther. Press again to change back.", kind: "beast", form: PANTHER },
+  bullrush: { n: "Bull rush", t: "A spirit bull thunders through and tosses the rival. Jump over it.", kind: "beastfx", s: 14, r: 28, go: (f) => spirit(f, "kbull", 50, "bull", { x: f.x - f.dir * 60, step: (e, o) => { e.x += e.dir * 15; if (e.t % 3 == 0) spark2(e.x - e.dir * 50, 0, 4, "#d8c8a8", 3); if (!e.hit && Math.abs(o.x - e.x) < 62 && o.y > -90) e.hit = rhit(e, o, 90, { la: -12, kb: 9 }); } }) },
+  pounce: { n: "Panther pounce", t: "A spirit panther leaps onto the rival.", kind: "beastfx", s: 9, r: 24, go: (f) => { const o = A(1 - f.side); spirit(f, "kpounce", 34, "panther", { x0: f.x, x1: clamp((o.x - f.x) * f.dir > 0 ? o.x : f.x + f.dir * 260, 30, SW - 30), step: (e, q) => { if (e.t == 20 && Math.abs(q.x - e.x1) < 80 && q.y > -110) rhit(e, q, 78, { kb: 6, st: 28 }); } }); } },
+  gsmash: { n: "Gorilla pound", t: "A spirit gorilla pounds the floor in front of you.", kind: "beastfx", s: 12, r: 30, go: (f) => spirit(f, "kpound", 40, "gorilla", { x: clamp(f.x + f.dir * 90, 40, SW - 40), step: (e, o) => { if (e.t == 14 || e.t == 26) { shake = 11; if (!o.air && Math.abs(o.x - e.x) < 175) rhit(e, o, 46, { kb: e.t == 26 ? 6 : 1, st: 24 }); } } }) }
+});
+for (const id of ["hawkform", "bearform", "wolfform", "gorillaform", "pantherform", "bearswipe", "bearcharge", "bullrush", "pounce", "gsmash"]) ABILITIES[id].shifter = 1;
+
+const HERD = ["bull", "wolf", "bear", "panther", "gorilla", "bull"];
+SUPERFX.stampede = (f) => { shake = 8; place(f, "kherd", 120, { st: sst(f, "#ffd86a"), x0: f.dir > 0 ? -90 : SW + 90, got: [], step: (e, o) => {
+  if (e.t < 100) shake = Math.max(shake, 4);
+  HERD.forEach((k, i) => { const x = e.x0 + e.dir * (e.t * 14 - i * 120); if (!e.got[i] && Math.abs(o.x - x) < 56) { e.got[i] = 1; const last = i == HERD.length - 1; rhit(e, o, last ? 130 : 38, { rk: 5, st: 34, kb: last ? 9 : .3, ...(last ? { la: -11 } : {}) }); shake = 10; burst2(o.x, o.y - 60, "#ffffff", 30); } });
+} }); };
+
+// ---------- Brute ----------
+const rageCol = (f) => ((f.c.custom || {}).pcol || {}).brute || "#5aa84a";
+const rageForm = (f) => { const c = f.base || f.c; return { time: 600, size: 1.42, zoom: 1.42, dmg: 1.35, def: .65, spd: 1.05, glow: rageCol(f), look: c.look && { build: "heavy", col: { ...c.look.col, skin: rageCol(f) } } }; };
+const rage = (f) => { transform(f, rageForm(f)); shake = 10; burst2(f.x, f.y - 70, rageCol(f), 50); };
+const umake = (f, k, life, more = {}) => place(f, k, life, { st: { ...sst(f, rageCol(f)), c1: rageCol(f), sup: false }, ...more });
+const quake = (e, o, x, t0, d, speed = 12) => { if (e.t > t0 && !e.hit && !o.air && Math.abs(Math.abs(o.x - x) - (e.t - t0) * speed) < 36) e.hit = rhit(e, o, d, { la: -10 }); };
+const BRUTE = {
+  mrage: ["Rage", "Swell up huge: hit harder and shrug off damage for a while.", 14, 12, 720, (f) => { rage(f); umake(f, "krage", 36, { step: () => {} }); }],
+  msmash: ["Ground smash", "Both fists into the floor. Jump the shockwave.", 16, 26, 210, (f) => umake(f, "ksmash", 36, { x: f.x + f.dir * 40, step: (e, o) => { if (e.t == 2) shake = 14; quake(e, o, e.x, 1, 82); } })],
+  mclap: ["Thunder clap", "Clap so hard the air blows the rival back.", 14, 24, 240, (f) => umake(f, "kclap", 30, { step: (e, o) => { if (e.t == 6) { shake = 11; if (inFront(e, o, -20, 330)) rhit(e, o, 62, { kb: 15, st: 30 }); } } })],
+  mleap: ["Leap slam", "Jump high and come down on top of them.", 6, 40, 300, (f, o) => umake(f, "kleap", 62, { x0: f.x, x1: clamp(o.x - f.dir * 40, 28, SW - 28), step: (e, q) => {
+    const m = e.f;
+    if (e.t <= 28) { if (m.st == "hit" || m.st == "fall" || m.st == "down") { e.life = e.t; return; } const k = e.t / 28; m.x = lerp(e.x0, e.x1, k); m.y = Math.min(0, -Math.sin(Math.PI * k) * 150); m.air = e.t < 28; m.vx = m.vy = 0; if (e.t == 28) { e.x = m.x + e.dir * 30; shake = 14; burst2(e.x, -6, "#d8c8a8", 60); } }
+    else quake(e, q, e.x, 28, 88);
+  } })],
+  mboulder: ["Boulder throw", "Rip up a boulder and hurl it.", 20, 24, 240, (f, o) => gshot(f, "mrock", { x: f.x + f.dir * 30, y: f.y - 130, vx: f.dir * 11, vy: clamp((o.y - f.y + 60) / Math.max(10, Math.abs(o.x - f.x) / 11), -4, 7), r: 30, d: 90 })],
+  mcharge: ["Wrecking charge", "Lower your shoulder and run them over.", 10, 30, 210, (f) => umake(f, "kcharge", 28, { step: (e, o) => { const q = e.f; if (q.st == "hit" || q.st == "fall" || q.st == "down") { e.life = e.t; return; } if (!e.hit) { q.x = clamp(q.x + e.dir * 13, 28, SW - 28); if (e.t % 3 == 0) spark2(q.x - e.dir * 30, 0, 4, "#d8c8a8", 3); if (Math.abs(o.x - q.x) < 76 && o.y > -110) { e.hit = rhit(e, o, 80, { kb: 14, la: -8 }); shake = 12; } } } })],
+  mgrab: ["Grab and slam", "Seize a close rival, swing them over and slam them.", 10, 34, 330, (f) => umake(f, "kgrab", 46, { step: (e, o) => {
+    const q = e.f; if (e.v && (e.v != o || o.hp <= 0)) { e.life = e.t; return; }
+    if (e.t == 3) { if (inFront(e, o, -20, 120) && rhit(e, o, 18, { kb: 0, st: 40 }) === true) e.v = o; else { e.life = 8; return; } }
+    if (!e.v) return;
+    if (e.t < 16) holdAt(o, q.x + e.dir * lerp(70, 0, (e.t - 3) / 13), lerp(o.y, -150, .25));
+    else if (e.t < 28) { const k = (e.t - 16) / 12; holdAt(o, q.x - e.dir * 100 * Math.sin(k * Math.PI / 2), -150 * Math.cos(k * Math.PI / 2)); }
+    else if (e.t == 28) { o.y = -2; shake = 14; e.x = o.x; burst2(o.x, -6, "#d8c8a8", 50); rhit(e, o, 84, { kb: 4, la: -8 }); }
+  } })]
+};
+for (const [set2, tag] of [[BRUTE, "brute"]]) for (const id in set2) {
+  const [n, t, s, r, cd, go] = set2[id];
+  GADGETS[id] = set2[id];
+  SPELLS["g_" + id] = { n, t, s, r, cd, go, gad: true };
+  ABILITIES["g_" + id] = { n, t, kind: "spell", spell: "g_" + id, gad: true, [tag]: 1 };
+}
+
+SUPERFX.rampage = (f) => { rage(f); place(f, "kramp", 140, { st: { ...sst(f, rageCol(f)), c1: rageCol(f) }, hits: [], step: (e, o) => {
+  const t = e.t, q = e.f;
+  if (e.v && (e.v != o || o.hp <= 0)) { e.life = Math.min(e.life, t + 6); return; }
+  if (t > 6 && t < 24) q.x = clamp(lerp(q.x, o.x - e.dir * 74, .25), 28, SW - 28);
+  if (t == 24) { if (Math.abs(o.x - q.x) > 130 || rhit(e, o, 20, { rk: 5, kb: 0, st: 40 }) !== true) { e.life = t + 8; return; } e.v = o; q.x = clamp(q.x, 150, SW - 150); }
+  if (!e.v || t <= 24 || t > 112) return;
+  q.vx = 0;
+  // Overhead, then down on one side, then over to the other
+  const i = Math.floor((t - 24) / 18), k = (t - 24 - i * 18) / 18, side = i % 2 ? -1 : 1;
+  if (i < 4) {
+    const from = i ? -side : .7, a = k < .55 ? lerp(from * Math.PI / 2, 0, k / .55) : lerp(0, side * Math.PI / 2, ((k - .55) / .45) ** 2);
+    q.dir = a * e.dir >= 0 ? e.dir : -e.dir; holdAt(o, q.x + Math.sin(a) * e.dir * 112, -Math.cos(a) * 150);
+  }
+  if (t > 24 && (t - 24) % 18 == 0 && i <= 4 && i > 0) { const s = (i - 1) % 2 ? -1 : 1, x = q.x + s * e.dir * 112; o.x = clamp(x, 30, SW - 30); o.y = -2; e.hits.push([o.x, t]); shake = 15; burst2(o.x, -6, "#d8c8a8", 50); rhit(e, o, 26, { rk: 5, kb: 0, st: 30 }); }
+  if (t > 96 && t <= 112) { q.dir = e.dir; holdAt(o, q.x + e.dir * lerp(-112, 60, (t - 96) / 16), -lerp(10, 190, Math.sin((t - 96) / 16 * Math.PI / 2))); }
+  if (t == 112) { shake = 20; e.hits.push([o.x, t]); burst2(o.x, o.y - 60, e.st.c1, 80); rhit(e, o, 120, { rk: 5, kb: 12, la: -6, st: 30 }); }
+} }); };
+
+const cracks = (g, x, len, a) => { g.save(); g.globalAlpha *= a; for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1, l = len * (.4 + i * .08); line(g, [x, FL + 3, x + s * l * .5, FL + 2 + (i % 3) * 5, x + s * l, FL + 1 + (i % 4) * 4], "#160d14", 4); } g.restore(); };
+const debris = (g, x, age, n = 10) => { if (age < 0 || age > 24) return; for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1; boulder(g, x + s * (10 + i * 7 + age * (2 + i % 3)), FL - age * (7 - i % 4) + age * age * .3, 4 + i % 3 * 2, age * .3 + i); } };
+const slamFx = (g, x, age, c, big = 1) => { if (age < 0 || age > 30) return; cracks(g, x, 70 * big * Math.min(1, age / 4), 1 - age / 30); debris(g, x, age, 8 * big); ringAt(g, x, FL + 2, 20 + age * 8 * big, 6 + age, c, 5 * (1 - age / 30) + 1); blastAt(g, x, FL - 14, age, "#fff0d0", 46 * big); };
+Object.assign(GFX, {
+  kbull: (g, e, x) => ghostBeast(g, e, "bull", x, FL, 1.25, { run: true }),
+  kpounce: (g, e) => { const k = clamp(e.t / 20, 0, 1), x = lerp(e.x0, e.x1, k); ghostBeast(g, e, "panther", x, FL - Math.sin(Math.PI * k) * 110, 1.2, { air: k < 1, atk: true }); if (e.t >= 20) for (let i = 0; i < 3; i++) cutLine(g, e.x1, FL - 70 + (i - 1) * 16, .8, 60, "#ffffff", (e.t - 20) / 12); },
+  kpound: (g, e, x) => { ghostBeast(g, e, "gorilla", x - e.dir * 30, FL - (e.t % 12 < 6 ? 6 : 0), 1.25, { atk: e.t % 12 < 7 }); for (const at of [14, 26]) slamFx(g, x + e.dir * 20, e.t - at, e.st.c1); },
+  kherd: (g, e) => {
+    veil(g, "#1a0c02", .3 * Math.min(1, e.t / 8, Math.max(0, e.life - e.t) / 14));
+    HERD.forEach((k, i) => { const x = e.x0 + e.dir * (e.t * 14 - i * 120); if (x < -130 || x > SW + 130) return; const c = beastColor(e.f, k); g.save(); g.translate(x, FL - Math.abs(Math.sin(e.t * .4 + i)) * 10); g.scale(e.dir * 1.3, 1.3); bloom(g, 0, -55, 80, "#ffd86a", .3); beastDraw(g, k, c, e.t + i * 5, { run: true }); g.restore(); for (let j = 0; j < 4; j++) orb3(g, x - e.dir * (70 + j * 22), FL - 4 - ((e.t * 3 + j * 9) % 24), 9 - j, "#a89478"); });
+  },
+  krage: (g, e) => { const f = e.f, c = e.st.c1; for (let i = 0; i < 3; i++) { const r = (e.t * 6 + i * 36) % 110; g.save(); g.globalAlpha *= 1 - r / 110; ringAt(g, f.x, f.y + FL - 70, r, r * 1.2, c, 4); g.restore(); } cglow(g, f.x, f.y + FL - 70, 110, c, 1 - e.t / e.life); cracks(g, f.x, 80, 1 - e.t / e.life); },
+  ksmash: (g, e, x) => { slamFx(g, x, e.t - 1, e.st.c1, 1.6); const r = (e.t - 1) * 12; if (r < 340) for (const s of [-1, 1]) pg(g, [x + s * r - 14, FL, x + s * r, FL - 46 * (1 - r / 400), x + s * r + 14, FL], "#a8784a", 2); },
+  kclap: (g, e) => { const f = e.f, x = f.x + e.dir * 40, y = f.y + FL - 80, c = e.st.c1; blastAt(g, x, y, e.t - 4, "#ffffff", 70); for (let i = 0; i < 4; i++) { const d = (e.t - 5 - i * 2) * 20; if (d > 0 && d < 340) { g.save(); g.globalAlpha *= 1 - d / 360; arcs(g, x + e.dir * d, y, e.dir, 34 + d * .25, "#ffffff", 9); arcs(g, x + e.dir * d, y, e.dir, 34 + d * .25, c, 3); g.restore(); } } },
+  kleap: (g, e, x) => { if (e.t < 28) { const m = e.f; for (let i = 0; i < 4; i++) line(g, [m.x - 24 + i * 16, m.y + FL - 120 - i % 2 * 20, m.x - 24 + i * 16, m.y + FL - 160 - i % 2 * 20], "#ffffff", 3); ringAt(g, e.x1, FL + 2, 60 - e.t, 10, e.st.c1, 3); } else slamFx(g, e.x, e.t - 28, e.st.c1, 1.5); },
+  kcharge: (g, e) => { const f = e.f, c = e.st.c1; for (let i = 0; i < 7; i++) line(g, [f.x - e.dir * (20 + i % 3 * 12), f.y + FL - 120 + i * 17, f.x - e.dir * (80 + i % 4 * 22), f.y + FL - 120 + i * 17], i % 2 ? c : "#ffffff", 3); cglow(g, f.x + e.dir * 40, f.y + FL - 76, 50, c, .8); },
+  kgrab: (g, e) => { if (e.t >= 28 && e.v) slamFx(g, e.x, e.t - 28, e.st.c1, 1.4); },
+  kramp: (g, e) => { const c = e.st.c1, f = e.f, t = e.t; veil(g, "#061004", .2 * Math.min(1, t / 8, Math.max(0, e.life - t) / 14)); cglow(g, f.x, f.y + FL - 70, 120, c, .45); for (const [x, at] of e.hits) if (at < 112) slamFx(g, x, t - at, c, 1.4); else blastAt(g, x, FL - 150, t - at, c, 140); if (e.v && t < 112) { const o = e.v, s0 = [f.x + f.dir * 14, FL + f.y - 112], h = [o.x, FL + o.y - 26], el2 = [(s0[0] + h[0]) / 2, (s0[1] + h[1]) / 2 + 14]; paw(g, [...s0, ...el2], 15, c); paw(g, [...el2, ...h], 18, c); line(g, [s0[0], s0[1] - 4, el2[0], el2[1] - 5], mixHex(c, "#ffffff", .35), 4); pg(g, [h[0] - 13, h[1] - 9, h[0] - 4, h[1] - 15, h[0] + 12, h[1] - 9, h[0] + 13, h[1] + 8, h[0] - 3, h[1] + 14, h[0] - 14, h[1] + 6], c, 2.4); } },
+});
