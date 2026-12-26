@@ -49,7 +49,7 @@ const cleanC = (d) => {
   const L = d.look || {}, m = d.moves || {};
   n.look = cleanLook(L);
   if (Array.isArray(d.fits) && d.fits.length) {
-    n.fits = d.fits.slice(0, MAXFITS).map((q, i) => ({ n: String(q && q.n || "Outfit " + (i + 1)).slice(0, 18), look: cleanLook((q && q.look) || {}) }));
+    n.fits = d.fits.slice(0, MAXFITS).map((q, i) => ({ n: String(q && q.n || "Outfit " + (i + 1)).slice(0, 18), look: cleanLook((q && q.look) || {}), moves: cleanC({ look: {}, moves: (q && q.moves) || m }).moves }));
     n.wear = clamp(d.wear | 0, 0, n.fits.length - 1);
   }
   for (const k in OPTS) if (OPTS[k].includes(m[k])) n.moves[k] = m[k];
@@ -118,9 +118,12 @@ const install = () => {
 };
 const copyLook = (l) => JSON.parse(JSON.stringify(l));
 // Change clothes: keep what's on now in its own place, then put the other outfit on
-const wearFit = (d, i) => { d.fits[d.wear].look = copyLook(d.look); d.wear = i; d.look = copyLook(d.fits[i].look); };
-const addFit = (d) => { if (!d.fits) { d.fits = [{ n: "Outfit 1", look: copyLook(d.look) }]; d.wear = 0; } if (d.fits.length >= MAXFITS) return; let k = d.fits.length + 1; while (d.fits.some((q) => q.n == "Outfit " + k)) k++; d.fits[d.wear].look = copyLook(d.look); d.fits.push({ n: "Outfit " + k, look: copyLook(d.look) }); d.wear = d.fits.length - 1; };
-const dropFit = (d) => { if (!d.fits || d.fits.length < 2) return; d.fits.splice(d.wear, 1); d.wear = Math.max(0, d.wear - 1); d.look = copyLook(d.fits[d.wear].look); };
+const copyMoves = (m) => JSON.parse(JSON.stringify(m));
+const keepFit = (d) => { const q = d.fits[d.wear]; q.look = copyLook(d.look); q.moves = copyMoves(d.moves); };
+const putOn = (d, i) => { d.wear = i; d.look = copyLook(d.fits[i].look); d.moves = copyMoves(d.fits[i].moves || d.moves); };
+const wearFit = (d, i) => { keepFit(d); putOn(d, i); };
+const addFit = (d) => { if (!d.fits) { d.fits = [{ n: "Outfit 1", look: copyLook(d.look), moves: copyMoves(d.moves) }]; d.wear = 0; } if (d.fits.length >= MAXFITS) return; let k = d.fits.length + 1; while (d.fits.some((q) => q.n == "Outfit " + k)) k++; keepFit(d); d.fits.push({ n: "Outfit " + k, look: copyLook(d.look), moves: copyMoves(d.moves) }); d.wear = d.fits.length - 1; };
+const dropFit = (d) => { if (!d.fits || d.fits.length < 2) return; d.fits.splice(d.wear, 1); putOn(d, Math.max(0, d.wear - 1)); };
 const saveC = () => { try { localStorage.setItem(CKEY, JSON.stringify(customs)); return true; } catch (e) { return false; } };
 const loadC = () => { try { const d = JSON.parse(localStorage.getItem(CKEY)); if (Array.isArray(d)) customs = d.slice(0, MAXC).map(cleanC); } catch (e) {} install(); };
 const customBack = (g, d, x, y, t, f) => {

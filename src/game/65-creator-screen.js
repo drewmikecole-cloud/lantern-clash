@@ -93,7 +93,7 @@ const Ed = (() => {
       const d = D(), fits = d.fits || [{ n: "Outfit 1" }], worn = d.wear || 0;
       return [el("p", {}, "Each outfit keeps its own look. Changes you make on the other Look tabs go to the outfit that is on. Moves stay the same."),
         el("div", { className: "cards" }, fits.map((q, i) => btn([q.n, el("small", {}, i == worn ? "Wearing now" : "Tap to wear")], () => { if (i == worn) return; change(() => wearFit(D(), i)); draw(); }, { id: "fit-" + i, "aria-pressed": i == worn }))),
-        el("div", { className: "crow" }, btn("Add new outfit", () => { change(() => addFit(D())); say3("Copied. Now change it on the other Look tabs."); draw(); }, { id: "fit-add", className: "go", disabled: fits.length >= MAXFITS }), d.fits && fits.length > 1 ? btn("Delete this outfit", () => { change(() => dropFit(D())); say3("Deleted. Undo brings it back."); draw(); }, { id: "fit-drop" }) : null),
+        el("div", { className: "crow" }, btn("Add new outfit", () => { change(() => addFit(D())); say3("Copied. Changes to looks and moves now stay on this outfit."); draw(); }, { id: "fit-add", className: "go", disabled: fits.length >= MAXFITS }), d.fits && fits.length > 1 ? btn("Delete this outfit", () => { change(() => dropFit(D())); say3("Deleted. Undo brings it back."); draw(); }, { id: "fit-drop" }) : null),
         d.fits ? el("h3", {}, "Name of this outfit") : null, d.fits ? el("input", { type: "text", id: "fit-name", value: d.fits[worn].n, "aria-label": "Outfit name", autocomplete: "off", maxLength: 18, oninput: (e) => change(() => { D().fits[D().wear].n = e.target.value.trim() || "Outfit"; }, "fit-name") }) : null];
     },
     photo: photoPane,
