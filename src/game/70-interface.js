@@ -164,6 +164,7 @@ function toSelect() {
   cs = [preset != null && CH[preset] ? preset : Math.min(cs[0], CH.length - 1), 4];
   if (pick[0].length && pick[0].length < match.size) cs[0] = 0;
   while (pick[0].length < match.size && pick[0].includes(cs[0])) cs[0] = (cs[0] + 1) % CH.length;
+  onRnd[0] = onRnd[1] = false;
   scene = "select";
   S.ok();
   T = 0;

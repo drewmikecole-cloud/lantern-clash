@@ -2,6 +2,18 @@
 // -1 is a random map
 let mapPick = -1, mapCur = 0;
 const mapFor = () => mapPick >= 0 && mapPick < ST.length ? mapPick : R() * ST.length | 0;
+// The roster shows a random tile between the built-in fighters and your own
+const onRnd = [false, false];
+const rosterLen = () => CH.length + (CH.length > BASE ? 1 : 0);
+const rosterAt = (p) => onRnd[p] ? BASE : cs[p] >= BASE && CH.length > BASE ? cs[p] + 1 : cs[p];
+const rosterGo = (p, pos) => { onRnd[p] = CH.length > BASE && pos == BASE; if (!onRnd[p]) cs[p] = CH.length > BASE && pos > BASE ? pos - 1 : pos; };
+// Picks one of your own fighters that this side doesn't have yet
+const pickRandom = (p) => {
+  const pool = CH.map((_, i) => i).filter((i) => i >= BASE && !pick[p].includes(i));
+  if (!pool.length || pick[p].length >= match.size) return;
+  const i = pool[R() * pool.length | 0];
+  onRnd[p] = false; cs[p] = i; choose2(p, i);
+};
 const SC = {
   title() {
     T++;
@@ -98,20 +110,22 @@ const SC = {
     actor(L, c.cx - c.half, c.feet, c.s, 1);
     actor(RT, c.cx + c.half, c.feet, c.s, -1, dim);
     // Roster rises from the bottom; with many fighters it is split into pages
-    const N = CH.length, room = VW - 2 * HM - 12, one = (room - 8 - (N - 1) * 4) / N, rows = one < 40 ? 2 : 1;
+    const N = rosterLen(), room = VW - 2 * HM - 12, one = (room - 8 - (N - 1) * 4) / N, rows = one < 40 ? 2 : 1;
     let per = Math.ceil(N / rows), cw = rows > 1 ? Math.min(40, room / per - 4) : Math.min(62, one);
     const paged = cw < 30;
     if (paged) { cw = 36; per = Math.floor((room - 76) / 40); }
-    const size2 = paged ? per * 2 : N, at0 = two ? cs[0] : cs[side], page = Math.floor(at0 / size2), from = page * size2;
+    const size2 = paged ? per * 2 : N, at0 = rosterAt(two ? 0 : side), page = Math.floor(at0 / size2), from = page * size2;
     const gx = VW / 2 - (cw * per + (per - 1) * 4) / 2, gy = VH - (cw + 4) * rows - 8 - BM + (1 - k) * 110;
     const f = G.createLinearGradient(0, gy - 74, 0, VH); f.addColorStop(0, "rgba(3,16,23,0)"); f.addColorStop(.62, "rgba(3,16,23," + .85 * k + ")"); f.addColorStop(1, "rgba(3,16,23," + .96 * k + ")");
     G.fillStyle = f; G.fillRect(0, gy - 74, VW, VH);
     for (let i = from; i < Math.min(N, from + size2); i++) {
-      const j = i - from, x = gx + j % per * (cw + 4), hot = [0, 1].map((p) => (two || p == side) && cs[p] == i && !full(p)), y = gy + (j / per | 0) * (cw + 4) - ((hot[0] || hot[1]) && rows < 2 ? 5 : 0);
+      const id = N > CH.length ? i == BASE ? -1 : i > BASE ? i - 1 : i : i;
+      const j = i - from, x = gx + j % per * (cw + 4), hot = [0, 1].map((p) => (two || p == side) && rosterAt(p) == i && !full(p)), y = gy + (j / per | 0) * (cw + 4) - ((hot[0] || hot[1]) && rows < 2 ? 5 : 0);
       box2(x, y, cw, cw, OUT, 2);
-      G.drawImage(port2(i, 124, 124), x, y, cw, cw);
+      if (id >= 0) G.drawImage(port2(id, 124, 124), x, y, cw, cw);
+      else { box2(x + 1, y + 1, cw - 2, cw - 2, "#5a2a8a", 0); tx2("?", x + cw / 2, y + cw * .62, cw * .55, "#ffe04a", "center", 3); sm("Random", x + cw / 2, y + cw - 3, 12, "#fff1d0", "center", cw - 2); }
       for (const p of [0, 1]) {
-        const at = pick[p].indexOf(i);
+        const at = pick[p].indexOf(id);
         if (at >= 0) {
           G.fillStyle = p ? "#c93768e6" : "#137a70e6";
           G.fillRect(x, y + (p ? 0 : cw - 15), cw, 15);
@@ -121,11 +135,12 @@ const SC = {
       }
       if (k > .8) reg(x - 2, y - 2, cw + 4, cw + 4, () => {
         const p = !full(0) ? 0 : rival ? 1 : 0;
-        if (cs[p] == i) choose2(p, i);
-        else { cs[p] = i; S.move(); }
+        if (id < 0) pickRandom(p);
+        else if (cs[p] == id && !onRnd[p]) choose2(p, id);
+        else { onRnd[p] = false; cs[p] = id; S.move(); }
       });
     }
-    const turnPage = (d) => { const p = two && full(0) ? 1 : side, pages = Math.ceil(N / size2); cs[p] = ((page + d + pages) % pages) * size2; S.move(); };
+    const turnPage = (d) => { const p = two && full(0) ? 1 : side, pages = Math.ceil(N / size2); rosterGo(p, ((page + d + pages) % pages) * size2); S.move(); };
     if (paged && k > .8) { item2("<", gx - 22, gy + 20, 30, false, () => turnPage(-1), 34); item2(">", VW - gx + 22, gy + 20, 30, false, () => turnPage(1), 34); }
     G.globalAlpha = k;
     const what = (p) => size < 2 || !pick[p].length ? "Choose your fighter" : "Choose tag partner " + pick[p].length;
@@ -149,12 +164,12 @@ const SC = {
     }
     if (ready && k > .8) item2("Pick", VW / 2, gy - 44, 96, true, () => {
       const p = !full(0) ? 0 : 1;
-      choose2(p, cs[p]);
+      if (onRnd[two ? p : side]) pickRandom(two ? p : side); else choose2(p, cs[p]);
     }, 32);
     // Custom fighters with more than one outfit can change before the fight
     {
       const p = !full(0) ? 0 : 1, i = cs[two ? p : side], d = customs[i - BASE];
-      if (ready && d && d.fits && d.fits.length > 1 && k > .8) {
+      if (ready && !onRnd[two ? p : side] && d && d.fits && d.fits.length > 1 && k > .8) {
         const next = () => { wearFit(d, (d.wear + 1) % d.fits.length); saveC(); install(); S.move(); };
         item2(d.fits[d.wear].n + "  >", VW / 2, gy - 80, 190, false, next, 30);
         if (ed[0].t || two && ed[1].t) next();
@@ -168,10 +183,10 @@ const SC = {
       if (!full(s)) {
         if (e.x || e.y) {
           const d = e.x || e.y * per;
-          do cs[s] = (cs[s] + d % N + N) % N; while (pick[s].includes(cs[s]) && e.x);
+          do rosterGo(s, (rosterAt(s) + d % N + N) % N); while (!onRnd[s] && pick[s].includes(cs[s]) && e.x);
           S.move();
         }
-        if (e.ok && T > 8) choose2(s, cs[s]);
+        if (e.ok && T > 8) { if (onRnd[s]) pickRandom(s); else choose2(s, cs[s]); }
       }
       if (e.bk) {
         if (pick[s].length) { cs[s] = pick[s].pop(); S.move(); }

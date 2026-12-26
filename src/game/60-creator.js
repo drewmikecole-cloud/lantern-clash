@@ -54,6 +54,7 @@ const cleanC = (d) => {
   }
   for (const k in OPTS) if (OPTS[k].includes(m[k])) n.moves[k] = m[k];
   for (const k of ["glow", "wc", "s1", "s2"]) if (HEX.test(m[k])) n.moves[k] = m[k];
+  if (d.fav) n.fav = true;
   if (typeof d.name == "string") n.name = d.name.trim() || "Hero";
   if (Array.isArray(m.pw)) n.moves.pw = [...new Set(m.pw.filter((k) => Object.hasOwn(POWERS, k)))];
   if (Array.isArray(m.map)) n.moves.map = Array.from({ length: 8 }, (_, i) => Object.hasOwn(POWERS, m.map[i]) ? m.map[i] : "");
