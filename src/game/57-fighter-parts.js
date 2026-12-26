@@ -5,12 +5,12 @@ const mixHex = (a, b, t) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.s
 // Every part the creator offers: [saved value, label]
 const PARTS = {
   shape: [["oval", "Oval"], ["round", "Round"], ["square", "Square"], ["heart", "Heart"], ["long", "Long"]],
-  hair: [["bald", "Bald"], ["buzz", "Buzz cut"], ["receding", "Receding"], ["short", "Short"], ["side", "Side part"], ["slick", "Slicked back"], ["quiff", "Quiff"], ["messy", "Messy"], ["spiky", "Spiky"], ["curly", "Curly"], ["afro", "Afro"], ["undercut", "Undercut"], ["mohawk", "Mohawk"], ["bob", "Bob"], ["shoulder", "Shoulder length"], ["long", "Long straight"], ["wavy", "Long wavy"], ["ponytail", "Ponytail"], ["bun", "Bun"], ["braids", "Braids"], ["locs", "Locs"]],
+  hair: [["bald", "Bald"], ["buzz", "Buzz cut"], ["receding", "Receding"], ["short", "Short"], ["side", "Side part"], ["slick", "Slicked back"], ["quiff", "Quiff"], ["messy", "Messy"], ["spiky", "Spiky"], ["curly", "Curly"], ["afro", "Afro"], ["undercut", "Undercut"], ["mohawk", "Mohawk"], ["bob", "Bob"], ["shoulder", "Shoulder length"], ["long", "Long straight"], ["wavy", "Long wavy"], ["ponytail", "Ponytail"], ["bun", "Bun"], ["braids", "Braids"], ["locs", "Locs"], ["mullet", "Burst fade mullet"], ["crop", "Textured crop fade"], ["swept", "Swept, silver sides"], ["tousled", "Tousled fringe"], ["curtains", "Curtains"], ["pomp", "Pompadour"], ["flattop", "Flat top"], ["curltop", "Curly top fade"], ["wolf", "Wolf cut"], ["sweep", "Long side sweep"], ["pixie", "Pixie"], ["bangs", "Long with bangs"], ["manbun", "Man bun"], ["cornrows", "Cornrows"], ["highpony", "High ponytail"], ["pigtails", "Pigtails"], ["spacebuns", "Space buns"]],
   brows: [["angry", "Fierce"], ["flat", "Straight"], ["arched", "Arched"], ["thick", "Thick"], ["none", "None"]],
   eyes: [["sharp", "Sharp"], ["round", "Round"], ["narrow", "Narrow"], ["wide", "Wide"], ["sleepy", "Heavy lid"], ["lash", "Long lashes"]],
   nose: [["small", "Small"], ["straight", "Straight"], ["broad", "Broad"], ["pointed", "Pointed"], ["hooked", "Hooked"]],
   mouth: [["neutral", "Neutral"], ["smile", "Smile"], ["grin", "Grin"], ["frown", "Frown"], ["full", "Full lips"], ["smirk", "Smirk"]],
-  beard: [["none", "None"], ["stubble", "Stubble"], ["moustache", "Mustache"], ["goatee", "Goatee"], ["short", "Short beard"], ["full", "Full beard"], ["long", "Long beard"], ["burns", "Sideburns"]],
+  beard: [["none", "None"], ["stubble", "Stubble"], ["moustache", "Mustache"], ["thick", "Thick mustache"], ["goatee", "Goatee"], ["short", "Short beard"], ["full", "Full beard"], ["long", "Long beard"], ["burns", "Sideburns"]],
   marks: [["none", "None"], ["freckles", "Freckles"], ["mole", "Beauty mark"], ["scar", "Scar"], ["paint", "War paint"]],
   glasses: [["none", "None"], ["round", "Round"], ["square", "Square"], ["shades", "Sunglasses"], ["domino", "Hero mask"], ["visor", "Visor"]],
   hat: [["none", "None"], ["band", "Headband"], ["cap", "Cap"], ["beanie", "Beanie"], ["hood", "Hood"], ["phones", "Headphones"], ["crown", "Crown"], ["horns", "Horns"], ["halo", "Halo"], ["cowl", "Cowl"], ["eared", "Eared cowl"], ["horned", "Horned cowl"], ["warhelm", "War helm"], ["helm", "Full helmet"], ["mask", "Blank mask"]],
@@ -59,6 +59,34 @@ const HAIRDO = {
   braids: { back(g, c, t, w) { for (let i = 0; i < 6; i++) orb3(g, -13 - i * .8 - w * i * .12, -11 + i * 6.4, 4.6 - i * .3, i % 2 ? shade22(c) : c); }, front(g, c, t, w) { skull(g, c, .6, -19); locks(g, c, [[2, -30, -4, -15, 4, 3], [2, -30, 15, -15, 4.4, -5]]); for (let i = 0; i < 6; i++) orb3(g, -7.6 - w * i * .08, -11 + i * 5.6, 3.8 - i * .22, i % 2 ? shade22(c) : c); } },
   locs: { back(g, c, t, w) { for (let i = 0; i < 6; i++) lock(g, -9 + i * .6, -22 + i * 2, -25 + i * 4 - w * .8, 12 + (i % 3) * 5 + Math.sin(t * .1 + i) * 2.4, 3.8, i % 2 ? shade22(c) : c, -5); }, front(g, c, t, w) { skull(g, c, 1.6, -19); locks(g, c, [[-7, -24, -13 - w * .2, 8, 3.4, 3], [-5, -25, -8, 11, 3.4, 2], [-2, -29, -4, -10, 3.2, 1], [4, -30, 8, -16, 3.2, -1], [9, -28, 16, -11, 3.2, -2]]); } }
 };
+// Short sides: hair fading into skin, with an optional arc shaved round the ear
+const fade = (g, c, skin, burst) => {
+  pg(g, [-7, -7, -11.4, -12, -12.4, -21, -8.6, -27, 0, -29, 8, -28, 12.6, -23, 13.4, -19, 6, -21, -4, -19.6, -5.6, -13], mixHex(c, skin, .42), 0);
+  if (burst) { for (const [r, k] of [[7.4, .62], [5.4, .85]]) { g.fillStyle = mixHex(c, skin, k); g.beginPath(); g.ellipse(-7.6, -10.6, r, r * 1.15, 0, -2.5, .7); g.lineTo(-7.6, -10.6); g.fill(); } pg(g, [-6, -13.6, -9.6, -14, -10.4, -10, -8, -6.6, -5.4, -8], skin, 1.2); }
+};
+// Hair on top only, so faded sides stay visible
+const crown = (g, c, up = 0) => { pg(g, [-10.6, -21.6, -9.5, -28 - up, -1, -31 - up, 7, -30.4 - up, 13, -26 - up * .6, 15.4, -19, 13.4, -20, 9, -23, 1, -23.6, -5, -22], c); pg(g, [-8, -24, -6, -27.6 - up, 0, -29 - up, 4, -28 - up, -3, -25.6], shade2(c, .34), 0); };
+const tail = (g, c, x, y, tx, ty, w, bend) => { lock(g, x, y, tx, ty, w, c, bend); lock(g, x, y + 1, lerp(x, tx, .75), lerp(y, ty, .9), w * .6, shade22(c), bend * .7); orb3(g, x, y, w * .45, shade22(c)); };
+Object.assign(HAIRDO, {
+  mullet: { back(g, c, t, w) { for (let i = 0; i < 5; i++) lock(g, -10 + i * .8, -20 + i * 2.4, -19 + i * 2.6 - w * .5, 3 + i * 2 + Math.sin(t * .1 + i) * 1.4, 4.6, i % 2 ? shade22(c) : c, -4); }, front(g, c, t, w, skin) { fade(g, c, skin, 1); locks(g, c, [[-10, -22, -15, -8, 3.6, 3], [-7, -27, 0, -33, 4.6, -2], [-2, -29, 7, -35, 4.8, -2], [3, -29, 13, -33, 4.6, -2], [8, -27, 17, -24, 4, -2], [-9, -24, -11, -31, 3.6]]); crown(g, c); locks(g, c, [[-2, -28, 8, -24, 2.6], [4, -29, 14, -22, 2.6]]); } },
+  crop: { front(g, c, t, w, skin) { fade(g, c, skin); crown(g, c, .4); locks(g, c, [[-7, -26, -3, -35, 3.6], [-2, -28, 3, -37, 3.8], [3, -28, 9, -36, 3.8], [8, -27, 14, -32, 3.4], [-4, -25, 3, -20.6, 2.6], [2, -26, 9, -20.6, 2.6], [8, -25, 15, -19.6, 2.4]]); } },
+  swept: { front(g, c) { skull(g, c, 1.6, -19); pg(g, [-10.4, -10, -12.6, -18, -10, -25, -5, -24, -5.6, -15], "#b8bcc8", 1); pg(g, [-10, -18, -8, -23, -6, -22, -8, -15], "#e4e8f0", 0); locks(g, c, [[-7, -28, 10, -36, 6, -5], [-2, -30, 17, -30, 6.4, -6], [4, -30, 17, -19, 4.6, -5], [8, -28, 12, -15, 2.2, -3], [-9, -24, -13, -16, 3]]); g.strokeStyle = shade2(c, .34); g.lineWidth = 1.2; g.beginPath(); g.moveTo(-6, -29); g.quadraticCurveTo(4, -36, 13, -29); g.stroke(); } },
+  tousled: { front(g, c, t) { const q = Math.sin(t * .1); skull(g, c, 2, -19); locks(g, c, [[-9, -24, -14, -15 + q, 4.4, 3], [-7, -28, -10, -36, 4.6, -2], [-1, -30, 4, -38 + q, 5, -3], [5, -29, 14, -34, 5, -3], [-4, -29, 3, -17, 4.2, 3], [1, -30, 10, -17 + q, 4.6, 3], [7, -28, 16.6, -16, 4, 2]]); } },
+  curtains: { front(g, c, t, w) { skull(g, c, 2, -20); locks(g, c, [[1, -31, -11, -9 - w * .2, 6, 6], [1, -31, -5, -15, 4.4, 4], [3, -31, 17, -10, 5.6, -7], [3, -31, 12, -18, 3.6, -3]]); } },
+  pomp: { front(g, c, t, w, skin) { fade(g, c, skin); locks(g, c, [[-8, -25, 6, -36, 6, -4], [-3, -26, 17, -37, 8, -9], [3, -25, 19, -27, 6.4, -9]]); crown(g, c); g.strokeStyle = shade2(c, .45); g.lineWidth = 1.3; g.beginPath(); g.moveTo(-5, -28); g.quadraticCurveTo(6, -40, 16, -34); g.stroke(); } },
+  flattop: { front(g, c, t, w, skin) { fade(g, c, skin); pg(g, [-10, -21, -12, -37, 14, -38, 13.4, -21, 4, -23, -5, -21], c); pg(g, [-10.6, -35, -9, -36, 12, -36.6, 12, -33.6, -10, -33], shade2(c, .34), 0); } },
+  curltop: { front(g, c, t, w, skin) { fade(g, c, skin, 1); puff(g, c, [[-7, -29, 4.6], [-1, -33, 5.4], [6, -33.6, 5.4], [12, -30, 5], [-4, -26, 4.4], [3, -28, 5], [9.6, -25, 4.4], [13.6, -23, 3.6]]); } },
+  wolf: { back(g, c, t, w) { for (let i = 0; i < 6; i++) lock(g, -9 + i, -24 + i * 2.6, -24 + i * 3 - w * .7, -6 + i * 5 + Math.sin(t * .1 + i) * 2, 5.4, i % 2 ? shade22(c) : c, 4); }, front(g, c, t) { skull(g, c, 2.4, -19); locks(g, c, [[-8, -26, -13, 1, 4.6, 5], [-6, -29, -14, -35, 4.6], [0, -31, 0, -39, 4.4, -3], [-3, -29, 1, -16, 4.6, 2], [3, -30, 9, -15.6, 4.6], [8, -28, 17, -12, 4.2, -4]]); } },
+  sweep: { back(g, c, t, w) { for (let i = 0; i < 4; i++) lock(g, -8 + i, -22 + i * 3, -24 + i * 3 - w, 20 + i * 4 + Math.sin(t * .09 + i) * 2.4, 7.4, i % 2 ? shade22(c) : c, -7); }, front(g, c, t, w) { skull(g, c, 2, -18); locks(g, c, [[-6, -31, 17, -9, 8, -10], [-6, -30, -12, 6 - w * .1, 5, 4], [0, -31, 15, -20, 4.4, -5]]); } },
+  pixie: { front(g, c) { skull(g, c, 1.2, -19); locks(g, c, [[-9, -23, -12, -8, 3.6, 2], [-5, -30, 15, -17, 6, -7], [2, -30, 17, -23, 4, -3], [-8, -28, -15, -29, 3.4]]); } },
+  bangs: { back(g, c, t, w) { for (let i = 0; i < 5; i++) lock(g, -8 + i * .8, -22 + i * 2, -26 + i * 5 - w, 26 + i * 2 + Math.sin(t * .09 + i) * 3, 7, i % 2 ? shade22(c) : c, -6); }, front(g, c, t, w) { skull(g, c, 1, -18); locks(g, c, [[-7, -25, -10 - w * .2, 14, 5, 3]]); pg(g, [-9, -20, -6, -29, 4, -31, 14, -27, 16.6, -17.4, 13, -19.6, 10, -17, 6.6, -19.6, 3, -17, -.6, -19.6, -4, -17], c, 1.4); } },
+  manbun: { back(g, c) { orb3(g, -11, -31, 6.4, c); orb3(g, -9, -29, 2.6, shade22(c)); }, front(g, c, t, w, skin) { fade(g, c, skin); crown(g, c, .6); g.strokeStyle = shade2(c, -.45); g.lineWidth = 1.3; for (const k of [0, 5]) { g.beginPath(); g.moveTo(11 - k, -23 - k * .6); g.quadraticCurveTo(0, -31 + k, -9, -28 + k); g.stroke(); } } },
+  cornrows: { back(g, c, t, w) { for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) orb3(g, -11 - i * 3 - j * 1.4 - w * j * .1, -9 + i * 2 + j * 5.4, 2.8 - j * .3, c); }, front(g, c, t, w, skin) { skull(g, c, -1, -21); g.strokeStyle = mixHex(c, skin, .55); g.lineWidth = 1.4; for (const k of [0, 4.6, 9.2]) { g.beginPath(); g.moveTo(12 - k * .5, -22.4 - k * .6); g.quadraticCurveTo(1 - k * .4, -31 + k, -11, -19 + k * 1.1); g.stroke(); } } },
+  highpony: { back(g, c, t, w) { const q = Math.sin(t * .11) * 4; tail(g, c, -9, -29, -30 - w * 1.2, 2 + q, 8, -5); }, front(g, c) { skull(g, c, .4, -20); locks(g, c, [[-6, -20, -8.6, -5, 2.8], [3, -29, 14, -15, 3.8, -4]]); orb3(g, -10, -28, 3, "#e8485a"); } },
+  pigtails: { back(g, c, t, w) { const q = Math.sin(t * .11) * 3; tail(g, c, -11, -21, -25 - w, 9 + q, 6.4, -8); tail(g, c, 12, -22, 23 - w * .5, 6 - q, 5.4, 7); }, front(g, c) { skull(g, c, .8, -19); locks(g, c, [[2, -30, -4, -16, 4.2, 3], [2, -30, 15, -16, 4.4, -5]]); for (const x of [-11, 12.4]) orb3(g, x, -21.6, 2.8, "#e8485a"); } },
+  spacebuns: { back(g, c) { orb3(g, -10, -33, 7, c); orb3(g, 10, -34, 6.4, c); }, front(g, c) { skull(g, c, .6, -19); locks(g, c, [[2, -30, -4, -16, 4, 3], [2, -30, 14.6, -16, 4.2, -4], [-8, -22, -9.6, -2, 2.4, 2]]); for (const [x, y] of [[-8.6, -28.6], [8.6, -29.6]]) orb3(g, x, y, 2.4, "#e8485a"); } }
+});
+
 // Hats that sit over the hair hide its top; the sides and back still show
 const COVERS = { cap: 1, beanie: 1, hood: 1, warhelm: 1 };
 // These hide the hair completely; the eyes are painted onto them
@@ -129,6 +157,7 @@ const drawHead = (g, L, t, w, f) => {
   if (!sealed) put(6.4, -11.4 + my * .4, NOSES[L.nose]);
   if (L.hat != "helm") put(b == "none" || b == "stubble" ? 3.4 : 4, -3 + my * .9, MOUTHS[L.mouth]);
   if (b == "moustache") put(3.4, -4.8 + my * .9, [".QQQQQ.", "QQ...QQ"]);
+  if (b == "thick") put(2.2, -5.6 + my * .9, ["..QQQ.QQQ..", ".QQQQQQQQQ.", "QQQQQQQQQQQ", "QQQ.....QQQ", "QQ.......QQ"]);
   // Moustache joined to a chin patch in a ring around the mouth
   if (b == "goatee") put(3.4, -4.8 + my * .9, [".QQQQQ.", "Q.....Q", "Q.....Q", ".QQQQQ.", "..QQQ.."]);
   // A picked eye-white color needs more than a pixel or two to show, so it also fills the corners
