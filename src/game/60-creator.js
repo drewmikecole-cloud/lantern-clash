@@ -196,7 +196,7 @@ const drawWeapon = (g, d, t, f) => {
     for (const [q, c] of [[3.6, "#160d14"], [1.7, m]]) for (let i = -1; i < 2; i++) { g.strokeStyle = c; g.lineWidth = q; g.lineCap = "round"; g.beginPath(); g.moveTo(i * 2, 2); g.quadraticCurveTo(i * 9 + Math.sin(t * .1 + i) * 6, L2 * .6, i * 5 + Math.sin(t * .13 + i * 2) * 9, L2 + i * 4); g.stroke(); }
     return;
   }
-  if (w == "shieldw") { if (f.ro != "shield") { g.save(); g.translate(3, 4); g.rotate(f.st == "atk" ? -.3 : 0); g.scale(.85, 1); drawShield(g, shieldDef({ c: { custom: d } }), f.st == "atk" ? 25 : 21); g.restore(); } return; }
+  if (w == "shieldw") { if (f.ro != "shield" && !f.sw) { g.save(); g.translate(3, 4); g.rotate(f.st == "atk" ? -.3 : 0); g.scale(.85, 1); drawShield(g, shieldDef({ c: { custom: d } }), f.st == "atk" ? 25 : 21); g.restore(); } return; }
   if (w == "onecard") { g.save(); g.translate(1, 9); g.rotate(.15); drawCard(g, d.card, 1.05); g.restore(); bloom(g, 0, 10, f.st == "atk" ? 26 : 13, d.card, f.st == "atk" ? .9 : .45); return; }
   if (w == "cards") { for (const [a, x] of [[-.45, -5], [0, 0], [.45, 5]]) { g.save(); g.translate(x, 9 - Math.abs(x) * .3); g.rotate(a); drawCard(g, d.card, .85); g.restore(); } if (f.st == "atk") bloom(g, 0, 10, 26, d.card, .8); return; }
   if (!len) {
@@ -266,16 +266,18 @@ const ringLash = (g, f, d) => {
 // The shield sweeps through the air, leaving copies of itself and a wake in its colors
 const shieldSwing = (g, f) => {
   const m = f.mv; if (!m.sw || m.sh || m.sup) return;
-  const t = f.t - m.s + 3, span = m.a + 6; if (t < 0 || t > span + 4) return;
+  const t = f.t - m.s + 3; if (f.st != "atk") return;
   const d = shieldDef(f), big = m.sw == 3, [a0, a1] = big ? [-2.5, 1.15] : m.sw == 2 ? [1.4, -1.35] : [-2.1, .75];
-  const x = f.x + f.dir * 16, y = FL + f.y - 80 * f.c.s, r = big ? 88 : 66, head = clamp(t / (m.a + 2), 0, 1), fade = clamp(1 - (t - m.a - 2) / 7, 0, 1);
+  // The one shield travels on the end of the swinging arm for the whole move
+  const x = f.x + f.dir * 10, y = FL + f.y - 84 * f.c.s, r = big ? 62 : 50, head = clamp(t / (m.a + 2), 0, 1), fade = clamp(1 - (t - m.a - 2) / 7, 0, 1);
   const at = (k, q = 1) => { const a = lerp(a0, a1, k); return [x + f.dir * Math.cos(a) * r * q, y + Math.sin(a) * r * q * .92]; };
   const tail = Math.max(0, head - .8), band = (q0, q1, col) => { const pts = []; for (let i = 0; i <= 10; i++) pts.push(...at(lerp(tail, head, i / 10), q1)); for (let i = 10; i >= 0; i--) pts.push(...at(lerp(tail, head, i / 10), lerp(q1, q0, i / 10))); pg(g, pts, col, 0); };
-  g.save(); g.globalAlpha *= fade * .7; band(.62, 1.22, d.s1); band(.92, 1.16, d.s2); band(1.14, 1.24, "#ffffff"); g.restore();
-  for (let i = 2; i >= 1; i--) { g.save(); g.globalAlpha *= fade * (.5 - i * .15); g.translate(...at(Math.max(0, head - i * .17))); drawShield(g, d, big ? 24 : 18); g.restore(); }
+  g.save(); g.globalAlpha *= fade * .7; if (head > 0) { band(.72, 1.45, d.s1); band(1.05, 1.38, d.s2); band(1.34, 1.48, "#ffffff"); } g.restore();
   const [hx, hy] = at(head);
-  g.save(); g.globalAlpha *= fade; bloom(g, hx, hy, big ? 46 : 30, d.s2, .8); g.translate(hx, hy); g.rotate(lerp(a0, a1, head) * f.dir * .4); g.scale(.85, 1); drawShield(g, d, big ? 30 : 22); g.restore();
-  if (big && head == 1) { const k = clamp((t - m.a - 2) / 10, 0, 1); ringAt(g, hx, FL + 2, 20 + k * 90, 8 + k * 16, d.s2, 5 * (1 - k) + 1); for (let i = -2; i <= 2; i++) line(g, [hx + i * 14, FL - 4, hx + i * (22 + k * 40), FL - 16 - (2 - Math.abs(i)) * 14 * k], "#ffffff", 3 * (1 - k)); }
+  const sx = f.x + f.dir * 6, sy = y - 6, sleeve = ((f.c.look || {}).col || {}).sleeve || f.c.b;
+  line(g, [sx, sy, hx, hy], "#160d14", 15); line(g, [sx, sy, hx, hy], sleeve, 10);
+  g.save(); bloom(g, hx, hy, big ? 42 : 28, d.s2, .6 * fade); g.translate(hx, hy); g.rotate(lerp(a0, a1, head) * f.dir * .4); g.scale(.85, 1); drawShield(g, d, big ? 30 : 22); g.restore();
+  if (big && head == 1 && t < m.a + 12) { const k = clamp((t - m.a - 2) / 10, 0, 1); ringAt(g, hx, FL + 2, 20 + k * 90, 8 + k * 16, d.s2, 5 * (1 - k) + 1); for (let i = -2; i <= 2; i++) line(g, [hx + i * 14, FL - 4, hx + i * (22 + k * 40), FL - 16 - (2 - Math.abs(i)) * 14 * k], "#ffffff", 3 * (1 - k)); }
 };
 const drawArc = (g, f) => {
   if (armed(f, f.c.custom)?.wp == "shieldw") return shieldSwing(g, f);
