@@ -31,6 +31,19 @@ const lock = (g, x, y, tx, ty, w, c, bend = 0) => {
   go(1); g.fillStyle = shade2(c, -.4); g.fill(); g.strokeStyle = ink(c); g.lineWidth = 1.5; g.lineJoin = "round"; g.stroke();
   g.save(); go(1); g.clip(); g.translate(-w * .35, -w * .35); go(.8); g.fillStyle = c; g.fill(); g.translate(-w * .25, -w * .2); go(.22); g.fillStyle = shade2(c, .5); g.fill(); g.restore();
 };
+// A full cape: flared collar, wide flowing hem, lining and folds
+const cloak = (g, cx, cy, wind, t, col, trim) => {
+  const w = Math.max(wind, -4), fly = Math.max(0, w) * 1.5, wave = (i) => Math.sin(t * .1 + i * 1.4) * 4, low = -5 - fly;
+  const back = [cx - 34 - w * 1.4, cy + 30 + wave(0) - fly * .4], tail = [cx - 52 - w * 2.4, low + wave(1)];
+  const hem = [tail, [cx - 38 - w * 2, low - 9 + wave(2)], [cx - 25 - w * 1.6, low + 6 + wave(3)], [cx - 11 - w, low - 7 + wave(4)], [cx + 6 - w * .6, low + 3 + wave(5)]];
+  const shape = [cx + 13, cy - 1, cx - 14, cy - 3, cx - 27 - w * .5, cy + 9, ...back, ...hem.flat(), cx + 8, cy + 34];
+  pg(g, shape, col, 2.2); g.save(); g.beginPath(); for (let i = 0; i < shape.length; i += 2) g.lineTo(shape[i], shape[i + 1]); g.clip();
+  for (const [i, k] of [[1, -.45], [3, -.3]]) pg(g, [cx - 6 - i * 2, cy + 6, ...hem[i], hem[i][0] + 9, hem[i][1] + 2], shade2(col, k), 0);
+  pg(g, [cx - 14, cy + 4, cx - 24 - w * .5, cy + 14, ...hem[0], hem[0][0] + 7, hem[0][1] - 2], shade2(col, .34), 0);
+  g.strokeStyle = trim; g.lineWidth = 7; g.lineJoin = "round"; g.beginPath(); hem.forEach((q) => g.lineTo(q[0], q[1])); g.stroke(); g.restore();
+  pg(g, [cx - 15, cy - 1, cx - 19, cy - 17, cx - 7, cy - 6], col, 1.8); pg(g, [cx + 10, cy - 1, cx + 17, cy - 13, cx + 3, cy - 5], col, 1.8);
+  orb3(g, cx - 12, cy - 1, 3.4, trim); orb3(g, cx + 12, cy, 3.4, trim);
+};
 let eyeQ = [];
 const visage = (g, K, mask) => {
   g.save(); const p = [-10, -21, 11, -22, 14, -14, 13.5, -7, 8, 1, 3, 2.5, -5, -2, -10, -9];
@@ -120,7 +133,8 @@ const drawHero = (g, c, p, t, f) => {
   const D = (k, d) => d ? shade22(k) : k;
   if (BEHIND[c.id]) BEHIND[c.id](g, K, cx, cy + 6, t, f);
   // Coat tails or cape
-  if (K.coat) for (let i = 0; i < 4; i++) { const lift = Math.sin(t * .1 + i * .9) * 5, cape = c.id == "gnomon" || c.id == "lou"; lock(g, cape ? cx - 6 : -4 + i, cape ? cy + 4 : hy - 6, -20 - i * 5 - wind * 2, cape ? hy + 24 + i * 7 + lift : hy + 30 + i * 6 + lift - Math.abs(wind), cape ? 10 : 8, i % 2 ? shade22(K.coat) : K.coat, cape ? -10 : -5); }
+  if (K.coat && (c.id == "gnomon" || c.id == "lou")) cloak(g, cx, cy + 4, wind, t, K.coat, K.tr);
+  else if (K.coat) for (let i = 0; i < 4; i++) { const lift = Math.sin(t * .1 + i * .9) * 5; lock(g, -4 + i, hy - 6, -20 - i * 5 - wind * 2, hy + 30 + i * 6 + lift - Math.abs(wind), 8, i % 2 ? shade22(K.coat) : K.coat, -5); }
   const hand = (x, y, a, front, d) => {
     g.save(); g.translate(x, y); g.rotate(-a);
     if (c.id == "quill" && front) { pg(g, [-2.5, 0, 2.5, 0, 5, 40, 1, 54, -3, 40], "#dfe8ff"); pg(g, [0, 4, 2, 4, 4, 40, 1, 52], "#3a55c8", 0); pg(g, [-7, -1, 7, -1, 7, 3, -7, 3], K.tr, 1); }

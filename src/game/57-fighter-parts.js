@@ -153,7 +153,7 @@ const drawCustom = (g, c, p, t, f) => {
   // Behind the body
   if (d0 && d0.wp == "arms") mechArms(g, d0, cx, cy, t, f);
   if (L.back == "wings" || L.back == "jetpack") customBack(g, { back: L.back, c2: C.back, c3: C.belt }, cx, cy + 6, t, f);
-  if (L.back == "cape") for (let i = 0; i < 4; i++) lock(g, cx - 6, cy + 4, -20 - i * 5 - wind * 2, hy + 24 + i * 7 + Math.sin(t * .1 + i * .9) * 5, 10, i % 2 ? shade22(C.back) : C.back, -10);
+  if (L.back == "cape") cloak(g, cx, cy + 4, wind, t, C.back, C.belt);
   if (robe) for (let i = 0; i < 3; i++) lock(g, -4 + i, hy - 6, -18 - i * 5 - wind * 1.8, hy + 28 + i * 6 + Math.sin(t * .1 + i) * 4 - Math.abs(wind), 8, i % 2 ? shade22(C.top) : C.top, -5);
   if (L.belt == "sash") locks(g, C.belt, [[-6, hy, -22 - wind * 1.6, hy + 22 + Math.sin(t * .12) * 4, 4.4, -5], [-6, hy, -14 - wind * 1.3, hy + 27 + Math.sin(t * .12 + 1) * 4, 4, -4]]);
   const hand = (x, y, a, front, d) => {
