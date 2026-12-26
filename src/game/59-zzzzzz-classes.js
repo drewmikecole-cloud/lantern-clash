@@ -332,3 +332,56 @@ Object.assign(GFX, {
   kgrab: (g, e) => { if (e.t >= 28 && e.v) slamFx(g, e.x, e.t - 28, e.st.c1, 1.4); },
   kramp: (g, e) => { const c = e.st.c1, f = e.f, t = e.t; veil(g, "#061004", .2 * Math.min(1, t / 8, Math.max(0, e.life - t) / 14)); cglow(g, f.x, f.y + FL - 70, 120, c, .45); for (const [x, at] of e.hits) if (at < 112) slamFx(g, x, t - at, c, 1.4); else blastAt(g, x, FL - 150, t - at, c, 140); if (e.v && t < 112) { const o = e.v, s0 = [f.x + f.dir * 14, FL + f.y - 112], h = [o.x, FL + o.y - 26], el2 = [(s0[0] + h[0]) / 2, (s0[1] + h[1]) / 2 + 14]; paw(g, [...s0, ...el2], 15, c); paw(g, [...el2, ...h], 18, c); line(g, [s0[0], s0[1] - 4, el2[0], el2[1] - 5], mixHex(c, "#ffffff", .35), 4); pg(g, [h[0] - 13, h[1] - 9, h[0] - 4, h[1] - 15, h[0] + 12, h[1] - 9, h[0] + 13, h[1] + 8, h[0] - 3, h[1] + 14, h[0] - 14, h[1] + 6], c, 2.4); } },
 });
+
+// ---------- Speedster ----------
+const speedCol = (f) => ((f.c.custom || {}).pcol || {}).speed || "#ffd83a";
+const vmake = (f, k, life, more = {}) => place(f, k, life, { st: { ...sst(f, speedCol(f)), c1: speedCol(f), sup: false }, ...more });
+const knocked = (f) => f.st == "hit" || f.st == "fall" || f.st == "down";
+const zig = (g, x0, y0, x1, y1, c, seed, w = 3) => { const pts = [x0, y0]; for (let i = 1; i < 6; i++) { const k = i / 6, j = Math.sin(seed * 7.3 + i * 4.1) * 13; pts.push(lerp(x0, x1, k) + j * .5, lerp(y0, y1, k) + j); } pts.push(x1, y1); line(g, pts, c, w + 3); line(g, pts, "#ffffff", w * .5); };
+const streaks = (g, f, dir, c, len = 110) => { for (let i = 0; i < 6; i++) { const y = f.y + FL - 26 - i * 20, x = f.x - dir * (18 + (i * 29) % 30); line(g, [x, y, x - dir * len * (.5 + (i % 3) * .25), y], i % 2 ? c : "#ffffff", 3 - (i % 2)); } };
+// Runs the caster along the floor, leaving afterimages; stops if they are hit
+const run = (e, q, speed) => { if (knocked(q)) { e.life = e.t; return false; } q.x = clamp(q.x + e.dir * speed, 28, SW - 28); if (e.t % 2 == 0) ghost(q, .7); return true; };
+const SPEED = {
+  vboost: ["Overdrive", "Move far faster for a while, trailing afterimages.", 6, 8, 600, (f) => { transform(f, { time: 540, spd: 1.75, glow: speedCol(f) }); vmake(f, "kboost", 540, { step: (e) => { const q = e.f; if (!q.base) { e.life = e.t; return; } if (Math.abs(q.vx) > 1 && e.t % 3 == 0) ghost(q, .6); } }); }],
+  vrush: ["Blur strike", "Run straight through the rival faster than they can see.", 7, 22, 180, (f) => vmake(f, "krush", 18, { step: (e, o) => { if (run(e, e.f, 30) && !e.hit && Math.abs(o.x - e.f.x) < 60 && o.y > -110) e.hit = rhit(e, o, 74, { kb: 2, la: -9 }); } })],
+  vflurry: ["Hundred fists", "A burst of punches too quick to count.", 6, 36, 240, (f) => vmake(f, "kfists", 34, { step: (e, o) => { if (knocked(e.f)) { e.life = e.t; return; } if (e.t % 4 == 2 && inFront(e, o, -20, 118)) rhit(e, o, e.t > 30 ? 30 : 11, { kb: e.t > 30 ? 11 : .6, st: 20 }); } })],
+  vbolt: ["Charged throw", "Build up a charge on the run and hurl it as lightning.", 14, 18, 150, (f) => vmake(f, "kbolt", 50, { x: f.x + f.dir * 40, step: (e, o) => { e.x += e.dir * 19; if (!e.hit && Math.abs(o.x - e.x) < 44 && o.y > -130) e.hit = rhit(e, o, 68, { kb: 6, st: 34 }); } })],
+  vtwister: ["Twister", "Circle so fast you raise a whirlwind that lifts the rival.", 14, 26, 270, (f, o) => vmake(f, "ktwist", 70, { x: clamp(f.x + f.dir * 80, 40, SW - 40), step: (e, q) => { e.x = clamp(e.x + e.dir * 4.5, 40, SW - 40); if (e.t % 9 == 0 && Math.abs(q.x - e.x) < 62 && q.y > -200) rhit(e, q, 19, { kb: 0, st: 24, la: -6 }); } })],
+  vphase: ["Phase", "Vibrate so attacks pass through you, then reappear behind them.", 5, 10, 300, (f) => vmake(f, "kphase", 40, { step: (e, o) => { const q = e.f; if (e.t < 30) q.inv = Math.max(q.inv, 2); if (e.t % 3 == 0) ghost(q, .8); if (e.t == 16) { const s = Math.sign(o.x - q.x) || q.dir; q.x = clamp(o.x + s * 90, 28, SW - 28); q.dir = -s; burst2(q.x, q.y - 70, e.st.c1, 30); } } })],
+  vshock: ["Sonic clap", "Stop dead and let the shockwave hit everything close.", 10, 22, 210, (f) => vmake(f, "ksonic", 30, { step: (e, o) => { if (e.t == 4) { shake = 10; if (Math.abs(o.x - e.f.x) < 210) rhit(e, o, 58, { kb: 14, st: 30 }); } } })],
+  vfreeze: ["Stolen second", "So fast the rival seems frozen. A short, long stun.", 8, 12, 600, (f) => vmake(f, "kstill", 60, { step: (e, o) => { if (e.t == 3 && rhit(e, o, 8, { kb: 0, st: 84 }) === true) e.v = o; if (e.v) o.vx = 0; else if (e.t > 8) e.life = e.t; } })]
+};
+for (const id in SPEED) {
+  const [n, t, s, r, cd, go] = SPEED[id];
+  GADGETS[id] = SPEED[id];
+  SPELLS["g_" + id] = { n, t, s, r, cd, go, gad: true };
+  ABILITIES["g_" + id] = { n, t, kind: "spell", spell: "g_" + id, gad: true, speed: 1 };
+}
+
+// Lap after lap through a helpless rival, then one last charge from across the stage
+SUPERFX.blitz = (f) => { shake = 8; place(f, "kblitz", 130, { st: { ...sst(f, speedCol(f)), c1: speedCol(f) }, way: 1, step: (e, o) => {
+  const t = e.t, q = e.f;
+  if (e.v && (e.v != o || o.hp <= 0)) { e.life = Math.min(e.life, t + 6); return; }
+  if (t == 8) { if (rhit(e, o, 16, { rk: 5, kb: 0, st: 40 }) !== true) { e.life = t + 6; return; } e.v = o; o.x = clamp(o.x, 170, SW - 170); e.cx = o.x; }
+  if (!e.v || t <= 8) return;
+  if (t <= 112) q.vx = 0;
+  if (t < 90) {
+    holdAt(o, e.cx, -Math.min(70, (t - 8) * 3));
+    const lap = Math.floor((t - 8) / 11), k = ((t - 8) % 11) / 10, s = lap % 2 ? -1 : 1;
+    q.x = clamp(e.cx + s * lerp(-170, 170, k), 28, SW - 28); q.dir = s; q.y = lap % 3 == 2 ? -Math.sin(k * Math.PI) * 90 : 0; ghost(q, .8);
+    if ((t - 8) % 11 == 5) { shake = 7; burst2(o.x, o.y - 60, e.st.c1, 30); rhit(e, o, 22, { rk: 5, kb: 0, st: 30 }); o.x = e.cx; }
+  } else if (t < 104) { holdAt(o, e.cx, -40); q.y = 0; q.x = clamp(e.cx - e.dir * 200, 28, SW - 28); q.dir = e.dir; }
+  else if (t <= 112) { q.x = clamp(lerp(e.cx - e.dir * 200, e.cx - e.dir * 30, (t - 104) / 8), 28, SW - 28); ghost(q, .9); if (t == 112) { shake = 20; burst2(o.x, o.y - 60, "#ffffff", 90); rhit(e, o, 130, { rk: 5, kb: 14, la: -9, st: 30 }); } else holdAt(o, e.cx, -40); }
+} }); };
+
+Object.assign(GFX, {
+  kboost: (g, e) => { const f = e.f; if (!f.base) return; for (let i = 0; i < 2; i++) { const s = e.t * 3 + i * 41; zig(g, f.x + Math.sin(s) * 30, f.y + FL - 10 - (s % 120), f.x + Math.cos(s) * 26, f.y + FL - 40 - (s % 100), e.st.c1, s, 2); } if (Math.abs(f.vx) > 1) streaks(g, f, Math.sign(f.vx), e.st.c1, 80); },
+  krush: (g, e) => { const f = e.f; streaks(g, f, e.dir, e.st.c1, 170); zig(g, f.x - e.dir * 190, f.y + FL - 70, f.x, f.y + FL - 70, e.st.c1, e.t, 4); },
+  kfists: (g, e) => { const f = e.f, c = e.st.c1; for (let i = 0; i < 5; i++) { const s = e.t * 2.7 + i * 2.3, x = f.x + e.dir * (46 + (Math.sin(s) + 1) * 30), y = f.y + FL - 72 + Math.cos(s * 1.7) * 30; line(g, [x - e.dir * 30, y, x, y], c, 5); orb3(g, x, y, 8, f.c.skin || "#d89a70"); line(g, [x + e.dir * 9, y - 8, x + e.dir * 15, y, x + e.dir * 9, y + 8], "#ffffff", 2); } },
+  kbolt: (g, e, x) => { const y = FL - 74; zig(g, x - e.dir * 110, y, x, y, e.st.c1, e.t, 5); cglow(g, x, y, 40, e.st.c1, .9); orb3(g, x, y, 9, "#ffffff"); for (let i = 0; i < 3; i++) zig(g, x, y, x + Math.cos(e.t + i * 2) * 28, y + Math.sin(e.t + i * 2) * 28, e.st.c1, e.t + i, 2); },
+  ktwist: (g, e, x) => { const c = e.st.c1, a = Math.min(1, e.t / 8, (e.life - e.t) / 10); g.save(); g.globalAlpha *= a; for (let i = 0; i < 11; i++) { const y = FL - 4 - i * 17, r = 16 + i * 4.4, o = Math.sin(e.t * .5 + i) * 7; g.strokeStyle = i % 3 == 0 ? "#ffffff" : i % 2 ? c : "#d8d0c0"; g.lineWidth = 4; g.beginPath(); g.ellipse(x + o, y, r, r * .24, 0, e.t * .6 + i, e.t * .6 + i + 4.6); g.stroke(); } g.restore(); },
+  kphase: (g, e) => { const f = e.f; for (let i = 0; i < 4; i++) { const x = f.x + Math.sin(e.t * 2.1 + i * 1.7) * 26; line(g, [x, f.y + FL - 6, x, f.y + FL - 130], i % 2 ? e.st.c1 : "#ffffff", 2); } },
+  ksonic: (g, e) => { const f = e.f, y = f.y + FL - 70; for (let i = 0; i < 3; i++) { const r = (e.t - 3 - i * 4) * 17; if (r > 0 && r < 240) { g.save(); g.globalAlpha *= 1 - r / 250; ringAt(g, f.x, y, r, r * .6, i % 2 ? e.st.c1 : "#ffffff", 6); g.restore(); } } blastAt(g, f.x, y, e.t - 3, "#ffffff", 60); },
+  kstill: (g, e) => { if (!e.v) return; veil(g, "#0a1430", .28 * Math.min(1, e.t / 5, (e.life - e.t) / 8)); const x = e.v.x, y = e.v.y + FL - 160, c = e.st.c1; ringAt(g, x, y, 22, 22, c, 4); line(g, [x, y, x, y - 15], "#ffffff", 3); line(g, [x, y, x + Math.cos(e.t * .03) * 11, y + Math.sin(e.t * .03) * 11], "#ffffff", 3); },
+  kblitz: (g, e) => { const f = e.f, c = e.st.c1, t = e.t; veil(g, "#120c02", .3 * Math.min(1, t / 8, Math.max(0, e.life - t) / 14)); if (!e.v) return; if (t < 90) { streaks(g, f, f.dir, c, 190); for (let i = 0; i < 4; i++) { const a = t * .4 + i * 1.57; zig(g, e.cx + Math.cos(a) * 130, FL - 70 + Math.sin(a) * 70, e.cx + Math.cos(a + 1.3) * 130, FL - 70 + Math.sin(a + 1.3) * 70, c, t + i, 3); } } else if (t < 104) { cglow(g, f.x, f.y + FL - 70, 30 + (t - 90) * 6, c, .9); for (let i = 0; i < 5; i++) zig(g, f.x, f.y + FL - 70, f.x + Math.cos(i * 1.26 + t) * 60, f.y + FL - 70 + Math.sin(i * 1.26 + t) * 60, c, t + i, 3); } else if (t <= 118) { streaks(g, f, e.dir, c, 260); zig(g, f.x - e.dir * 220, FL - 74, f.x, FL - 74, c, t, 6); } blastAt(g, e.cx, FL - 100, t - 112, c, 170); }
+});

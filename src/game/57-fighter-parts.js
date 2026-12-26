@@ -14,7 +14,7 @@ const PARTS = {
   marks: [["none", "None"], ["freckles", "Freckles"], ["mole", "Beauty mark"], ["scar", "Scar"], ["paint", "War paint"], ["cracked", "Cracked dark eyes"], ["brand", "Carved forehead mark"], ["claws", "Claw slashes"], ["gash", "Slash over one eye"], ["stitch", "Stitched scars"], ["burn", "Burn scars"], ["veins", "Glowing veins"], ["battle", "Battle worn"]],
   glasses: [["none", "None"], ["round", "Round"], ["square", "Square"], ["shades", "Sunglasses"], ["domino", "Hero mask"], ["visor", "Visor"]],
   hat: [["none", "None"], ["band", "Headband"], ["cap", "Cap"], ["beanie", "Beanie"], ["hood", "Hood"], ["phones", "Headphones"], ["crown", "Crown"], ["horns", "Horns"], ["halo", "Halo"], ["cowl", "Cowl"], ["eared", "Eared cowl"], ["horned", "Horned cowl"], ["warhelm", "War helm"], ["helm", "Full helmet"], ["mask", "Blank mask"], ["open", "Open-face cowl"], ["finmask", "Finned cowl"], ["winged", "Winged helmet"], ["army", "Army helmet + goggles"], ["knight", "Knight great helm"], ["spartan", "Crested war helm"], ["samurai", "Samurai helmet"], ["viking", "Viking helmet"], ["space", "Space bubble"], ["biker", "Racing helmet"], ["merc", "Stitched merc mask"]],
-  decal: [["none", "None"], ["star", "Star"], ["circle", "Circle"], ["ring", "Ring"], ["spider", "Spider"], ["crest", "Sunburst hero crest"], ["if", "Letters IF"], ["bolt", "Bolt"], ["cross", "Cross"], ["diamond", "Diamond"], ["heart", "Heart"], ["triangle", "Triangle"], ["moon", "Moon"], ["flame", "Flame"], ["skull", "Skull"], ["wings", "Wings"], ["paw", "Paw"]],
+  decal: [["none", "None"], ["star", "Star"], ["circle", "Circle"], ["ring", "Ring"], ["spider", "Spider"], ["crest", "Sunburst hero crest"], ["if", "Letters IF"], ["bolt", "Bolt"], ["cross", "Cross"], ["diamond", "Diamond"], ["heart", "Heart"], ["triangle", "Triangle"], ["moon", "Moon"], ["flame", "Flame"], ["skull", "Skull"], ["wings", "Wings"], ["paw", "Paw"], ["radiation", "Hazard symbol"], ["nova", "Nova star"]],
   dspot: [["chest", "Middle of chest"], ["pocket", "One side of chest"], ["shoulders", "Shoulders"], ["belt", "Belt"], ["knees", "Knees"], ["all", "All over"]],
   ears: [["none", "None"], ["stud", "Studs"], ["hoop", "Hoops"]],
   neck: [["none", "None"], ["scarf", "Scarf"], ["chain", "Chain"], ["medal", "Medal"]],
@@ -25,15 +25,16 @@ const PARTS = {
   hands: [["bare", "Bare"], ["gloves", "Gloves"], ["wraps", "Hand wraps"], ["gaunt", "Gauntlets"], ["long", "Long gloves"]],
   legs: [["trousers", "Trousers"], ["jeans", "Jeans"], ["cargo", "Cargo pants"], ["shorts", "Shorts"], ["fitted", "Leggings"], ["skirt", "Skirt"], ["thigh", "Thigh boots"]],
   feet: [["sneakers", "Sneakers"], ["boots", "Boots"], ["heavy", "Armored boots"], ["dress", "Dress shoes"]],
-  belt: [["none", "None"], ["belt", "Belt"], ["sash", "Sash"]],
+  belt: [["none", "None"], ["belt", "Belt"], ["sash", "Sash"], ["champion", "Gold champion belt"]],
   armor: [["none", "None"], ["pads", "Shoulders"], ["chest", "Chest plate"], ["knees", "Knees"], ["full", "Full set"], ["tactical", "Tactical vest"], ["harness", "Harness"], ["scale", "Scale mail"], ["lamellar", "Samurai plates"], ["spiked", "Spiked shoulders"]],
   back: [["none", "None"], ["cape", "Cape"], ["wings", "Wings"], ["jetpack", "Jetpack"]]
 };
-const COLORS = { skin: "Skin", hair: "Hair", brow: "Eyebrows", eye: "Iris", eye2: "Eye white", lips: "Mouth", teeth: "Teeth", tongue: "Tongue", beard: "Facial hair", glasses: "Glasses", lens: "Visor lens", hat: "Headwear", hat2: "Headwear trim", mark: "Scars and marks", mark2: "Mark glow", rim: "Mask eye rims", decal: "Decal", ears: "Earrings", top: "Top", top2: "Top detail", sleeve: "Sleeves", hands: "Hand wear", pants: "Pants", shoes: "Shoes", belt: "Belt", armor: "Armor", neck: "Neckwear", back: "Back", back2: "Cape lining", coat: "Coat", coat2: "Coat trim" };
+PARTS.blogo = PARTS.decal;
+const COLORS = { skin: "Skin", hair: "Hair", brow: "Eyebrows", eye: "Iris", eye2: "Eye white", lips: "Mouth", teeth: "Teeth", tongue: "Tongue", beard: "Facial hair", glasses: "Glasses", lens: "Visor lens", hat: "Headwear", hat2: "Headwear trim", mark: "Scars and marks", mark2: "Mark glow", rim: "Mask eye rims", decal: "Decal", blogo: "Belt logo", ears: "Earrings", top: "Top", top2: "Top detail", sleeve: "Sleeves", hands: "Hand wear", pants: "Pants", shoes: "Shoes", belt: "Belt", armor: "Armor", neck: "Neckwear", back: "Back", back2: "Cape lining", coat: "Coat", coat2: "Coat trim" };
 const RANGES = { jaw: [0, 1, "Jaw width"], len: [-1, 1, "Face length"], head: [.9, 1.15, "Head size"], tall: [.92, 1.08, "Height"], shoulders: [.85, 1.2, "Shoulders"], leg: [.92, 1.08, "Leg length"], dsize: [.8, 1.8, "Decal size"] };
 const SHAPES = { oval: [.5, .2], round: [.68, -.8], square: [1, .1], heart: [.12, .3], long: [.42, 1] };
-const NEWLOOK = () => ({ decal: "none", dspot: "chest", dsize: 1, shape: "oval", hair: "short", brows: "angry", eyes: "sharp", nose: "straight", mouth: "neutral", beard: "none", marks: "none", glasses: "none", hat: "none", ears: "none", neck: "none", build: "athletic", torso: "jacket", sleeves: "long", hands: "gloves", legs: "trousers", feet: "boots", belt: "belt", armor: "none", back: "none", coat: "none", jaw: .5, len: .2, head: 1, tall: 1, shoulders: 1, leg: 1,
-  col: { skin: "#c98a5e", hair: "#3a2418", brow: "#2a1810", eye: "#7a4a24", eye2: "#ffffff", lips: "#8a4038", teeth: "#fff4dc", tongue: "#d02a40", beard: "#3a2418", glasses: "#1c1c28", lens: "#ff2a2a", hat: "#c4382f", hat2: "#e8e4d8", mark: "#171017", mark2: "#e02a8a", rim: "#0c0a10", decal: "#ffd23a", ears: "#ffd24a", top: "#28508a", top2: "#e8e4d8", sleeve: "#28508a", hands: "#c4382f", pants: "#2a2f48", shoes: "#c4382f", belt: "#ffc83a", armor: "#9aa8bc", neck: "#c4382f", back: "#c4382f", back2: "#ffc83a", coat: "#6a4428", coat2: "#c8a060" } });
+const NEWLOOK = () => ({ blogo: "none", decal: "none", dspot: "chest", dsize: 1, shape: "oval", hair: "short", brows: "angry", eyes: "sharp", nose: "straight", mouth: "neutral", beard: "none", marks: "none", glasses: "none", hat: "none", ears: "none", neck: "none", build: "athletic", torso: "jacket", sleeves: "long", hands: "gloves", legs: "trousers", feet: "boots", belt: "belt", armor: "none", back: "none", coat: "none", jaw: .5, len: .2, head: 1, tall: 1, shoulders: 1, leg: 1,
+  col: { skin: "#c98a5e", hair: "#3a2418", brow: "#2a1810", eye: "#7a4a24", eye2: "#ffffff", lips: "#8a4038", teeth: "#fff4dc", tongue: "#d02a40", beard: "#3a2418", glasses: "#1c1c28", lens: "#ff2a2a", hat: "#c4382f", hat2: "#e8e4d8", mark: "#171017", mark2: "#e02a8a", rim: "#0c0a10", decal: "#ffd23a", blogo: "#8a1c10", ears: "#ffd24a", top: "#28508a", top2: "#e8e4d8", sleeve: "#28508a", hands: "#c4382f", pants: "#2a2f48", shoes: "#c4382f", belt: "#ffc83a", armor: "#9aa8bc", neck: "#c4382f", back: "#c4382f", back2: "#ffc83a", coat: "#6a4428", coat2: "#c8a060" } });
 
 // ----- Hair: h.back is drawn behind the head, h.front over it. Head space: neck at 0,0, face looks right -----
 const skull = (g, c, up = 0, fr = -18) => { pg(g, [-8, -6, -12, -11, -13, -21, -9.5, -28 - up, -1, -31 - up, 7, -30.4 - up, 13, -26 - up * .6, 15.4, -19, 13.4, fr, 9, -21.6, 1, -22, -4, -20, -5.6, -14, -6, -8], c); pg(g, [-10.6, -21, -7.6, -27 - up, -.6, -29.4 - up, 4, -28 - up, -4, -24.4, -8, -19], shade2(c, .34), 0); pg(g, [-11.6, -12, -7, -15, -6, -8, -8, -7], shade2(c, -.4), 0); };
@@ -108,7 +109,7 @@ const NOSES = { small: ["..", ".S"], straight: ["H.", "H.", "SS"], broad: [".H."
 const MOUTHS = { neutral: ["MMMM"], smile: ["M...M", ".MMM."], grin: ["MTTTM", ".MMM."], frown: [".MMM.", "M...M"], full: [".RRR.", "MMMMM", ".RRR."], smirk: ["....M", "MMMM."] };
 const FRAMES = { domino: [["FFFFFFFF", "FF....FF", "FF....FF", "FFF..FFF", ".FFFFFF."], ["FFFFFF", "F...FF", "F...FF", "FF.FFF", ".FFFF."]], round: [[".FFFF.", "F....F", "F....F", "F....F", ".FFFF."], [".FFF.", "F...F", "F...F", "F...F", ".FFF."]], square: [["FFFFFF", "F....F", "F....F", "FFFFFF"], ["FFFFF", "F...F", "F...F", "FFFFF"]], shades: [["FFFFFF", "FGHGGF", "FGGGGF", ".FFFF."], ["FFFFF", "FGHGF", "FGGGF", ".FFF."]] };
 // Badges stitched or painted onto clothes and armor, set out pixel by pixel so they stay sharp
-const BADGES = {
+const BADGES = { radiation: "...#####...|...#####...|....###....|....#.#....|.....#.....|###.###.###|####.#.####|####...####|.###...###.|..#.....#..|...........", nova: ".....#.....|.....#.....|..#..#..#..|...#####...|...#####...|###########|...#####...|...#####...|..#..#..#..|.....#.....|.....#.....",
   star: "....#....|....#....|...###...|#########|.#######.|..#####..|..#####..|.###.###.|.#.....#.",
   circle: "..#####..|.#######.|#########|#########|#########|#########|#########|.#######.|..#####..",
   ring: "..#####..|.##...##.|##.....##|#.......#|#.......#|#.......#|##.....##|.##...##.|..#####..",
@@ -127,11 +128,20 @@ const BADGES = {
   paw: ".##...##.|.##...##.|##.....##|##.###.##|..#####..|.#######.|#########|#########|.##...##."
 };
 let mirrored = false;
-const decal = (g, kind, x, y, r, c) => {
+// A broad gold belt: studded band, a big round plate and a flap hanging in front
+const goldBelt = (g, c, B) => {
+  const hi = mixHex(c, "#ffffff", .45), lo = shade2(c, -.34);
+  pg(g, [-4, 6, 12, 6, 10, 19, 4, 25, -1, 19], c, 1.4); pg(g, [-2, 8, 2, 8, 2.4, 20, .6, 18.4], hi, 0); pg(g, [7, 8, 10.6, 8, 8.8, 18, 6, 22], lo, 0);
+  pg(g, [-B - 2.5, -5.4, B + 2.5, -5.4, B + 2, 7, -B - 2, 7], c, 1.4); pg(g, [-B - 1, -4, B + 1, -4, B + 1, -2.4, -B - 1, -2.4], hi, 0); pg(g, [-B - 1, 4, B + 1, 4, B + 1, 5.8, -B - 1, 5.8], lo, 0);
+  for (const x of [-B + 1.5, B - 1]) pg(g, [x - 1.6, .6, x, -1, x + 1.6, .6, x, 2.2], hi, .8);
+  pg(g, [-3, -11.6, 10, -11.6, 16.4, -4.6, 16.4, 8, 10, 15, -3, 15, -9.4, 8, -9.4, -4.6], c, 1.6);
+  pg(g, [-1.6, -9.4, 8.6, -9.4, 14, -3.6, 14, 7, 8.6, 12.8, -1.6, 12.8, -7, 7, -7, -3.6], hi, 0);
+};
+const decal = (g, kind, x, y, r, c, bare) => {
   let rows = BADGES[kind] && BADGES[kind].split("|"); if (!rows) return; if (mirrored && kind == "if") rows = rows.map((r) => [...r].reverse().join(""));
   const q = g.getTransform(), n = rows[0].length, s = Math.max(1, Math.hypot(q.a, q.b) * r * 2.2 / 9), x0 = q.a * x + q.c * y + q.e - n * s / 2, y0 = q.b * x + q.d * y + q.f - rows.length * s / 2;
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
-  for (const [col, o] of kind == "spider" ? [[c, 0]] : [[ink(c), 1], [c, 0]]) { g.fillStyle = col; rows.forEach((row, j) => { for (let i = 0; i < n; i++) if (row[i] == "#") { const a = Math.round(x0 + i * s), b = Math.round(y0 + j * s); g.fillRect(a - o, b - o, Math.round(x0 + (i + 1) * s) - a + o * 2, Math.round(y0 + (j + 1) * s) - b + o * 2); } }); }
+  for (const [col, o] of bare || kind == "spider" ? [[c, 0]] : [[ink(c), 1], [c, 0]]) { g.fillStyle = col; rows.forEach((row, j) => { for (let i = 0; i < n; i++) if (row[i] == "#") { const a = Math.round(x0 + i * s), b = Math.round(y0 + j * s); g.fillRect(a - o, b - o, Math.round(x0 + (i + 1) * s) - a + o * 2, Math.round(y0 + (j + 1) * s) - b + o * 2); } }); }
   g.restore();
 };
 // Bit-flipped skin marks which pixels are face, so nothing is ever painted over a fist or sleeve
@@ -486,7 +496,10 @@ const drawCustom = (g, c, p, t, f) => {
   g.restore();
   // The cowl ends as a yoke across the shoulders, under any coat collar
   if (COWLS[L.hat]) { pg(g, [-S * .56, -N - 6, S * .7, -N - 6, S * .46, -N * .86, S * .14, -N * .74, -S * .3, -N * .86], C.hat, 1.2); pg(g, [-S * .46, -N - 5, -S * .1, -N - 5, -S * .2, -N * .88], shade2(C.hat, .3), 0); }
-  if (L.belt != "none") { pg(g, [-B - 1.5, -4, B + 1.5, -4, B + 1.5, 5, -B - 1.5, 5], L.belt == "sash" ? C.belt : shade22(C.belt)); if (L.belt == "belt") pg(g, [-1, -5.6, 8, -5.6, 8, 6.4, -1, 6.4], C.belt); else pg(g, [-B - 3, -5, -B + 5, -5, -B + 4, 6, -B - 2, 6], shade22(C.belt), 1.2); }
+  if (L.belt == "champion") goldBelt(g, C.belt, B);
+  else if (L.belt != "none") { pg(g, [-B - 1.5, -4, B + 1.5, -4, B + 1.5, 5, -B - 1.5, 5], L.belt == "sash" ? C.belt : shade22(C.belt)); if (L.belt == "belt") pg(g, [-1, -5.6, 8, -5.6, 8, 6.4, -1, 6.4], C.belt); else pg(g, [-B - 3, -5, -B + 5, -5, -B + 4, 6, -B - 2, 6], shade22(C.belt), 1.2); }
+  // A second logo, worn on the buckle
+  if (L.belt != "none" && L.blogo && L.blogo != "none") decal(g, L.blogo, 3.5, L.belt == "champion" ? 1.6 : .5, L.belt == "champion" ? 3.4 : 4.6, C.blogo || "#8a1c10", L.belt == "champion");
   if (L.neck == "chain" || L.neck == "medal") { g.strokeStyle = C.neck; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-S * .4, -N - 3); g.quadraticCurveTo(S * .1, -N * .5, S * .62, -N - 3); g.stroke(); if (L.neck == "medal") orb3(g, S * .12, -N * .66, 4.6, C.neck); }
   if (coat && L.coat != "vest") coatCollar(g, L, S, N);
   if (L.decal != "none") {
