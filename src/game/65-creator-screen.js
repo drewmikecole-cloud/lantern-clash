@@ -65,7 +65,7 @@ const Ed = (() => {
   const PANES = {
     photo: photoPane,
     face: () => [...tiles("Head shape", "shape", "head"), slide("jaw"), slide("len"), slide("head"), look("Skin tone", "skin", "skin"), ...tiles("Nose", "nose", "head"), ...tiles("Mouth", "mouth", "head"), look("Mouth color", "lips"), ...tiles("Marks", "marks", "head")],
-    eyes: () => [...tiles("Eyes", "eyes", "head"), look("Iris color", "eye", "eye"), look("Eye white color (around the iris)", "eye2", "white"), el("p", {}, "Pick the same color for both to get solid eyes."), ...tiles("Eyebrows", "brows", "head"), look("Eyebrow color", "brow", "hair"), ...tiles("Glasses and masks", "glasses", "head"), look("Glasses, mask or visor color", "glasses")],
+    eyes: () => [...tiles("Eyes", "eyes", "head"), look("Iris color", "eye", "eye"), look("Eye white color (around the iris)", "eye2", "white"), el("p", {}, "Pick the same color for both to get solid eyes."), ...tiles("Eyebrows", "brows", "head"), look("Eyebrow color", "brow", "hair"), ...tiles("Glasses and masks", "glasses", "head"), look(L().glasses == "visor" ? "Visor frame color" : "Glasses, mask or visor color", "glasses"), ...(L().glasses == "visor" ? [look("Visor lens color", "lens")] : [])],
     hair: () => [...tiles("Hairstyle", "hair", "head"), look("Hair color", "hair", "hair"), ...tiles("Facial hair", "beard", "head"), look("Facial hair color", "beard", "hair")],
     body: () => [...tiles("Body type", "build", "body"), slide("tall"), slide("shoulders"), slide("leg"), el("p", {}, "Looks only. Size never changes reach, speed or health.")],
     top: () => [...tiles("Jacket or coat (worn over the top)", "coat", "torso"), look("Coat color", "coat"), look("Coat trim color", "coat2"), ...tiles("Top", "torso", "torso"), look("Main color", "top"), look("Detail color", "top2"), ...tiles("Neck", "neck", "torso"), look("Neckwear and tie", "neck"), ...tiles("Belt", "belt", "torso"), look("Belt color", "belt")],
@@ -192,7 +192,7 @@ const Ed = (() => {
   $("cfile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; read(f); };
   const open = () => { if (!customs.length) customs.push(NEWC()); cur = Math.min(cur, customs.length - 1); past = []; next = []; photo = null; compare = false; armed = -1; mode = "fighters"; editing = true; root.hidden = false; for (const k in key) key[k] = 0; store(); say3(""); draw(true); (padN ? $("n-photo") : $("cdone")).focus({ preventScroll: true }); loop(); };
   const close = () => { editing = false; root.hidden = true; photo = null; jobs = []; busy = false; S.ok(); };
-  const test = () => { const i = BASE + cur; close(); setMode("train"); tour = null; const r = shuf([0, 1, 2, 3, 4, 5, 6, 7]); pick = [[i, r[0]], [r[1], r[2]]]; stI = R() * 3 | 0; kz = 1; newFight2(pick[0], pick[1]); };
+  const test = () => { const i = BASE + cur; close(); setMode("arcade"); tour = null; const r = shuf([0, 1, 2, 3, 4, 5, 6, 7]); pick = [[i, r[0]], [r[1], r[2]]]; stI = R() * 3 | 0; kz = 1; newFight2(pick[0], pick[1]); teams[0].mt = 300; };
   $("cdone").onclick = close;
   // Back goes to the fighter list, and from there out to the main menu
   $("cback").onclick = () => { if (mode == "fighters") return close(); mode = "fighters"; armed = -1; draw(true); $("h-fighters").focus(); };
