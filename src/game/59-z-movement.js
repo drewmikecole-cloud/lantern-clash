@@ -120,6 +120,7 @@ const mzHit = (f, o, d, more = {}) => hurt2(f, o, { d, st: 18, kb: 4, vx: Math.s
 const moveStep = (f) => {
   if (f.mcd > 0) f.mcd--;
   if (f.hideT > 0) f.hideT--;
+  if (f.fadeT > 0) f.fadeT--;
   if (f.flip > 0) f.flip--;
   if (f.gust > 0) f.gust--;
   const o = opp(f);

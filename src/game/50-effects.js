@@ -115,14 +115,14 @@ const world2 = () => {
   g.imageSmoothingEnabled = false; for (const h of ghosts) { if (!paused && !stop) h.l--; g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = Math.max(0, h.l / 14) * .5 * h.a; g.translate(h.x, h.y + FL); g.scale(h.d, 1); g.drawImage(h.c, -AX / UP, -AY / UP, SPW / UP, SPH / UP); g.restore(); } ghosts = ghosts.filter((h) => h.l > 0); g.imageSmoothingEnabled = true;
   for (const f of fl) {
     if (f.gone) continue; const m = f.st == "atk" ? f.mv : null, pw = pow[f.side], hot = pw > .5, active = m && f.t >= m.s && f.t < m.s + m.a;
-    if (!(f.hideT > 0)) flames(g, f.x, f.y + FL, 40 * f.c.w * .7 + 16, 120 * f.c.s, (f.st == "atk" && f.mv.sup ? superGlow(f) : f.c.glow), pw, true, f.c.fx);
+    if (!(f.hideT > 0 || f.fadeT > 0)) flames(g, f.x, f.y + FL, 40 * f.c.w * .7 + 16, 120 * f.c.s, (f.st == "atk" && f.mv.sup ? superGlow(f) : f.c.glow), pw, true, f.c.fx);
     if (m && !paused && T % 4 == 0 && (m.go || m.tele || m.leap || m.rise || m.sup)) ghost(f);
     if (m && m.sup == "beam" && active) beamFx(f, m);
     f.noShield = pr.some((p) => p.k == "shield" && p.s == f.side);
     if (f.flying) { const w = 40 * f.fuel / 330; g.fillStyle = "#120a1c"; g.fillRect(f.x - 21, f.y + FL + 9, 42, 5); g.fillStyle = f.c.glow; g.fillRect(f.x - 20, f.y + FL + 10, w, 3); }
     // Gathering energy before a special
     if (m && m.rk >= 4 && f.t < m.s) { const y = f.y + FL - 78, x = f.x + f.dir * 30, k = f.t / m.s; bloom(g, x, y, 46 * k + 12, (m && m.sup || zoom && zoom.f == f ? superGlow(f) : f.c.glow), .95); for (let i = 0; i < 6; i++) { const a = i * 1.05 + T * .1, r = 54 * (1 - (k + i * .16) % 1); g.fillStyle = "#fff"; g.fillRect(x + Math.cos(a) * r, y + Math.sin(a) * r, 3, 3); } }
-    g.save(); if (f.inv > 0 && !zoom && f.st != "atk" && T % 4 < 2) g.globalAlpha = .5; if (f.hideT > 0) g.globalAlpha = 0; g.translate(f.x + (stop && f.st == "hit" ? T % 2 ? 3 : -3 : 0), f.y + FL); g.scale(f.dir, 1); f.rim = hot ? f.c.glow : ""; figure2(g, f.c, f.p, T, f);
+    g.save(); if (f.inv > 0 && !zoom && f.st != "atk" && T % 4 < 2) g.globalAlpha = .5; if (f.c.alpha < 1) g.globalAlpha *= f.c.alpha; if (f.fadeT > 0) g.globalAlpha = .16; if (f.hideT > 0) g.globalAlpha = 0; g.translate(f.x + (stop && f.st == "hit" ? T % 2 ? 3 : -3 : 0), f.y + FL); g.scale(f.dir, 1); f.rim = hot ? f.c.glow : ""; figure2(g, f.c, f.p, T, f);
     if (f.fl > 0) { g.globalCompositeOperation = "lighter"; g.globalAlpha = calm ? .15 : .42; g.imageSmoothingEnabled = false; g.drawImage(white(sprite(f.c, f.p, T, f)), -AX / UP, -AY / UP, SPW / UP, SPH / UP); g.imageSmoothingEnabled = true; } g.restore();
     if (pw > .9) { flames(g, f.x, f.y + FL, 34, 90, (m && m.sup || zoom && zoom.f == f ? superGlow(f) : f.c.glow), pw * .35, false, f.c.fx); if (T % 7 < 3) { g.save(); g.globalCompositeOperation = "lighter"; const a = R() * TAU; bolt(g, f.x + Math.cos(a) * 34, f.y + FL - 60 + Math.sin(a) * 50, f.x + Math.cos(a + 1) * 44, f.y + FL - 60 + Math.sin(a + 1) * 60, (m && m.sup || zoom && zoom.f == f ? superGlow(f) : f.c.glow), 1.4, 16); g.restore(); } }
     if (m && !m.sh && !m.ray && !m.sky && m.sup != "beam" && m.sup != "rain" && f.t >= m.s && f.t < m.s + m.a + 3) {

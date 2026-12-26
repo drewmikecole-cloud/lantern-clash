@@ -145,12 +145,14 @@ const drawCustom = (g, c, p, t, f) => {
   g.save(); g.scale(s, s);
   // Skeleton: the same joints and pose angles as the roster
   const lg = (u, l) => [Math.sin(u) * T, Math.cos(u) * T, Math.sin(u) * T + Math.sin(l) * T, Math.cos(u) * T + Math.cos(l) * T], F = lg(p[5], p[6]), K = lg(p[7], p[8]);
-  const br = f.air ? 0 : Math.sin(t * .09), hy = -Math.max(F[3], K[3], f.air ? 46 : 0) - 5 + br * .8;
+  const br = f.air ? 0 : Math.sin(t * .09), hy = -Math.max(F[3], K[3], f.air ? 46 : 0) - 5 + br * .8 - (c.hover ? c.hover + Math.sin(t * .07) * 3 : 0);
   if (f.rot) { g.translate(0, -48 + Math.min(1, Math.abs(f.rot) / 1.5) * (f.air ? 0 : 34)); g.rotate(f.rot); g.translate(0, 48); }
   const cx = Math.sin(p[0]) * N, cy = hy - Math.cos(p[0]) * N, sh = (11 + 4 * (wide - .82) / .48 * 1.4) * L.shoulders * (.62 + wl * .4), wind = clamp((f.vx || 0) * (f.dir || 1) * 2, -12, 16) + Math.sin(t * .1) * 2 + (f.air ? -clamp(f.vy || 0, -6, 6) * .4 : 0);
   const arm = (u, l, o) => { const x = cx + o, y = cy + 6 + br, ex = x + Math.sin(u) * A, ey = y + Math.cos(u) * A; return [x, y, ex, ey, ex + Math.sin(l) * A, ey + Math.cos(l) * A]; }, D = (k, d) => d ? shade22(k) : k;
   const plate = L.armor == "full", pads = L.armor == "pads" || plate, chest = L.armor == "chest" || plate, knees = L.armor == "knees" || plate, robe = L.torso == "robe", dress = L.torso == "dress";
   // Behind the body
+  const xf = c.gear && c.gear.startsWith("x_");
+  if (xf) formBehind(g, c, cx, cy, hy, t);
   if (d0 && d0.wp == "arms") mechArms(g, d0, cx, cy, t, f);
   if (L.back == "wings" || L.back == "jetpack") customBack(g, { back: L.back, c2: C.back, c3: C.belt }, cx, cy + 6, t, f);
   if (L.back == "cape") cloak(g, cx, cy + 4, wind, t, C.back, C.belt);
@@ -228,6 +230,7 @@ const drawCustom = (g, c, p, t, f) => {
   if (L.neck == "scarf") locks(g, C.neck, [[cx - 2, cy + 2, cx - 34 - wind * 1.8, cy + 2 + Math.sin(t * .13) * 7, 5.6, 7], [cx - 2, cy + 4, cx - 28 - wind * 1.6, cy + 16 + Math.sin(t * .13 + 1) * 7, 4.6, 5]]);
   // Head
   g.save(); g.translate(cx + 3, cy - 1 + br); g.rotate(p[0] * .3); g.scale(1.16 * L.head, 1.16 * L.head); drawHead(g, L, t, wind, f); g.restore();
+  if (xf) formFront(g, c, cx, cy + br, hy, t);
   if (L.neck == "scarf") pg(g, [cx - 10, cy - 2, cx + 13, cy - 3, cx + 12, cy + 6, cx - 9, cy + 7], C.neck);
   const shd = () => { if (!d0 || d0.shield == "none" || f.noShield) return; const q = arm(p[3], p[4], sh * .8), up = f.st == "block" || f.st == "crouch" && f.ix * f.dir < 0; g.save(); if (up) g.translate(cx + 26, cy + 26); else g.translate(q[4] + 2, q[5] + 3); g.scale(.82, 1); drawShield(g, d0, up ? 25 : 19); g.restore(); };
   if (f.st != "block") shd(); doArm(arm(p[1], p[2], -sh * .9), 0, 1); if (f.st == "block") shd(); g.restore();

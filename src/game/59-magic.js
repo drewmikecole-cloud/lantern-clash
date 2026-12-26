@@ -136,7 +136,7 @@ for (const id in SPELLS) ABILITIES["m_" + id] = { n: SPELLS[id].n, t: SPELLS[id]
 KINDS.spell = (f, a) => {
   const s = SPELLS[a.spell], id = a.spell;
   if ((f.cds ||= {})[id] > 0) { spark2(f.x + f.dir * 30, f.y - 80, 5, "#9aa0b8", 2); return; }
-  const st = mstyle(f), plain = s.ring || s.elem || s.gad, [w, p] = plain ? GESTURE.point : GESTURE[st.gesture], cost = !plain && SCHOOLS[st.id].cost;
+  const st = mstyle(f), plain = s.ring || s.elem || s.gad || s.hum, [w, p] = plain ? GESTURE.point : GESTURE[st.gesture], cost = !plain && SCHOOLS[st.id].cost;
   if (cost) f.hp = Math.max(1, f.hp - cost);
   start2(f, { ...HIT, s: s.s, a: 1, r: s.r, d: 0, w, p, spell: id });
 };
@@ -168,7 +168,7 @@ const dodged = (v, x, y) => { if (!(v.clones > 0)) return false; v.clones--; v.i
 const casterFx = (g, f) => {
   const st = mstyle(f), x = f.x, y = f.y + FL, m = f.st == "atk" ? f.mv : null;
   if (m && m.spell && SPELLS[m.spell].elem) { const es = estyle(f, SPELLS[m.spell].elem), k = clamp(f.t / m.s, 0, 1), a = f.t < m.s ? 1 : Math.max(0, 1 - (f.t - m.s) / m.r), hx = x + f.dir * 44, hy = y - 82 * f.c.s; bloom(g, hx, hy, 46 * es.glow, es.c1, .85 * a); g.save(); g.globalAlpha = a; for (let i = 0; i < 8; i++) { const q = i * .8 + T * .15, r = 40 * (1 - (k + i * .12) % 1) + 4; mote(g, hx + Math.cos(q) * r, hy + Math.sin(q) * r, 3.4, es.spark, i % 2 ? es.c1 : es.c2); } g.restore(); }
-  if (m && m.spell && !SPELLS[m.spell].ring && !SPELLS[m.spell].elem && !SPELLS[m.spell].gad) { const k = clamp(f.t / m.s, 0, 1), a = f.t < m.s ? k : 1 - (f.t - m.s) / m.r; sigil(g, x, y + 2, 52 * (.4 + k * .6), st, .28, a); sigil(g, x + f.dir * 46, y - 82 * f.c.s, 22 * k, st, 1, a); bloom(g, x + f.dir * 40, y - 82 * f.c.s, 46 * st.glow, st.c1, .8 * a); for (let i = 0; i < 7; i++) { const q = i * .9 + T * .12, r = 44 * (1 - (k + i * .14) % 1); mote(g, x + f.dir * 40 + Math.cos(q) * r, y - 82 * f.c.s + Math.sin(q) * r, 3, st.spark, i % 2 ? st.c1 : st.c2); } }
+  if (m && m.spell && !SPELLS[m.spell].ring && !SPELLS[m.spell].elem && !SPELLS[m.spell].gad && !SPELLS[m.spell].hum) { const k = clamp(f.t / m.s, 0, 1), a = f.t < m.s ? k : 1 - (f.t - m.s) / m.r; sigil(g, x, y + 2, 52 * (.4 + k * .6), st, .28, a); sigil(g, x + f.dir * 46, y - 82 * f.c.s, 22 * k, st, 1, a); bloom(g, x + f.dir * 40, y - 82 * f.c.s, 46 * st.glow, st.c1, .8 * a); for (let i = 0; i < 7; i++) { const q = i * .9 + T * .12, r = 44 * (1 - (k + i * .14) % 1); mote(g, x + f.dir * 40 + Math.cos(q) * r, y - 82 * f.c.s + Math.sin(q) * r, 3, st.spark, i % 2 ? st.c1 : st.c2); } }
   if (f.base && f.c.disc) { const d = f.c.disc; bloom(g, x, y + 4, 50, d.c1, .7); sigil(g, x, y + 5, 42, d, .26, .95, T * .12); }
   if (f.clones > 0 && f.cloneImg) { g.save(); g.imageSmoothingEnabled = false; for (let i = 0; i < f.clones; i++) { g.save(); g.globalAlpha = .38 + .1 * Math.sin(T * .1 + i * 2); g.translate(x + (i ? 1 : -1) * (54 + Math.sin(T * .05 + i) * 8), y); g.scale(f.dir, 1); g.drawImage(f.cloneImg, -AX / UP, -AY / UP, SPW / UP, SPH / UP); g.restore(); } g.restore(); }
   const top = y - 140 * f.c.s;

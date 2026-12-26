@@ -21,6 +21,7 @@ Every push to `main` is built, tested and published to the same address by `.git
 | Elemental powers | `src/game/59-z-elements.js` |
 | Movement powers (air and double-tap) | `src/game/59-z-movement.js` |
 | Gadgets, weapon materials, shapes and finishers | `src/game/59-z-weapons.js` |
+| Superhuman powers and transformations | `src/game/59-zz-superhuman.js` |
 | Custom fighter faces, hair, clothes and colors | `src/game/57-fighter-parts.js` |
 | Turning a photo into a fighter | `src/game/62-photo.js` |
 | The fighter creator screen | `src/game/65-creator-screen.js` |

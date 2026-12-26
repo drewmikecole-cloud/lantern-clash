@@ -1,6 +1,6 @@
 // Computer opponent.
 function cpu2(side) {
-  const t = teams[side], f = A(side), o = opp(f), a = t.ai, lv = t.lv, b = buf[side], d = Math.abs(o.x - f.x), fw = o.x > f.x ? 1 : -1, hitU = R() < [0.35, 0.62, 0.88][lv];
+  const t = teams[side], f = A(side), o = opp(f), a = t.ai, lv = t.lv, b = buf[side], d = Math.abs(o.x + (o.fadeT > 0 ? Math.sin(T * .04) * 220 : 0) - f.x), fw = o.x > f.x ? 1 : -1, hitU = R() < [0.35, 0.62, 0.88][lv];
   if (f.st == "atk" && f.hit && f.t == f.mv.s + 2 && hitU) {
     if (f.rk == 1) b[R() < 0.6 ? "h" : "l"] = 6, a.y = R() < 0.45 ? 1 : 0;
     else if (f.rk == 2) R() < 0.5 ? (a.y = 1, b.h = 6) : b.s = 6;
