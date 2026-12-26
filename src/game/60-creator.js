@@ -10,7 +10,7 @@ const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great:
 // Weapons that can be carried one or two at a time
 const PAIRED = { katana: 1, saber: 1, sword: 1, knife: 1, baton: 1, claws: 1 };
 const ELEM = { plain: ["Plain", ""], fire: ["Flaming", "#ff7a1f"], bolt: ["Electric", "#5ad0ff"], ice: ["Ice", "#a8f0ff"], water: ["Water", "#2f9bff"] };
-const SUPERS = { beam: "Mega beam", rain: "Meteor storm", flurry: "Hyper combo", water: "Tsunami", quake: "Earth hurl", abyss: "Thing from the deep", wolfpack: "Wolf pack", shrinkstorm: "Tiny terror", fulldeck: "Full deck", webslam: "Web slam", ...Object.fromEntries(Object.entries(CINE).map(([k, v]) => [k, v[0]])) };
+const SUPERS = { beam: "Mega beam", rain: "Meteor storm", flurry: "Hyper combo", water: "Tsunami", quake: "Earth hurl", abyss: "Thing from the deep", wolfpack: "Wolf pack", shrinkstorm: "Tiny terror", fulldeck: "Full deck", webslam: "Web slam", tenrings: "Ten ring storm", ...Object.fromEntries(Object.entries(CINE).map(([k, v]) => [k, v[0]])) };
 const STYLES = {
   balanced: { n: "Balanced", t: "Even speed, strength and health.", spd: 3, hp: 1000, dmg: 1 },
   boxer: { n: "Boxer", t: "Fast light attacks and quick feet. Shorter reach.", spd: 3.3, hp: 980, dmg: 1, jab: 1, stance: "stBoxer" },
@@ -248,7 +248,22 @@ const weaponArc = (f) => {
   const x = f.x + f.dir * 14, y = FL + f.y - 78 * f.c.s, q = (a, k) => [x + f.dir * Math.cos(a) * r * k, y + Math.sin(a) * r * k * .92];
   return { c, e, fade, head, tail, q };
 };
+// The ten rings fly off the arm, loop round the rival and come back
+const ringLash = (g, f, d) => {
+  const m = f.mv; if (m.sh || m.sup || !m.a) return;
+  const t = f.t - m.s + 3, span = m.a + 6; if (t < 0 || t > span + 10) return;
+  const o = A(1 - f.side), c = d.wc, x0 = f.x + f.dir * 30, y0 = FL + f.y - 84 * f.c.s, gap = (o.x - f.x) * f.dir, near = gap > 0 && gap < m.re + 60;
+  const reach = near ? Math.max(30, gap - 30) : Math.max(60, m.re - 30), ty = near ? clamp(FL + o.y - 70, y0 - 60, y0 + 50) : y0;
+  for (let i = 0; i < 7; i++) {
+    const u = (t - i * 1.3) / span; if (u <= 0 || u >= 1) continue;
+    const at = (v) => { const k = Math.sin(Math.PI * v); return [x0 + f.dir * reach * k, lerp(y0, ty, k) + Math.sin(v * TAU + i * 1.8) * (16 + i * 4)]; };
+    for (let j = 3; j > 0; j--) { g.save(); g.globalAlpha = .26; ring10(g, ...at(Math.max(0, u - j * .06)), c, f.t * .6 + i - j, 11); g.restore(); }
+    const [x, y] = at(u); bloom(g, x, y, 20, c, .6); ring10(g, x, y, c, f.t * .6 + i, 12);
+    if (near && Math.abs(u - .5) < .1) { bloom(g, x, y, 30, "#ffffff", .75); ringAt(g, x, y, 19, 19, c, 3); }
+  }
+};
 const drawArc = (g, f) => {
+  if (armed(f, f.c.custom)?.wp == "rings") return ringLash(g, f, armed(f, f.c.custom));
   if (armed(f, f.c.custom)?.wp == "webline") return webLash(g, f);
   const A = weaponArc(f); if (!A) return; const { c, e, fade, head, tail, q } = A, N = 12, pts = [], t = f.t * 3, at = (i) => lerp(tail, head, i / N);
   for (let i = 0; i <= N; i++) pts.push(...q(at(i), 1.06)); for (let i = N; i >= 0; i--) pts.push(...q(at(i), 1.06 - .36 * (i / N)));
@@ -343,6 +358,7 @@ const tune = (f, m) => {
     // Web blasters fire a glob that snares; web strings lash at range and snare too
     if (W0[5] == 7) { if (m == M.H || m == M.FH || m == M.AH) n = { ...m, s: 7, a: 6, r: 14, re: 0, w: "cast", p: "cast", keep: 1, sh: { vx: 14, vy: 0, r: 10, d: 34, life: 55, kind: "web", n: 1, el: "web", c: d.wc } }; }
     else if (d.wp == "webline") n = { ...m, re: m.re + W0[1], d: m.d * W0[2], r: m.r + 2, y0: m.y0 - 6, y1: m.y1 + 10, el: "web", col: d.wc, p: m == M.L || m == M.H || m == M.FH ? "swing" : m.p };
+    else if (d.wp == "rings") n = { ...m, re: m.re + 70, d: m.d * W0[2], y0: m.y0 - 10, y1: m.y1 + 18, el: "", col: d.wc, p: m == M.L || m == M.H || m == M.FH ? "swing" : m.p };
     // Blasters, arm blasts and spell hands: every Light or Heavy press fires exactly one bolt
     else if (W0[5] == 8) { const big = m == M.H || m == M.FH || m == M.AH; if (big || m == M.L || m == M.CL || m == M.AL) n = { ...m, s: big ? 8 : 3, a: big ? 5 : 3, r: big ? 18 : 10, re: 0, w: "cast", p: "cast", keep: 1, sh: { vx: big ? 15 : 17, vy: 0, r: big ? 11 : 7, d: big ? 50 : 24, life: 60, kind: d.wp == "spellbolt" ? "sbolt" : d.wp == "armblast" ? el == "fire" ? "fireball" : el == "water" ? "water" : "blast" : "laser", n: 1, low: m == M.CL, el, c: d.laser } };
       // Blasts can leave from the eyes or chest instead of the hand

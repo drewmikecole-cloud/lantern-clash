@@ -3,6 +3,16 @@
 const sst = (f, c) => ({ id: "", sup: true, c1: superTint(f) || c, c2: "#ffffff", trail: "none", portal: "swirl", ward: "bubble", ring: "spiral", rune: "waves", spark: "shard", impact: "burst", glow: 1 });
 
 const SUPERFX = {
+  // Ten rings: pull them off, ring the rival in, strike from every side, then crash them all home
+  tenrings: (f) => { const d = f.c.custom || {}; shake = 6; place(f, "sten", 132, { st: sst(f, d.gc || (d.wp == "rings" || d.wph == "rings" ? d.wc : "#ffcf3a")), step: (e, o) => {
+    const t = e.t; e.f.roT = T + 3;
+    if (e.v && (e.v != o || o.hp <= 0)) { e.life = Math.min(e.life, t + 6); return; }
+    if (t == 34) { e.v = o; e.cx = clamp(o.x, 110, SW - 110); }
+    if (t < 34 || t > 110) return;
+    if (t < 108) { if (o.st != "fall") set(o, "fall"); o.air = true; o.x = lerp(o.x, e.cx, .25) + (e.hurt > t ? (t % 2 ? 5 : -5) : 0); o.y = lerp(o.y, -48, .2); o.vx = 0; o.vy = 0; }
+    if (t >= 42 && t <= 87 && (t - 42) % 5 == 0) { e.hurt = t + 4; rhit(e, o, 26, { rk: 5, kb: 0, st: 20 }); spark2(o.x, o.y - 66, 12, e.st.c1, 6); shake = 7; }
+    if (t == 108) { shake = 18; burst2(o.x, o.y - 66, e.st.c1, 90); burst2(o.x, o.y - 66, "#ffffff", 50); rhit(e, o, 150, { rk: 5, kb: 9, la: -11, st: 30 }); }
+  } }); },
   // Web slam: pelt them with webs, haul them into the air, and slam them down twice
   webslam: (f) => { shake = 4; place(f, "sweb", 122, { st: sst(f, (f.c.custom || {}).wc || "#f0f4ff"), step: (e, o) => {
     const t = e.t, q = e.f;
@@ -109,7 +119,35 @@ const webSlam = (g, e) => {
   if (t <= 100) { webStrand(g, hx, hy, tx, ty, c, t * 2, 1.25); webStrand(g, hx, hy - 6, tx, ty - 26, c, t * 2 + 5, .8); webNet(g, tx, ty, 34, c, t * .05, 8, 3); }
   for (const [at, big] of [[66, 0], [98, 1]]) { const age = t - at; if (age < 0 || age > 24) continue; g.save(); g.globalAlpha *= 1 - age / 24; g.translate(e.hitX?.[big] ?? tx, FL); g.scale(1, .3); webNet(g, 0, 0, (60 + big * 50) * Math.min(1, .4 + age / 8), c, .2, 10, 4); g.restore(); blastAt(g, tx, FL - 20, age, c, 60 + big * 60); }
 };
+const tenStorm = (g, e) => {
+  const f = A(e.side), o = A(1 - e.side), c = e.st.c1, t = e.t, fx = f.x, fy = FL + f.y - 82, cx = e.v ? o.x : clamp(o.x, 110, SW - 110), cy = e.v ? FL + o.y - 66 : FL - 100;
+  veil(g, "#04030c", .5 * Math.min(1, t / 10, Math.max(0, e.life - t) / 14));
+  const mix = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
+  // Where ring i is at time u
+  const pos = (i, u) => {
+    const a = i * TAU / 10 + u * .09, arm = [fx + f.dir * (16 + i % 5 * 7), fy + (i < 5 ? -4 : 12)], own = [fx + Math.cos(a * 2) * 62, fy + Math.sin(a * 2) * 70];
+    const wheel = (r) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r * .82];
+    if (u < 16) return mix(arm, own, clamp((u - i * .8) / 9, 0, 1));
+    if (u < 40) { const k = clamp((u - 16 - i) / 14, 0, 1); return mix(own, wheel(112), k * k * (3 - 2 * k)); }
+    // Each ring in turn darts clean through the rival to the far side
+    const k = (u - 36 - i * 5) / 10;
+    if (u < 94 && k > 0 && k < 1) { const s = i * TAU / 10 + 36 * .09 + i * .45; return [cx + Math.cos(s) * 112 * (1 - 2 * k), cy + Math.sin(s) * 92 * (1 - 2 * k)]; }
+    if (u < 96) return wheel(112 + Math.sin(u * .3 + i) * 7);
+    if (u < 110) return wheel(u < 104 ? lerp(112, 158, (u - 96) / 8) : lerp(158, 14, (u - 104) / 4 > 1 ? 1 : (u - 104) / 4));
+    return mix(wheel(14 + (u - 110) * 9), arm, clamp((u - 112) / 16, 0, 1));
+  };
+  if (t > 34 && t < 108) { bloom(g, cx, cy, 130, c, .3); ringAt(g, cx, cy, 112, 92, c, 1.6); ringAt(g, cx, FL + 2, 118, 20, c, 3, t * .1, t * .1 + 5); }
+  for (let i = 0; i < 10; i++) {
+    const p = pos(i, t), q = pos(i, t - 2);
+    g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha *= .7; line(g, [...pos(i, t - 4), ...q, ...p], c, 7); g.restore();
+    bloom(g, ...p, 24, c, .65); ring10(g, ...p, c, t * .45 + i * 1.3, t > 14 ? 16 : 12);
+    const age = t - (41 + i * 5); if (age >= 0 && age < 9) { const s = i * 2.1; line(g, [cx - Math.cos(s) * 56, cy - Math.sin(s) * 56, cx + Math.cos(s) * 56, cy + Math.sin(s) * 56], "#ffffff", 5 * (1 - age / 9)); blastAt(g, cx, cy, age, c, 34); }
+  }
+  blastAt(g, cx, cy, t - 108, c, 130); blastAt(g, cx, cy, t - 112, "#ffffff", 90);
+  if (t > 108) for (let i = 0; i < 3; i++) { const r = (t - 108) * (12 - i * 2); ringAt(g, cx, cy, r, r, c, Math.max(1, 8 - (t - 108) / 3)); }
+};
 Object.assign(GFX, {
+  sten: tenStorm,
   sweb: webSlam,
   sdeck: deckStorm,
   sabyss: deepOne,

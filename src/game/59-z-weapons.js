@@ -57,7 +57,7 @@ const GADGETS = {
   farrow: ["Frost arrow", "Freezes and slows.", 12, 20, 120, (f) => arrow(f, "#8fe8ff", 56, (o) => { o.chill = 150; }, { el: "ice" })],
   sarrow: ["Shock arrow", "Stuns for longer.", 12, 20, 150, (f) => arrow(f, "#ffe04a", 50, (o) => { o.sn += 22; burst2(o.x, o.y - 70, "#5ad0ff", 40); }, { el: "bolt" })],
   narrow: ["Net arrow", "Tangles the rival where they stand.", 14, 24, 300, (f) => arrow(f, "#d8d0b0", 24, (o, p, hr) => { if (hr === true) o.root = 100; })],
-  volley: ["Ten ring volley", "Ten iron rings fly out in a spread.", 10, 24, 240, (f) => { for (let i = 0; i < 10; i++) gshot(f, "gring", { x: f.x + f.dir * (44 - (i % 5) * 22), y: f.y - 66 - (i / 5 | 0) * 30, vx: f.dir * 11, vy: (i % 5 - 2) * .35, r: 9, d: 9 }); }],
+  volley: ["Ten ring volley", "Ten iron rings fly out in a spread.", 10, 24, 240, (f) => { for (let i = 0; i < 10; i++) gshot(f, "gring", { st: { ...gstyle(f), c1: iron(f) }, c: iron(f), x: f.x + f.dir * (44 - (i % 5) * 22), y: f.y - 66 - (i / 5 | 0) * 30, vx: f.dir * 11, vy: (i % 5 - 2) * .35, r: 9, d: 9 }); }],
   wrist: ["Wrist cannon", "A rapid burst from your forearm.", 7, 36, 90, (f) => gmake(f, "gwrist", 30, { step: (e) => { if (e.t % 6 == 1 && e.f.st == "atk") gshot(e.f, "gslug", { x: e.f.x + e.dir * 46, vx: e.dir * 15, r: 7, d: 17 }); } })],
   missiles: ["Shoulder missiles", "Four small missiles that steer in.", 14, 22, 300, (f) => { for (let i = 0; i < 4; i++) gshot(f, "missile", { x: f.x - f.dir * 6, y: f.y - 124 - i * 10, vx: f.dir * (2 + i), vy: -4 + i * .5, r: 9, d: 24, l: 110 }); gmake(f, "gguide", 80, { step: (e, o) => { if (e.t > 14) for (const p of pr) if (p.s == e.side && p.shape == "missile") { p.vx = clamp(p.vx + Math.sign(o.x - p.x) * .5, -9, 9); p.vy = clamp(p.vy + Math.sign(o.y - 70 - p.y) * .4, -6, 6); } } }); }],
   drone: ["Drone", "A flying helper that shoots for you.", 14, 18, 600, (f) => summon(f, { time: 500, creature: "drone", st: gstyle(f), every: 46, shot: { vx: 11, kind: "bullet", r: 7 }, d: 20 })],
@@ -72,7 +72,9 @@ for (const id in GADGETS) {
 }
 
 // ---------- Powers of the ten iron rings ----------
-const iron = (f) => (f.c.custom || {}).gc || "#ffcf3a";
+const iron = (f) => { const d = f.c.custom || {}; return d.gc || (d.wp == "rings" || d.wph == "rings" ? d.wc : "#ffcf3a"); };
+// A thrown iron ring: it tumbles as it flies
+const ring10 = (g, x, y, c, spin, r = 13) => hoop(g, x, y, r, 3 + Math.abs(Math.sin(spin)) * (r - 3), c, spin * .35);
 const imake = (f, k, life, more) => place(f, k, life, { st: { ...gstyle(f), c1: iron(f) }, ...more });
 const hoop = (g, x, y, rx, ry, c, rot = 0) => { for (const [w, col] of [[6, "#160d14"], [3.6, c], [1.2, "#ffffff"]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); g.stroke(); } };
 const IRON = {
@@ -81,6 +83,8 @@ const IRON = {
   ringchain: ["Ring chain", "Linked rings lash out and drag them in.", 10, 24, 210, (f) => imake(f, "ichain", 30, { step: (e, o) => { if (e.t == 9 && inFront(e, o, 0, 330) && rhit(e, o, 46, { kb: 0, st: 30 }) === true) e.held = 1; if (e.held && e.t > 10) o.x = lerp(o.x, clamp(e.f.x + e.dir * 70, 28, SW - 28), .22); } })],
   ringstomp: ["Ring shockwave", "Slam the rings down. Jump it.", 16, 26, 240, (f) => imake(f, "istomp", 40, { x: f.x, step: (e, o) => { if (e.t == 2) shake = 12; if (!e.hit && !o.air && Math.abs(Math.abs(o.x - e.x) - e.t * 11) < 34) e.hit = rhit(e, o, 82, { la: -10 }); } })],
   ringbind: ["Ring bind", "Rings snap shut around the rival.", 14, 20, 420, (f, o) => imake(f, "ibind", 100, { x: o.x, step: (e, q) => { if (e.t == 16 && Math.abs(q.x - e.x) < 70 && rhit(e, q, 40, { kb: 0 }) === true) { q.root = 80; e.on = 1; } } })],
+  ringbarrage: ["Ring barrage", "Rings fly out one after another and bounce off the rival.", 12, 24, 300, (f) => imake(f, "ibarrage", 62, { step: (e, o) => { if (e.t >= 14 && e.t <= 50 && e.t % 6 == 2 && inFront(e, o, 0, 460)) rhit(e, o, 21, { kb: 1, st: 14 }); } })],
+  ringrise: ["Ring launcher", "Rings rise under the rival and throw them into the air.", 14, 24, 330, (f, o) => imake(f, "irise", 44, { x: o.x, step: (e, q) => { if (e.t < 12) e.x = lerp(e.x, q.x, .3); if (e.t == 18 && Math.abs(q.x - e.x) < 64) rhit(e, q, 84, { la: -12, kb: 2 }); } })],
   ringstorm: ["Ring storm", "All ten spin around the rival and strike.", 18, 22, 600, (f, o) => imake(f, "istorm", 110, { x: o.x, step: (e, q) => { e.x = lerp(e.x, q.x, .05); if (e.t > 20 && e.t % 16 == 0 && Math.abs(q.x - e.x) < 90) rhit(e, q, 22, { kb: .5, st: 14 }); } })]
 };
 for (const id in IRON) GADGETS[id] = IRON[id];
@@ -101,7 +105,7 @@ const gadShot = (g, p, d) => {
   const st = p.st, t = p.t, s = p.shape;
   if (s == "gfall") { const i = p.n2 % 3; trailOf(g, st, 0, p.vy, t); if (i == 0) { pg(g, [-6, -30, 6, -30, 5, 12, 0, 24, -5, 12], "#cfd8e6"); pg(g, [-13, -32, 13, -32, 11, -26, -11, -26], st.c1); } else if (i == 1) { pg(g, [-3, -34, 3, -34, 3, 10, -3, 10], "#7a4a2c"); pg(g, [3, -4, 20, -12, 22, 14, 3, 8], "#cfd8e6"); } else { pg(g, [-2.5, -34, 2.5, -34, 2.5, 12, -2.5, 12], "#7a4a2c"); pg(g, [-9, 8, 0, 28, 9, 8, 0, 14], st.c1); } return; }
   trailOf(g, st, d, p.vy, t);
-  if (s == "gring") { for (const [w, c] of [[6, "#160d14"], [3.6, "#ffcf3a"], [1.2, "#fff6c8"]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, 0, 9, 11 + Math.sin(t * .5) * 2, t * .2, 0, TAU); g.stroke(); } bloom(g, 0, 0, 20, st.c1, .5); }
+  if (s == "gring") { for (const [w, c] of [[6, "#160d14"], [3.6, st.c1], [1.2, "#ffffff"]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, 0, 9, 11 + Math.sin(t * .5) * 2, t * .2, 0, TAU); g.stroke(); } bloom(g, 0, 0, 20, st.c1, .5); }
   else if (s == "gcard") {
     const k = p.mark || st.c1; g.rotate(t * .35 * d); drawCard(g, k, 1); bloom(g, 0, 0, 22, k, .6);
   }
@@ -111,6 +115,21 @@ const gadShot = (g, p, d) => {
   else { g.rotate(Math.atan2(p.vy, p.vx)); const c = p.mark || st.c1; if (s == "gknife") { pg(g, [-6, -3.4, 12, -2, 18, 0, 12, 3, -6, 3.4], "#cfd8e6", 1.2); pg(g, [-14, -2.6, -6, -2.6, -6, 2.6, -14, 2.6], st.c1, 1); return; } line(g, [-26, 0, 8, 0], "#160d14", 5); line(g, [-26, 0, 8, 0], "#c8955a", 2.4); orb3(g, 12, 0, 6, c); bloom(g, 12, 0, 20, c, .8); for (const q of [-1, 1]) pg(g, [-28, 0, -20, q * 7, -14, 0], c, 1); }
 };
 const GFX = {
+  ibarrage: (g, e) => {
+    const f = e.f, o = A(1 - e.side), c = e.st.c1, x0 = f.x + e.dir * 34, y0 = f.y + FL - 86, far = clamp((o.x - f.x) * e.dir - 34, 60, 430);
+    for (let i = 0; i < 10; i++) {
+      const u = (e.t - 4 - i * 3.6) / 20; if (u <= 0 || u >= 1) continue;
+      const at = (v) => [x0 + e.dir * far * Math.sin(Math.PI * v), y0 + Math.sin(v * TAU + i * 1.9) * (20 + i % 3 * 16)];
+      for (let j = 3; j > 0; j--) { g.save(); g.globalAlpha *= .25; ring10(g, ...at(Math.max(0, u - j * .05)), c, e.t * .5 + i - j); g.restore(); }
+      const [x, y] = at(u); bloom(g, x, y, 22, c, .6); ring10(g, x, y, c, e.t * .5 + i);
+      if (Math.abs(u - .5) < .09) { bloom(g, x, y, 34, "#ffffff", .8); ringAt(g, x, y, 22, 22, c, 3); }
+    }
+  },
+  irise: (g, e, x) => {
+    const c = e.st.c1, k = clamp((e.t - 10) / 14, 0, 1); g.globalAlpha = Math.min(1, e.t / 6, (e.life - e.t) / 10);
+    for (let i = 0; i < 10; i++) { const a = e.t * .35 + i * TAU / 10, h = k * (30 + i * 17); ring10(g, x + Math.cos(a) * (46 - k * 24), FL - 8 - h + Math.sin(a) * 9, c, a); }
+    ringAt(g, x, FL + 2, 58, 11, c, 4); if (k > 0) bloom(g, x, FL - k * 110, 70, c, .6 * (1 - k * .5));
+  },
   gace: (g, e, x, y) => {
     if (e.t < 18) return;
     const k = e.mark, left = e.stuck ? clamp(1 - (e.t - e.stuck) / 40, 0, 1) : 1, hot = 1 - left;
@@ -157,7 +176,7 @@ const drawClaws = (g, d, z) => {
 // Five iron rings on each forearm (drawn in the hand's frame: the arm runs upward)
 const drawRings = (g, d, z, t, live) => {
   for (let i = 0; i < 5; i++) { const y = -z + 1 - i * 4.8; for (const [w, c] of [[4.6, "#160d14"], [2.4, d.wc]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, y, z * 1.05, 2.2, 0, -.3, Math.PI + .3); g.stroke(); } }
-  if (live) bloom(g, 0, -z - 9, 20, (d.pcol || {}).weapon || d.bc, .8);
+  if (live) bloom(g, 0, -z - 9, 20, d.wc, .8);
 };
 // Extra robot arms that reach over the shoulders
 const mechArms = (g, d, cx, cy, t, f) => {
