@@ -20,7 +20,7 @@ const pg = (g, p, c, o = 1.5) => {
     // Outlined shapes get a shadow edge, so armor, hats and gear have weight
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); }
     const k = Math.min(3.2, Math.min(x1 - x0, y1 - y0) * .14);
-    if (k > .7) { g.fillStyle = shade2(c, -.34); g.fill(); g.save(); g.clip(); g.translate(-k, -k); path(); g.fillStyle = c; g.fill(); if (fur && y1 - y0 > 18 && x1 - x0 > 18) { g.translate(k, k); for (let i = 0; i < 16; i++) { const u = (i * .618) % 1, v = (i * .377) % 1, x = lerp(x0, x1, u), y = lerp(y0, y1, .2 + v * .75); brush(g, x + 5, y - 2, x + 1, y, x - 5, y + 4, 1, shade2(c, i % 3 ? -.3 : .24)); } } g.restore(); path(); } else { g.fillStyle = c; g.fill(); }
+    if (k > .7) { g.fillStyle = shade2(c, -.34); g.fill(); g.save(); g.clip(); g.translate(-k, -k); path(); g.fillStyle = c; g.fill(); if (MATS && finishOf(c)) { g.translate(k, k); finish(g, c, x0, y0, x1 - x0, y1 - y0); g.translate(-k, -k); } if (fur && y1 - y0 > 18 && x1 - x0 > 18) { g.translate(k, k); for (let i = 0; i < 16; i++) { const u = (i * .618) % 1, v = (i * .377) % 1, x = lerp(x0, x1, u), y = lerp(y0, y1, .2 + v * .75); brush(g, x + 5, y - 2, x + 1, y, x - 5, y + 4, 1, shade2(c, i % 3 ? -.3 : .24)); } } g.restore(); path(); } else { g.fillStyle = c; g.fill(); }
   } else { g.fillStyle = c; g.fill(); }
   if (o) { g.lineWidth = o; g.lineJoin = "round"; g.strokeStyle = c[0] == "#" ? ink(c) : OUT; g.stroke(); }
 };
@@ -32,7 +32,7 @@ const tube = (g, x1, y1, r1, x2, y2, r2, c, b = 1, pass = 0) => {
     g.beginPath(); g.arc(x1 + ox, y1 + oy, r1 * k, a + H, a - H); g.quadraticCurveTo(...q(d * .45, -(r1 + b) * k), ...q(d, -r2 * k)); g.arc(x2 + ox, y2 + oy, r2 * k, a - H, a + H); g.quadraticCurveTo(...q(d * .45, (r1 + b) * k), ...q(0, r1 * k)); g.closePath();
   };
   if (pass == 1) { path(1, 0, 0); g.strokeStyle = ink(c); g.lineWidth = 3; return g.stroke(); }
-  g.save(); path(1, 0, 0); g.fillStyle = shade2(c, -.42); g.fill(); g.clip(); path(.9, -r1 * .28, -r1 * .3); g.fillStyle = c; g.fill(); path(.3, -r1 * .42, -r1 * .45); g.fillStyle = shade2(c, .34); g.fill(); path(1, 0, 0); g.strokeStyle = shade2(c, -.18); g.lineWidth = r1 * .22; g.stroke(); g.restore();
+  g.save(); path(1, 0, 0); g.fillStyle = shade2(c, -.42); g.fill(); g.clip(); path(.9, -r1 * .28, -r1 * .3); g.fillStyle = c; g.fill(); path(.3, -r1 * .42, -r1 * .45); g.fillStyle = shade2(c, .34); g.fill(); path(1, 0, 0); g.strokeStyle = shade2(c, -.18); g.lineWidth = r1 * .22; g.stroke(); if (MATS && finishOf(c)) { g.translate(x1, y1); g.rotate(a - H); finish(g, c, -r1 * 1.2, -r1, r1 * 2.4, d + r1 * 2); } g.restore();
   if (!pass) { path(1, 0, 0); g.strokeStyle = ink(c); g.lineWidth = 1.5; g.stroke(); }
 };
 const limb = (g, ...parts) => { for (const pass of [1, 2]) for (const q of parts) tube(g, ...q, pass); };
@@ -46,15 +46,20 @@ const lock = (g, x, y, tx, ty, w, c, bend = 0) => {
   if (w > 3) for (const k of [-.42, .3]) { g.strokeStyle = shade2(c, -.6); g.lineWidth = .8; g.beginPath(); g.moveTo(x + cx * w * k, y + cy * w * k); g.quadraticCurveTo(mx + cx * w * k * .9, my + cy * w * k * .9, lerp(x, tx, .86), lerp(y, ty, .86)); g.stroke(); }
 };
 // A full cape: flared collar, deep folds from the shoulders and a hem that ripples
-const cloak = (g, cx, cy, wind, t, col, trim) => {
-  const w = Math.max(wind, -4), fly = Math.max(0, w) * 1.6, wave = (i) => Math.sin(t * .09 + i * 1.25) * (3.4 + Math.abs(w) * .22), low1 = -4 - fly;
-  const hem = [[cx - 58 - w * 2.7, low1 - 2 + wave(1)], [cx - 45 - w * 2.3, low1 + 5 + wave(2)], [cx - 33 - w * 1.9, low1 - 4 + wave(3)], [cx - 21 - w * 1.5, low1 + 6 + wave(4)], [cx - 9 - w, low1 - 3 + wave(5)], [cx + 5 - w * .6, low1 + 4 + wave(6)]];
-  const out = [cx - 38 - w * 1.5, cy + 32 + wave(0) - fly * .5], path = () => { g.beginPath(); g.moveTo(cx + 13, cy - 1); g.quadraticCurveTo(cx - 4, cy - 7, cx - 16, cy - 2); g.quadraticCurveTo(cx - 28 - w * .6, cy + 8, out[0], out[1]); g.quadraticCurveTo(lerp(out[0], hem[0][0], .55) - 5, lerp(out[1], hem[0][1], .6), hem[0][0], hem[0][1]); for (let i = 1; i < hem.length; i++) { const a = hem[i - 1], b = hem[i]; g.quadraticCurveTo((a[0] + b[0]) / 2, Math.max(a[1], b[1]) + 3, b[0], b[1]); } g.quadraticCurveTo(cx + 10 - w * .3, lerp(cy, low1, .5), cx + 9, cy + 26); g.closePath(); };
+// o: l length, w width, k cut (full, half, split, tattered, collar, short)
+const cloak = (g, cx, cy, wind, t, col, trim, o = {}) => {
+  const L1 = (o.l || 1) * (o.k == "short" ? .5 : 1), W1 = (o.w || 1) * (o.k == "half" ? .72 : 1), jag = o.k == "tattered" ? [-8, 5, -30, 6, -20, 3] : o.k == "split" ? [0, 2, -52, -52, 2, 0] : [0, 0, 0, 0, 0, 0], w = Math.max(wind, -4), fly = Math.max(0, w) * 1.6, wave = (i) => Math.sin(t * .09 + i * 1.25) * (3.4 + Math.abs(w) * .22), low1 = Math.min(-3, lerp(cy, -4, L1)) - fly;
+  const hem = [[cx - 58 * W1 - w * 2.7, low1 - 2 + wave(1) + jag[0] * L1], [cx - 45 * W1 - w * 2.3, low1 + 5 + wave(2) + jag[1] * L1], [cx - 33 * W1 - w * 1.9, low1 - 4 + wave(3) + jag[2] * L1], [cx - 21 * W1 - w * 1.5, low1 + 6 + wave(4) + jag[3] * L1], [cx - 9 * W1 - w, low1 - 3 + wave(5) + jag[4] * L1], [cx + 5 - w * .6, low1 + 4 + wave(6) + jag[5] * L1]];
+  const out = [cx - 38 * W1 - w * 1.5, cy + 32 * Math.min(1, L1 * 1.2) + wave(0) - fly * .5], path = () => { g.beginPath(); g.moveTo(cx + 13, cy - 1); g.quadraticCurveTo(cx - 4, cy - 7, cx - 16, cy - 2); g.quadraticCurveTo(cx - 28 - w * .6, cy + 8, out[0], out[1]); g.quadraticCurveTo(lerp(out[0], hem[0][0], .55) - 5, lerp(out[1], hem[0][1], .6), hem[0][0], hem[0][1]); for (let i = 1; i < hem.length; i++) { const a = hem[i - 1], b = hem[i]; g.quadraticCurveTo((a[0] + b[0]) / 2, Math.max(a[1], b[1]) + 3, b[0], b[1]); } g.quadraticCurveTo(cx + 10 - w * .3, lerp(cy, low1, .5), cx + 9, cy + 26); g.closePath(); };
   path(); g.fillStyle = shade2(col, -.36); g.fill(); g.strokeStyle = ink(col); g.lineWidth = 2.4; g.lineJoin = "round"; g.stroke(); g.save(); path(); g.clip();
   // Folds: light ridges between dark valleys, fanning out from the clasp
   for (let i = 0; i < 5; i++) { const a = hem[i], b = hem[i + 1], sx = cx - 13 + i * 4.6, mx = lerp(sx, a[0], .5) - 8 + i * 1.6 - w * .4, my = lerp(cy, a[1], .46); g.fillStyle = i % 2 ? col : shade2(col, .06); g.beginPath(); g.moveTo(sx - 3, cy - 3); g.quadraticCurveTo(mx - 5, my, a[0] - 1, a[1] + 5); g.lineTo(lerp(a[0], b[0], .62), lerp(a[1], b[1], .62) + 5); g.quadraticCurveTo(mx + 5, my, sx + 1, cy - 3); g.fill(); brush(g, sx - 2, cy + 3, mx - 3.4, my, a[0] + 2, a[1] - 3, 1.7, shade2(col, .34)); curve(g, sx + 2, cy + 4, mx + 6, my, lerp(a[0], b[0], .72), lerp(a[1], b[1], .72), shade2(col, -.6), 1.1); }
+  if (MATS) finish(g, col, cx - 66 * W1 - w * 2, cy - 6, 72 * W1 + w * 2, Math.max(20, low1 - cy + 12));
   // Lining along the trailing edge, then the border
   g.strokeStyle = trim; g.lineWidth = 6.4; g.beginPath(); g.moveTo(...hem[0]); for (let i = 1; i < hem.length; i++) { const a = hem[i - 1], b = hem[i]; g.quadraticCurveTo((a[0] + b[0]) / 2, Math.max(a[1], b[1]) + 3, b[0], b[1]); } g.stroke(); g.beginPath(); g.moveTo(cx - 17, cy); g.quadraticCurveTo(cx - 28 - w * .6, cy + 8, out[0], out[1]); g.quadraticCurveTo(lerp(out[0], hem[0][0], .55) - 5, lerp(out[1], hem[0][1], .6), hem[0][0], hem[0][1]); g.lineWidth = 5; g.stroke(); g.restore();
+  if (o.waist) return;
+  if (o.k == "collar") { pg(g, [cx - 14, cy + 2, cx - 25, cy - 34, cx - 5, cy - 18, cx - 1, cy - 2], col, 2); pg(g, [cx - 13, cy - 2, cx - 20, cy - 27, cx - 8, cy - 16], trim, 1); pg(g, [cx + 11, cy + 2, cx + 23, cy - 30, cx + 6, cy - 16], shade22(col), 2); }
+  if (o.k == "half") { pg(g, [cx - 17, cy + 4, cx - 18, cy - 9, cx - 2, cy - 8, cx + 8, cy - 1, cx - 4, cy + 4], col, 1.8); return orb3(g, cx - 10, cy - 2, 4, trim); }
   pg(g, [cx - 15, cy - 1, cx - 19, cy - 17, cx - 7, cy - 6], col, 1.8); pg(g, [cx + 10, cy - 1, cx + 17, cy - 13, cx + 3, cy - 5], col, 1.8);
   orb3(g, cx - 12, cy - 1, 3.4, trim); orb3(g, cx + 12, cy, 3.4, trim);
 };
@@ -228,19 +233,21 @@ const spriteNow = (c, p, t, f = {}) => {
 const handOf = (f) => { if (f.st == "win") return 1; const m = f.st == "atk" && f.mv; if (!m) return f.st == "fall" || f.st == "hit" ? 1 : 0; const p = f.t < m.s ? m.w : m.p; return p == "cast" || p == "castW" || p == "asmash" && m.sp || m.grab ? 1 : 0; };
 // Paint the figure, wrap it in form shadow, print dots and rim light, then ink the outline
 const paintSprite = (c, p, t, f) => {
-  const mk = () => { const v = document.createElement("canvas"); v.width = SPW; v.height = SPH; return v; }, o = spriteC.a || (spriteC.a = { raw: mk(), tmp: mk(), out: mk() }), g = o.raw.getContext("2d"), k = o.tmp.getContext("2d"), r = o.out.getContext("2d"), soft = low();
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, SPW, SPH); g.setTransform(UP, 0, 0, UP, AX, AY); (c.look ? drawCustom : drawHero)(g, c, p, t, f);
+  // q: extra sharpness for close-ups
+  const Q = f.q || 1, SW1 = SPW * Q, SH1 = SPH * Q, mk = () => { const v = document.createElement("canvas"); v.width = SW1; v.height = SH1; return v; }, o = spriteC["a" + Q] || (spriteC["a" + Q] = { raw: mk(), tmp: mk(), out: mk() }), g = o.raw.getContext("2d"), k = o.tmp.getContext("2d"), r = o.out.getContext("2d"), soft = low();
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, SW1, SH1); g.setTransform(UP * Q, 0, 0, UP * Q, AX * Q, AY * Q); const glows = glowQ = []; try { (c.look ? drawCustom : drawHero)(g, c, p, t, f); } finally { glowQ = null; }
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   // An edge band: the figure minus itself, moved by dx, dy
-  const band = (dx, dy, fill, a) => { k.setTransform(1, 0, 0, 1, 0, 0); k.globalAlpha = 1; k.globalCompositeOperation = "copy"; k.drawImage(o.raw, 0, 0); k.globalCompositeOperation = "destination-out"; k.drawImage(o.raw, dx, dy); k.globalCompositeOperation = "source-in"; k.fillStyle = fill; k.fillRect(0, 0, SPW, SPH); g.globalCompositeOperation = "source-atop"; g.globalAlpha = a; g.drawImage(o.tmp, 0, 0); };
+  const band = (dx, dy, fill, a) => { k.setTransform(1, 0, 0, 1, 0, 0); k.globalAlpha = 1; k.globalCompositeOperation = "copy"; k.drawImage(o.raw, 0, 0); k.globalCompositeOperation = "destination-out"; k.drawImage(o.raw, dx * Q, dy * Q); k.globalCompositeOperation = "source-in"; k.fillStyle = fill; k.fillRect(0, 0, SW1, SH1); g.globalCompositeOperation = "source-atop"; g.globalAlpha = a; g.drawImage(o.tmp, 0, 0); };
   if (!soft) { band(-9, -7, dots(g), .22); band(-5, -4, "#1c0838", .3); }
   band(2.4, 2.4, f.rim || "#fff6e0", f.rim ? .75 : .42);
   g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
-  const tint = (col) => { k.globalAlpha = 1; k.globalCompositeOperation = "copy"; k.drawImage(o.raw, 0, 0); k.globalCompositeOperation = "source-in"; k.fillStyle = col; k.fillRect(0, 0, SPW, SPH); };
-  const ringOf = (d, n) => { for (let i = 0; i < n; i++) r.drawImage(o.tmp, Math.cos(i * TAU / n) * d, Math.sin(i * TAU / n) * d); };
-  r.globalCompositeOperation = "source-over"; r.clearRect(0, 0, SPW, SPH);
+  const tint = (col) => { k.globalAlpha = 1; k.globalCompositeOperation = "copy"; k.drawImage(o.raw, 0, 0); k.globalCompositeOperation = "source-in"; k.fillStyle = col; k.fillRect(0, 0, SW1, SH1); };
+  const ringOf = (d, n) => { d *= Q; for (let i = 0; i < n; i++) r.drawImage(o.tmp, Math.cos(i * TAU / n) * d, Math.sin(i * TAU / n) * d); };
+  r.globalCompositeOperation = "source-over"; r.clearRect(0, 0, SW1, SH1);
   if (f.rim) { tint(f.rim); ringOf(3.4, 8); }
   tint(HAIRLINE); ringOf(1.9, 8); r.drawImage(o.raw, 0, 0);
+  for (const [m, x, y, q, col, al] of glows) { r.setTransform(m); bloom(r, x, y, q, col, al * .5); } r.setTransform(1, 0, 0, 1, 0, 0);
   return o.out;
 };
 const figure2 = (g, c, p, t, f = {}) => {

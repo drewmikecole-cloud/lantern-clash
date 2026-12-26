@@ -58,6 +58,22 @@ try {
   for (let a = 0; a < 3; a++) await page.evaluate((a) => { const n = LC.list.length - 1; LC.set("demo", [n, a], [a + 2, n], a); for (let i = 0; i < 900; i++) LC.tick(); }, a);
   step("custom fighter in computer fights");
 
+  // Every part, slider end, finish, pattern, emblem and theme must draw in several poses, and survive saving
+  const wide = await page.evaluate(() => {
+    const D = LC.dev, bad = []; let n = 0;
+    const draw = (name, patch, moves) => { try { const d = D.NEWC(); patch(d.look, d.moves); const c = D.makeFighter(D.cleanC(JSON.parse(JSON.stringify(d))), "x"); for (const p of ["idle", "kick", "win"]) { const v = D.sprite(c, D.P[p], 30, { st: p == "kick" ? "atk" : "idle", dir: 1 }); if (p == "idle") { const q = v.getContext("2d").getImageData(200, 120, 60, 200).data; let on = 0; for (let i = 3; i < q.length; i += 4) on += q[i] > 200; if (on < 400) bad.push(name + " blank"); } } n++; } catch (e) { bad.push(name + ": " + e.message); } };
+    for (const k in D.PARTS) for (const [v] of D.PARTS[k]) draw(k + "=" + v, (l) => { l[k] = v; if (k == "capes" || k == "capeat") l.back = "cape"; });
+    for (const k in D.RANGES) for (const i of [0, 1]) draw(k + i, (l) => { l[k] = D.RANGES[k][i]; });
+    for (const s in D.SLOTS2) { for (const m in D.MATERIALS) draw(s + ":" + m, (l) => { l.mat = { [s]: m }; l.armor = "full"; l.back = "cape"; l.hat = "cap"; }); for (const m in D.PATTERNS) draw(s + "/" + m, (l) => { l.pat = { [s]: m }; }); }
+    for (const e of [...Object.keys(D.EMSHAPES), "star", "K", "7"]) draw("emblem " + e, (l) => { l.em = Object.keys(D.EMSPOTS).map((at) => ({ s: e, c: "#ffffff", x: 0, y: 0, z: 1, r: 30, m: 1, o: 1, at })); });
+    for (const k of ["stance", "vic", "flyp", "atk", "shp", "imp", "wfin", "wp"]) for (const v of D.OPTS[k]) draw(k + "=" + v, (l, m) => { m[k] = v; if (k == "wfin") m.wp = "sword"; });
+    const full = D.NEWC(); full.look.em = [{ s: "disc", c: "#112233", x: .5, y: -.5, z: 1.5, r: 45, m: 1, o: 0, at: "back" }]; full.look.mat = { top: "chrome" }; full.look.pat = { pants: "hex" }; full.look.patc = { pants: "#abcdef" }; full.look.tall = 1.2; full.moves.shp = "dragon";
+    const kept = D.cleanC(JSON.parse(JSON.stringify(full))); if (JSON.stringify(kept.look) != JSON.stringify(full.look) || kept.moves.shp != "dragon") bad.push("save changed");
+    const junk = D.cleanC({ look: { em: [{ s: "<b>", at: "x" }, 5, null], mat: { top: "zzz", constructor: "metal" }, pat: 7, patc: { top: "red" }, tall: 99 }, moves: { shp: "nope", wsz: 40, wt: "x" } }); if (junk.look.em.length || Object.keys(junk.look.mat).length || Object.keys(junk.look.pat).length || junk.look.tall != 1 || junk.moves.shp != "auto" || junk.moves.wsz != 1) bad.push("junk save let through");
+    return { n, bad };
+  });
+  assert.deepEqual(wide.bad, []); step(wide.n + " creator options draw and save");
+
   // Creator: open it, make a fighter from a picture with no face, move around with the arrow keys
   await page.reload(); await page.waitForTimeout(300);
   await page.touchscreen.tap(420, 150); await page.waitForFunction(() => LC.scene == "menu" && LC.cam == 1);

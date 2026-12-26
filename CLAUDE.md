@@ -13,6 +13,10 @@ Static browser game. Published by GitHub Pages from `main` through `.github/work
 
 ## Good to know
 - Custom fighters have `look` (appearance, `57-fighter-parts.js`) and `moves` (combat, `60-creator.js`). Keep them separate. All use the same hitbox.
+- Creator options are tables. Look parts: `PARTS`/`RANGES`/`COLORS` (`57-fighter-parts.js`, extended in `57-z-styles.js` and drawn in `57-z-wear.js`). Finishes: `MATERIALS`, `PATTERNS`, `SLOTS2`. Emblems: `EMSHAPES`, `EMSPOTS`. Animation and power looks: `57-z-motion.js`. Tabs: `64-creator-kit.js`. Add a row and its drawing; saving, validation, thumbnails and the smoke test pick it up.
+- The first row of each `PARTS` list is not always the default; defaults live in `BASELOOK`, `MORELOOK` and `NEWMOVES`.
+- Glows drawn while a fighter is painted (`bloom`) are queued and added after the outline.
+- `node scripts/build.mjs` joins `src/game/*.js` in name order into one scope: no two files may use the same top-level name.
 - Do not paste or filter a player's photo onto a fighter. Photos only choose parts and colors.
 - `public/vision/` is left out of the offline precache on purpose (see `src/sw.js`).
 - The view is always 360 units tall. `VW` is its width, `HM`/`TM`/`BM` are notch margins, and `TL` means touch controls in landscape.

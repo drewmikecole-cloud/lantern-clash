@@ -136,7 +136,7 @@ function hurt2(a, v, m, x, y, isP) {
   if (!v.air && big) puff2(v.x, -2, 4, 6);
   shake = Math.max(shake, big ? 6 : 2);
   S.hit(big ? 1 : 0);
-  burst2(x, y, big ? "#ff8a2b" : "#fff1a0", big ? 30 : 19);
+  burst2(x, y, big ? "#ff8a2b" : "#fff1a0", big ? 30 : 19); impactOf(a, x, y, big);
   spark2(x, y, big ? 20 : 9, R() > 0.5 ? "#fff1d0" : a.mv && a.st == "atk" && a.mv.sup ? superGlow(a) : a.c.glow);
   v.fl = 3;
   rumble(v.side, big ? .9 : .45, big ? 220 : 90);
@@ -412,8 +412,9 @@ function pose2(f) {
     if (d.st == "atk" && Math.abs(d.x - f.x) < 160) n = f.st == "crouch" ? "crouch" : "block";
   }
   if (n == "block") { k = .5; damp = .4; }
+  n = poseFor(f, n);
   let q = [...(P[n == "idle" && f.c.stance || n] || P.idle)];
-  if (n == "idle" || n == "crouch" || n == "win" || f.st == "jump") q = breathe(q, T + f.side * 31, n == "crouch" ? .6 : 1);
+  if (n == "idle" || n == "crouch" || f.st == "win" || f.st == "jump") q = breathe(q, T + f.side * 31, n == "crouch" ? .6 : 1);
   if (f.st == "walk") {
     // A real step: the swinging leg bends at the knee, the planted leg straightens, shoulders counter
     const ph = (f.step = (f.step || 0) + .062 * Math.min(5, Math.abs(f.vx)) * Math.sign(f.vx || 1) * f.dir), s = Math.sin(ph), c = Math.cos(ph);
@@ -441,6 +442,7 @@ function shots2() {
     p.t++;
     p.l--;
     p.vy += p.g;
+    if (p.tw == "boomer") p.vx -= (p.dir0 = p.dir0 || Math.sign(p.vx)) * .42;
     if (p.k == "shield") p.vx -= (p.dir0 = p.dir0 || Math.sign(p.vx)) * 0.24;
     p.x += p.vx;
     p.y += p.vy;

@@ -37,6 +37,7 @@ const flesh = (g, p, pass) => {
   g.save(); g.translate(-r * .16, -r * .14); outline(.86, lit * r * .1); g.fillStyle = c; g.fill(); g.restore();
   const lens = (u0, u1, v, w, col, bow = 0) => { const a = at(u0, v), b = at(u1, v), m = at((u0 + u1) / 2, v + bow); brush(g, a[0], a[1], m[0], m[1], b[0], b[1], w, col); };
   const mark = (u0, v0, um, vm, u1, v1, w = 1) => { const a = at(u0, v0 * r), m = at(um, vm * r), b = at(u1, v1 * r); curve(g, a[0], a[1], m[0], m[1], b[0], b[1], ln, w); };
+  if (MATS && finishOf(c)) { g.save(); g.translate(x1, y1); g.rotate(Math.atan2(dy, dx) - Math.PI / 2); finish(g, c, -r1 * 1.4, -r1, r1 * 2.8, d + r1 + r2); g.restore(); const a = at(-.1, -lit * r * .9), b = at(1.1, -lit * r * .8), m = at(.5, -lit * r * 1.05); brush(g, a[0], a[1], m[0], m[1], b[0], b[1], r * .6, "rgba(20,6,36,.42)"); }
   if (cloth) {
     // Loose cloth: a long light plane and creases gathering at the joint
     lens(.06, .84, lit * r * .48, r * .42, hi, lit * r * .1);
@@ -101,7 +102,7 @@ const fistOf = (g, z, c, kind = 0) => {
   blob(g, [[-z * .74, -z * .74], [z * .5, -z * .78], [z * .96, -z * .3], [z * .98, z * .4], [z * .56, z * .96], [-z * .4, z * 1.02], [-z * .96, z * .52], [-z * .98, -z * .2]]);
   g.fillStyle = lo; g.fill(); g.strokeStyle = ln; g.lineWidth = 1.5; g.stroke(); g.save(); g.clip();
   g.fillStyle = c; blob(g, [[-z * 1.1, -z * 1.1], [z * .4, -z * 1.1], [z * .72, -z * .2], [z * .5, z * .56], [-z * .3, z * .78], [-z * 1.2, z * .4]]); g.fill();
-  g.fillStyle = hi; blob(g, [[-z * .8, -z * .66], [-z * .1, -z * .7], [-z * .2, -z * .26], [-z * .76, z * .1]]); g.fill(); g.restore();
+  g.fillStyle = hi; blob(g, [[-z * .8, -z * .66], [-z * .1, -z * .7], [-z * .2, -z * .26], [-z * .76, z * .1]]); g.fill(); finish(g, c, -z, -z, z * 2, z * 2); g.restore();
   // Knuckles and the thumb folded across them
   for (const k of [-.42, 0, .4]) curve(g, z * k, z * .34, z * k + z * .06, z * .62, z * k, z * .9, ln, 1);
   g.fillStyle = c; blob(g, [[z * .1, -z * .3], [z * .8, -z * .1], [z * 1.02, z * .26], [z * .66, z * .4], [z * .06, z * .14]]); g.fill(); g.strokeStyle = ln; g.lineWidth = 1; g.stroke();
@@ -112,7 +113,7 @@ const footOf = (g, c, kind, z = 1) => {
   g.save(); g.scale(z, z); blob(g, [[-6.4, top], [4.6, top], [8.4, -2.4], [14.4, dress ? 0 : -1.2], [18.4, 2.6], [17.6, 5.2], [6, 5], [-6.4, 5.2], [-8.6, 2.4], [-7.6, -2]]);
   g.fillStyle = lo; g.fill(); g.strokeStyle = ink(c); g.lineWidth = 1.6; g.stroke(); g.save(); g.clip();
   g.fillStyle = c; blob(g, [[-10, top - 3], [4, top - 3], [9, -3.4], [15, -1], [17, 1.6], [4, 2.2], [-10, 2]]); g.fill();
-  brush(g, -4, top + 1.4, 2, -3.4, 12, -.6, 2, hi); g.fillStyle = kind == "sneakers" ? "#f4f0e6" : "#120b16"; g.fillRect(-10, kind == "sneakers" ? 1.8 : 3.2, 32, 5);
+  brush(g, -4, top + 1.4, 2, -3.4, 12, -.6, 2, hi); finish(g, c, -8, top, 27, 13); g.fillStyle = kind == "sneakers" ? "#f4f0e6" : "#120b16"; g.fillRect(-10, kind == "sneakers" ? 1.8 : 3.2, 32, 5);
   g.restore(); if (!dress) { curve(g, 3, top + 1, 7, -2.6, 5, 2, ink(c), 1); if (kind == "sneakers") for (const x of [1, 3.6]) curve(g, x, -5 + x * .3, x + 2, -4.6, x + 4, -4.2 + x * .3, "#f4f0e6", 1.2); }
   g.restore();
 };

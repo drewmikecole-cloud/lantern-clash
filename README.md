@@ -1,6 +1,6 @@
 # Lantern Clash
 
-A pixel tag-team fighting game that runs in any modern browser, on phones, tablets and computers. Plain HTML, CSS and JavaScript, with no framework, server or outside services.
+An illustrated, arcade-style tag-team fighting game that runs in any modern browser, on phones, tablets and computers. Plain HTML, CSS and JavaScript, with no framework, server or outside services.
 
 ## Change the game
 
@@ -40,7 +40,7 @@ Needs [Node.js](https://nodejs.org) 20.12 or newer.
 
 ## Photo to fighter
 
-A photo is measured on the player's device (face shape, hair, colors, clothes), and the game picks and colors matching parts from its own pixel art. It is image analysis plus part assembly, not AI image generation. No server, account, API key or fee is involved, and the photo is never uploaded or saved.
+A photo is measured on the player's device (face shape, hair, colors, clothes), and the game picks and colors matching parts from its own art. It is image analysis plus part assembly, not AI image generation. No server, account, API key or fee is involved, and the photo is never uploaded or saved.
 
 The measuring uses MediaPipe files in `public/vision/` (about 20 MB). A device downloads them the first time someone uses a photo, then keeps them. See `public/vision/NOTICE.txt` for the license and why the version is pinned.
 

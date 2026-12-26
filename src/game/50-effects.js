@@ -2,7 +2,9 @@
 // ---------- Powers ----------
 const orbC = {}, rgb = (h) => { const n = parseInt(h.slice(1), 16); return (n >> 16) + "," + (n >> 8 & 255) + "," + (n & 255); };
 const orbG = (c) => orbC[c] || (orbC[c] = paint(1, (g) => glow(g, 32, 32, 32, rgb(c)), 64, 64));
-const bloom = (g, x, y, r, c, a = 1) => { const o = g.globalCompositeOperation, k = g.globalAlpha; g.globalCompositeOperation = "lighter"; g.globalAlpha = clamp(a, 0, 1); g.drawImage(orbG(c), x - r, y - r, r * 2, r * 2); g.globalCompositeOperation = o; g.globalAlpha = k; };
+// While a fighter is painted, glows wait here and go on after the ink, so the outline never traces them
+let glowQ = null;
+const bloom = (g, x, y, r, c, a = 1) => { if (glowQ) return void glowQ.push([g.getTransform(), x, y, r, c, a]); const o = g.globalCompositeOperation, k = g.globalAlpha; g.globalCompositeOperation = "lighter"; g.globalAlpha = clamp(a, 0, 1); g.drawImage(orbG(c), x - r, y - r, r * 2, r * 2); g.globalCompositeOperation = o; g.globalAlpha = k; };
 // Forked lightning: a colored sheath, a white core and side branches
 const bolt = (g, x1, y1, x2, y2, c, w = 2, j = 12) => {
   const n = clamp(Math.hypot(x2 - x1, y2 - y1) / 16 | 0, 4, 12), p = [[x1, y1]]; for (let i = 1; i < n; i++) p.push([lerp(x1, x2, i / n) + (R() - .5) * j, lerp(y1, y2, i / n) + (R() - .5) * j]); p.push([x2, y2]);
@@ -175,7 +177,8 @@ const world2 = () => {
   magicFx(g);
   g.save(); for (const p of fx) {
     const k = p.l / p.m;
-    if (p.k == "b") {
+    if (p.k == "i") { g.save(); g.translate(p.x, p.y + FL); (IMPACTS[IMPKEYS[p.a]] || [])[1]?.(g, p.r, k, p.c); g.restore(); }
+    else if (p.k == "b") {
       // Impact: an inked starburst that snaps open, with a shock ring and flying shards
       const r = p.r * (1.55 - k * .55), y = p.y + FL, big = p.r >= 28, sh = Math.min(1, k * 2.2); if (!low()) bloom(g, p.x, y, r * 2, p.c, k); g.save(); g.translate(p.x, y);
       if (big) { const q = 1 - k; g.globalAlpha = k; g.strokeStyle = shade2(p.c[0] == "#" && p.c.length == 7 ? p.c : "#ffffff", -.4); g.lineWidth = 9 * k + 2; g.beginPath(); g.ellipse(0, 0, r * (.9 + q * 1.5), r * (.7 + q * 1.2), 0, 0, TAU); g.stroke(); g.strokeStyle = "#ffffff"; g.lineWidth = 4 * k + .6; g.stroke(); g.globalAlpha = 1; }

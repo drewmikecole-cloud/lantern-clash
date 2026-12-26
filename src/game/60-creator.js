@@ -6,7 +6,7 @@ const POWERS = Object.fromEntries(Object.entries(ABILITIES).filter(([, a]) => !a
 const PASSIVE = ["fly", "speed", "strong", "tough", "heal", "energy"], ACTIVE = Object.keys(POWERS).filter((k) => !PASSIVE.includes(k));
 const SPELLKEYS = ACTIVE.filter((k) => ABILITIES[k].magic), RINGKEYS = ACTIVE.filter((k) => ABILITIES[k].ring), ELEMKEYS = ACTIVE.filter((k) => ABILITIES[k].elem), GADKEYS = ACTIVE.filter((k) => ABILITIES[k].gad), HUMKEYS = ACTIVE.filter((k) => ABILITIES[k].hum), FORMKEYS = ACTIVE.filter((k) => ABILITIES[k].form);
 const SLOT = ["Special", "Forward + Special", "Down + Special", "Back + Special", "Air: Special", "Air: Forward + Special", "Air: Down + Special", "Air: Back + Special"];
-const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3], bow: ["Bow and arrow", 0, 1, 0, 0, 4], katana: ["Katana", 34, 1.22, 0, 1], saber: ["Energy sword", 34, 1.25, 0, 1], relic: ["Six-stone gauntlet", 0, 1, 0, 0, 5], rings: ["Ten iron rings", 14, 1.15, 0, 0], cards: ["Throwing cards", 0, 1, 0, 0, 6], onecard: ["Single card", 0, 1, 0, 0, 6], staff: ["Energy staff", 50, 1.12, 1, 2], baton: ["Shock baton", 16, 1.1, 0, 0], knife: ["Knife", 6, .95, -2, -3], claws: ["Claws", 10, 1.05, -1, -2], arms: ["Mechanical arms", 42, 1.15, 2, 3], webshot: ["Web blasters", 0, 1, 0, 0, 7], webline: ["Web strings", 50, 1.05, 0, 2], blaster: ["Laser blaster", 0, 1, 0, 0, 8], armblast: ["Arm blasts", 0, 1, 0, 0, 8], spellbolt: ["Spell hands", 0, 1, 0, 0, 8], shrinker: ["Shrink strike", 0, 1, 0, 0, 9], grower: ["Giant fist", 0, 1, 0, 0, 10], shieldw: ["Throwing shield", 0, 1, 0, 0, 11] };
+const WEAPONS = { none: ["Bare hands"], ...Object.fromEntries(Object.keys(TOSS).map((k) => [k, [TOSSN[k], 0, 1, 0, 0, 6]])), sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3], bow: ["Bow and arrow", 0, 1, 0, 0, 4], katana: ["Katana", 34, 1.22, 0, 1], saber: ["Energy sword", 34, 1.25, 0, 1], relic: ["Six-stone gauntlet", 0, 1, 0, 0, 5], rings: ["Ten iron rings", 14, 1.15, 0, 0], cards: ["Throwing cards", 0, 1, 0, 0, 6], onecard: ["Single card", 0, 1, 0, 0, 6], staff: ["Energy staff", 50, 1.12, 1, 2], baton: ["Shock baton", 16, 1.1, 0, 0], knife: ["Knife", 6, .95, -2, -3], claws: ["Claws", 10, 1.05, -1, -2], arms: ["Mechanical arms", 42, 1.15, 2, 3], webshot: ["Web blasters", 0, 1, 0, 0, 7], webline: ["Web strings", 50, 1.05, 0, 2], blaster: ["Laser blaster", 0, 1, 0, 0, 8], armblast: ["Arm blasts", 0, 1, 0, 0, 8], spellbolt: ["Spell hands", 0, 1, 0, 0, 8], shrinker: ["Shrink strike", 0, 1, 0, 0, 9], grower: ["Giant fist", 0, 1, 0, 0, 10], shieldw: ["Throwing shield", 0, 1, 0, 0, 11] };
 // Weapons that can be carried one or two at a time
 const PAIRED = { katana: 1, saber: 1, sword: 1, knife: 1, baton: 1, claws: 1 };
 const ELEM = { plain: ["Plain", ""], fire: ["Flaming", "#ff7a1f"], bolt: ["Electric", "#5ad0ff"], ice: ["Ice", "#a8f0ff"], water: ["Water", "#2f9bff"] };
@@ -19,11 +19,11 @@ const STYLES = {
   swift: { n: "Swift", t: "Very fast with less health.", spd: 3.8, hp: 900, dmg: .95, stance: "stSwift" }
 };
 const AURAS = { flames: "Flames", bolt: "Lightning", ice: "Frost", water: "Water", stars: "Star dust", shadow: "Shadow", rainbow: "Rainbow", rune: "Rune magic", cosmic: "Cosmic", holy: "Halo light", petals: "Petal storm", sonar: "Echo waves", bats: "Bats", none: "None" };
-const OPTS = { wph: ["same", ...Object.keys(WEAPONS)], borig: ["hands", "chest", "eyes"], swing: ["auto", "on", "off"], hand: ["right", "left"], style: Object.keys(STYLES), fx: Object.keys(AURAS), wp: Object.keys(WEAPONS), el: Object.keys(ELEM), shield: ["none", "round", "kite", "tower", "hex"], em: ["none", "bolt", "star", "cross", "flame", "eye"], su: Object.keys(SUPERS), orig: ["hands", "chest", "eyes"], sfin: Object.keys(FINISHES), school: Object.keys(SCHOOLS), ring: Object.keys(RINGS), air: Object.keys(AIRS), dash: Object.keys(DASHES), wmat: Object.keys(WMATS), wshape: Object.keys(WSHAPES), gtrail: Object.keys(GTRAILS), ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1]])) };
+const OPTS = { wph: ["same", ...Object.keys(WEAPONS)], borig: ["hands", "chest", "eyes"], swing: ["auto", "on", "off"], hand: ["right", "left"], style: Object.keys(STYLES), fx: Object.keys(AURAS), wp: Object.keys(WEAPONS), el: Object.keys(ELEM), shield: ["none", "round", "kite", "tower", "hex"], em: ["none", "bolt", "star", "cross", "flame", "eye"], su: Object.keys(SUPERS), orig: ["hands", "chest", "eyes"], sfin: Object.keys(FINISHES), school: Object.keys(SCHOOLS), ring: Object.keys(RINGS), air: Object.keys(AIRS), dash: Object.keys(DASHES), wmat: Object.keys(WMATS), wshape: Object.keys(WSHAPES), gtrail: Object.keys(GTRAILS), stance: Object.keys(STANCES), vic: Object.keys(VICS), flyp: Object.keys(FLIES), atk: Object.keys(ATTACKS), shp: Object.keys(SHOTS2), imp: IMPKEYS, wfin: Object.keys(MATERIALS), ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1]])) };
 // Effects the player can recolor: [key, label, normal color]
 const PCOLORS = [["gorilla", "Gorilla form", "#4a4650"], ["panther", "Panther form", "#2c2838"], ["bull", "Spirit bull", "#7a3a2a"], ["brute", "Rage skin and brute moves", "#5aa84a"], ["speed", "Speedster lightning", "#ffd83a"], ["blade", "Sword moves", "#9ad8ff"], ["archer", "Arrow moves", "#7aff8a"], ["force", "Mind force", "#7ab8ff"], ["hawk", "Hawk form", "#9a6432"], ["bear", "Bear form and attacks", "#6e4a2c"], ["wolf", "Wolf form and pack", "#8a93a8"], ["eblast", "Energy blast", ""], ["lblast", "Laser blast", "#ff3040"], ["sblast", "Spell bolt", "#b060ff"], ["tblast", "Triple blast", ""], ["laser", "Laser vision", "#ff2a2a"], ["chest", "Chest blast", ""], ["fists", "Fist blasts", ""], ["fire", "Fireball", "#ff7a1f"], ["ice", "Ice breath", "#a8f0ff"], ["bolt", "Lightning strike", "#5ad0ff"], ["water", "Water blast", "#2f9bff"], ["tide", "Tidal wave", "#2f9bff"], ["super", "Super move", ""], ["weapon", "Weapon shots and glow", ""]];
 // A saved fighter: look (appearance only) and moves (combat only). Neither affects the other.
-const NEWMOVES = () => ({ wph: "same", borig: "hands", laser: "#ff3040", swing: "auto", hand: "right", style: "balanced", pw: ["laser", "fists", "chest"], su: "beam", orig: "hands", sfin: "burst", fx: "flames", glow: "#38c8ff", wp: "none", el: "plain", wc: "#cfd8e6", shield: "none", s1: "#b3272f", s2: "#f0e6c8", em: "bolt", sz: 1, school: "arcane", mc1: "", mc2: "", glowAmt: 1, ring: "determination", rc1: "", rc2: "", rglow: 1, ecol: {}, eglow: 1, pcol: {}, fc: {}, fc2: {}, ffx: {}, wmat: "steel", wshape: "standard", gc: "", card: "#e83a9a", gtrail: "spark", air: "none", dash: "none", mvc: "", wq: 1, bc: "#30d0ff", ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1][0]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1][0]])) });
+const NEWMOVES = () => ({ wph: "same", borig: "hands", laser: "#ff3040", swing: "auto", hand: "right", style: "balanced", pw: ["laser", "fists", "chest"], su: "beam", orig: "hands", sfin: "burst", fx: "flames", glow: "#38c8ff", wp: "none", el: "plain", wc: "#cfd8e6", shield: "none", s1: "#b3272f", s2: "#f0e6c8", em: "bolt", sz: 1, school: "arcane", mc1: "", mc2: "", glowAmt: 1, ring: "determination", rc1: "", rc2: "", rglow: 1, ecol: {}, eglow: 1, pcol: {}, fc: {}, fc2: {}, ffx: {}, wmat: "steel", wshape: "standard", gc: "", card: "#e83a9a", gtrail: "spark", stance: "auto", vic: "auto", flyp: "auto", atk: "auto", shp: "auto", imp: "auto", wfin: "none", wsz: 1, wt: "", air: "none", dash: "none", mvc: "", wq: 1, bc: "#30d0ff", ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1][0]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1][0]])) });
 const NEWC = () => ({ v: 2, name: "New hero", look: NEWLOOK(), moves: NEWMOVES() });
 const HEX = /^#[0-9a-f]{6}$/i;
 // Fighters made with the first creator are converted: same colors, powers and gear, new art
@@ -41,6 +41,7 @@ const cleanLook = (L) => {
   for (const k in COLORS) if (L.col && HEX.test(L.col[k])) n.look.col[k] = L.col[k];
   // Capes saved before they had a second color were trimmed in the belt color
   if (!(L.col && HEX.test(L.col.back2))) n.look.col.back2 = n.look.col.belt;
+  cleanMore(L, n.look);
   return n.look;
 };
 // Saved data is checked field by field before it is used
@@ -61,6 +62,7 @@ const cleanC = (d) => {
   if (m.sz >= .7 && m.sz <= 1.4) n.moves.sz = +m.sz;
   if (m.rglow >= .3 && m.rglow <= 1.8) n.moves.rglow = +m.rglow;
   if (m.eglow >= .3 && m.eglow <= 1.8) n.moves.eglow = +m.eglow;
+  if (m.wsz >= .6 && m.wsz <= 1.6) n.moves.wsz = +m.wsz;
   if (m.wq == 2) n.moves.wq = 2;
   if (HEX.test(m.bc)) n.moves.bc = m.bc;
   n.moves.ecol = {};
@@ -68,7 +70,7 @@ const cleanC = (d) => {
   for (const k in FORMS) { if (m.fc && HEX.test(m.fc[k])) n.moves.fc[k] = m.fc[k]; if (m.fc2 && HEX.test(m.fc2[k])) n.moves.fc2[k] = m.fc2[k]; if (m.ffx && AURAS[m.ffx[k]]) n.moves.ffx[k] = m.ffx[k]; }
   for (const [k] of PCOLORS) if (m.pcol && HEX.test(m.pcol[k])) n.moves.pcol[k] = m.pcol[k];
   for (const k in ELEMS) for (const q of [1, 2]) if (m.ecol && HEX.test(m.ecol[k + q])) n.moves.ecol[k + q] = m.ecol[k + q];
-  for (const k of ["mc1", "mc2", "rc1", "rc2", "mvc", "gc", "card", "laser"]) if (HEX.test(m[k])) n.moves[k] = m[k];
+  for (const k of ["mc1", "mc2", "rc1", "rc2", "mvc", "gc", "card", "laser", "wt"]) if (HEX.test(m[k])) n.moves[k] = m[k];
   if (m.glowAmt >= .3 && m.glowAmt <= 1.8) n.moves.glowAmt = +m.glowAmt;
   return n;
 };
@@ -105,7 +107,7 @@ const buttonList = (m) => {
 // Size and reach are the same for every custom fighter, whatever they look like
 const makeFighter = (d, id) => {
   const m = d.moves, L = d.look, has = (k) => m.pw.includes(k), act = slotsOf(m), on = act.filter(Boolean), nm = (k) => ABILITIES[k || "ball"].n, y = STYLES[m.style];
-  const c = { id, custom: { ...m, c3: L.col.belt }, look: L, act, n: d.name, tag: y.n + " style", s: 1, w: 1, spd: y.spd, hp: y.hp, skin: L.col.skin, a: L.col.top, b: L.col.top, c: L.col.belt, glow: m.glow, fx: m.fx, stance: y.stance, kick: y.kick, jab: y.jab, fly: false, fast: false, dmg: y.dmg, def: 1, heal: false, energy: false, shield: m.shield != "none",
+  const c = { id, custom: { ...m, c3: m.wt || L.col.belt }, look: L, act, n: d.name, tag: y.n + " style", s: 1, w: 1, spd: y.spd, hp: y.hp, skin: L.col.skin, a: L.col.top, b: L.col.top, c: L.col.belt, glow: m.glow, fx: m.fx, stance: STANCES[m.stance] && STANCES[m.stance][1] ? m.stance : y.stance, hover: STANCES[m.stance] && STANCES[m.stance][2] || 0, kick: y.kick, jab: y.jab, fly: false, fast: false, dmg: y.dmg, def: 1, heal: false, energy: false, shield: m.shield != "none",
     sp: { k: "proj", n: nm(on[0]), o: { vx: 6, vy: 0, r: 16, d: 66, life: 110, kind: "fireball", n: 1 } }, sp2: { k: "rush", n: nm(on[1] || on[0]), v: 8, d: 80 }, su: { k: m.su, n: SUPERS[m.su] }, fin: "Legendary" };
   // Passive powers are data too: spd, dmg and def multiply, the rest switch things on
   for (const k in ABILITIES) { const q = ABILITIES[k].mods; if (q && has(k)) for (const n in q) c[n] = typeof q[n] == "number" ? c[n] * q[n] : q[n]; }
@@ -159,6 +161,7 @@ const drawCard = (g, c, q) => { pg(g, [-8 * q, -12 * q, 8 * q, -12 * q, 8 * q, 1
 let heldShield = null;
 const paintHeldShield = (g) => { const h = heldShield; if (!h) return; heldShield = null; g.save(); g.setTransform(h.at); g.translate(3, 4); g.rotate(h.atk ? -.3 : 0); g.scale(.85, 1); drawShield(g, shieldDef({ c: { custom: h.d } }), h.atk ? 25 : 21); g.restore(); };
 const drawWeapon = (g, d, t, f) => {
+  if (TOSS[d.wp]) { g.save(); g.translate(0, 9); g.rotate(d.wp == "kunai" ? Math.PI / 2 : .6); TOSS[d.wp](g, d.wc, d.c3); g.restore(); return; }
   const w = d.wp, m = d.wc, e = d.el, tr = d.c3, wood = "#7a4a2c", lit = shade2(m, .5), len = { sword: 52, great: 70, hammer: 36, axe: 56, trident: 68, spear: 74, katana: 62, saber: 62, staff: 66, baton: 34, knife: 28 }[w];
   if (w == "bow") {
     // The limbs stand upright in the fist; the string draws back while aiming
@@ -392,8 +395,8 @@ const tune = (f, m) => {
     else if (W0[5] == 10) { if (m == M.H || m == M.FH || m == M.AH) n = { ...m, s: m.s + 3, r: m.r + 4, d: m.d * 1.7, re: m.re + 30, y0: 20, y1: m.y1 + 60, kb: (m.kb || 4) + 3, form: GIANTFIST }; }
     // Cards are thrown with Light; every third throw in a row fans out. Heavy still hits by hand.
     // Cards picked for Heavy are thrown with Heavy, one harder card at a time
-    else if (W0[5] == 6 && hv) { if (heavy) n = { ...m, s: 6, a: 4, r: 15, re: 0, w: "cast", p: "jab", keep: 1, sh: { vx: 14, vy: m == M.AH ? 5 : 0, r: 10, d: 46, life: 60, kind: "card", n: 1, low: m == M.CH, el, c: d.card } }; }
-    else if (W0[5] == 6) { if (m == M.L || m == M.CL || m == M.AL) { const fan = d.wp == "cards" && (f.thrown = (f.thrown || 0) + 1) % 3 == 0; n = { ...m, s: 4, a: 4, r: fan ? 16 : 10, re: 0, w: "cast", p: "jab", keep: 1, sh: { vx: 13, vy: m == M.AL ? 5 : 0, r: 9, d: fan ? 22 : 30, life: 60, kind: "card", n: fan ? 3 : 1, fan: fan ? 1.7 : 0, low: m == M.CL, el, c: d.card } }; } }
+    else if (W0[5] == 6 && hv) { if (heavy) n = { ...m, s: 6, a: 4, r: 15, re: 0, w: "cast", p: "jab", keep: 1, sh: { vx: 14, vy: m == M.AH ? 5 : 0, r: 10, d: 46, life: 60, kind: TOSS[d.wp] ? "toss" : "card", tw: d.wp, tz: d.wsz, n: 1, low: m == M.CH, el, c: TOSS[d.wp] ? d.wc : d.card, h: d.c3 } }; }
+    else if (W0[5] == 6) { if (m == M.L || m == M.CL || m == M.AL) { const fan = (d.wp == "cards" || d.wp == "star5" || d.wp == "kunai") && (f.thrown = (f.thrown || 0) + 1) % 3 == 0; n = { ...m, s: 4, a: 4, r: fan ? 16 : 10, re: 0, w: "cast", p: "jab", keep: 1, sh: { vx: 13, vy: m == M.AL ? 5 : 0, r: 9, d: fan ? 22 : 30, life: 60, kind: TOSS[d.wp] ? "toss" : "card", tw: d.wp, tz: d.wsz, n: fan ? 3 : 1, fan: fan ? 1.7 : 0, low: m == M.CL, el, c: TOSS[d.wp] ? d.wc : d.card, h: d.c3 } }; } }
     else if (W0[5]) { if (m == M.H || m == M.FH || m == M.AH) { const q = W0[5]; n = { ...m, s: 7, a: q == 1 ? 6 : 14, r: 14, re: 0, w: "cast", p: "cast", keep: 1, sh: q == 5 ? { vx: 9, vy: 0, r: 18, d: 78, life: 80, kind: "blast", n: 1, gap: 4, el, c: d.bc } : q == 4 ? { vx: 14, vy: 0, r: 8, d: 72, life: 70, kind: "arrow", n: 1, gap: 4, el, c: col } : { vx: q == 3 ? 15 : 12, vy: 0, r: 7, d: q == 3 ? 34 : q == 2 ? 36 : 62, life: 60, kind: "bullet", n: q == 1 ? 1 : q, gap: 4, el, c: col } }; if (q == 4) n.s = 11; } }
     else n = { ...m, re: m.re + W0[1], d: m.d * W0[2], s: m.s + (m.d > 40 ? W0[3] : W0[3] >> 1), r: m.r + (m.d > 40 ? W0[4] : W0[4] >> 1), y0: m.y0 - 6, y1: m.y1 + 14, el, col, p: m == M.L || m == M.H || m == M.FH ? "swing" : m.p, w: m == M.H || m == M.FH ? "upW" : m.w };
   }
@@ -449,6 +452,8 @@ const rayFx = (f, m) => {
 };
 const newShots = (g, p, d) => {
   const r = p.r, t = p.t, k = p.k;
+  if (shapedShot(g, p, d)) return true;
+  if (k == "toss") { const z = p.tz || 1; g.scale(d * z, z); g.rotate(p.tw == "kunai" ? Math.atan2(p.vy, Math.abs(p.vx)) : p.t * .55); (TOSS[p.tw] || TOSS.star5)(g, p.c, p.h || "#3a2430"); return true; }
   if (k == "blast") { SHOTART.blast(g, r, t, p.c); return true; }
   if (k == "fireball") { g.scale(d, 1); SHOTART.fireball(g, r, t, p.tint || p.c); return true; }
   if (k == "water") { g.scale(d, 1); SHOTART.water(g, r, t, p.tint || "#2f9bff"); return true; }

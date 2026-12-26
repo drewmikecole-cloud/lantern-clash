@@ -54,6 +54,8 @@ const cast = (f, id) => {
   const c = ((f.c.custom || {}).pcol || {})[id];
   if (c) a = { ...a, move: { ...a.move, col: c, tint: c }, shot: a.shot && { ...a.shot, c, tint: c } };
   KINDS[a.kind](f, a);
+  // Each family of powers has its own voice
+  const v = a.elem || (/fire|flame|burn/i.test(id + a.n) ? "fire" : /ice|frost|freez/i.test(id + a.n) ? "ice" : /bolt|light|shock|thunder/i.test(id + a.n) ? "bolt" : /water|tid|wave/i.test(id + a.n) ? "water" : ""); if (v) S.el(v == "lightning" ? "bolt" : v);
 };
 
 // ---------- Status effects ----------
