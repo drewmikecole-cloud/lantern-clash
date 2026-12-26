@@ -40,11 +40,14 @@ const mstyle = (f) => {
 const GESTURE = { push: ["castW", "cast"], raise: ["upW", "win"], point: ["jabW", "jab"], sweep: ["hvW", "hv"] };
 
 // ---------- Drawing pieces ----------
-const line = (g, p, c, w = 2) => { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = "round"; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
-const ringAt = (g, x, y, rx, ry, c, w = 2, a0 = 0, a1 = TAU) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), 0, a0, a1); g.stroke(); };
+// While powers are being drawn, every stroke gets a dark edge so it stands out on any stage
+let inkFx = false;
+const underInk = (g, c, w) => { if (!inkFx || w < 1.5 || g.globalCompositeOperation != "source-over" || c[0] != "#" || c.length != 7) return; const a = g.globalAlpha; g.globalAlpha = a * .7; g.strokeStyle = shade2(c, -.72); g.lineWidth = w + Math.min(4, 1.8 + w * .3); g.stroke(); g.globalAlpha = a; };
+const line = (g, p, c, w = 2) => { g.lineJoin = "round"; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); underInk(g, c, w); g.strokeStyle = c; g.lineWidth = w; g.stroke(); };
+const ringAt = (g, x, y, rx, ry, c, w = 2, a0 = 0, a1 = TAU) => { g.beginPath(); g.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), 0, a0, a1); underInk(g, c, w); g.strokeStyle = c; g.lineWidth = w; g.stroke(); };
 const mote = (g, x, y, r, shape, c) => {
   g.fillStyle = c;
-  const poly = (p) => pg(g, p.map((v, i) => (i % 2 ? y : x) + v * r), c, 0);
+  const poly = (p) => pg(g, p.map((v, i) => (i % 2 ? y : x) + v * r), c, inkFx && r > 2.4 ? 1 : 0);
   if (shape == "diamond") poly([0, -1.6, 1, 0, 0, 1.6, -1, 0]);
   else if (shape == "shard") poly([-.4, -1.8, 1.4, .2, -.2, .4, .4, 1.8, -1.4, -.2, .2, -.4]);
   else if (shape == "smoke" || shape == "wisp") { g.save(); g.globalAlpha *= .7; g.beginPath(); g.arc(x, y, r * 1.2, 0, TAU); g.fill(); g.beginPath(); g.arc(x - r, y + (shape == "wisp" ? r * 1.6 : r * .5), r * .7, 0, TAU); g.fill(); g.restore(); }
@@ -81,9 +84,11 @@ const sigil = (g, x, y, r, st, squash = 1, alpha = 1, spin = T * .03) => {
 };
 const portalAt = (g, x, y, r, st, open) => {
   if (open <= 0) return; g.save(); g.translate(x, y); g.scale(Math.min(1, open), Math.min(1, open)); bloom(g, 0, 0, r * 1.9, st.c1, .7 * st.glow);
-  if (st.portal == "rift") { pg(g, [0, -r * 1.4, r * .34, -r * .3, r * .5, 0, r * .2, r * .5, 0, r * 1.4, -r * .3, r * .3, -r * .5, 0, -r * .16, -r * .5], "#0b0418", 0); line(g, [0, -r * 1.4, r * .34, -r * .3, r * .5, 0, r * .2, r * .5, 0, r * 1.4, -r * .3, r * .3, -r * .5, 0, -r * .16, -r * .5, 0, -r * 1.4], st.c2, 2.4); }
-  else if (st.portal == "gate") { pg(g, [-r * .7, r, -r * .7, -r * .5, 0, -r * 1.2, r * .7, -r * .5, r * .7, r], "#0b0418", 0); line(g, [-r * .7, r, -r * .7, -r * .5, 0, -r * 1.2, r * .7, -r * .5, r * .7, r], st.c1, 5); line(g, [-r * .7, r, -r * .7, -r * .5, 0, -r * 1.2, r * .7, -r * .5, r * .7, r], st.c2, 1.6); glyph(g, 0, -r * .5, r * .22, st.rune, 1, st.c2); }
-  else { g.fillStyle = "#0b0418"; g.beginPath(); g.ellipse(0, 0, r * .62, r, 0, 0, TAU); g.fill(); for (let k = 0; k < 4; k++) ringAt(g, 0, 0, r * .62 * (1 - k * .2), r * (1 - k * .2), k % 2 ? st.c2 : st.c1, 3 - k * .5, T * .1 * (k + 1), T * .1 * (k + 1) + 4.5); }
+  // Rim, a well of stars, spiral arms falling inward and sparks thrown off the edge
+  const outline = (q) => { g.beginPath(); if (st.portal == "rift") { for (let i = 0; i <= 18; i++) { const a = -Math.PI / 2 + i * TAU / 18, j = i % 2 ? .8 : 1.12 + .08 * Math.sin(T * .3 + i); g.lineTo(Math.cos(a) * r * .52 * q * j, Math.sin(a) * r * 1.35 * q * j); } } else if (st.portal == "gate") { g.moveTo(-r * .72 * q, r * q); g.lineTo(-r * .72 * q, -r * .4 * q); g.quadraticCurveTo(-r * .6 * q, -r * 1.1 * q, 0, -r * 1.3 * q); g.quadraticCurveTo(r * .6 * q, -r * 1.1 * q, r * .72 * q, -r * .4 * q); g.lineTo(r * .72 * q, r * q); } else g.ellipse(0, 0, r * .68 * q, r * 1.08 * q, 0, 0, TAU); g.closePath(); };
+  outline(1.14); g.fillStyle = shade2(st.c1, -.6); g.fill(); outline(1.06); g.fillStyle = st.c1; g.fill(); outline(.97); g.fillStyle = st.c2; g.fill(); outline(.9); g.fillStyle = "#0b0418"; g.fill(); g.save(); g.clip();
+  for (let k = 0; k < 5; k++) { const a0 = T * .07 + k * TAU / 5; g.strokeStyle = k % 2 ? st.c1 : shade2(st.c1, .35); g.lineWidth = r * .1; g.beginPath(); for (let i = 0; i <= 14; i++) { const q = 1 - i / 14, a = a0 + i * .3; g.lineTo(Math.cos(a) * r * .75 * q, Math.sin(a) * r * 1.2 * q); } g.stroke(); } bloom(g, 0, 0, r * .6, st.c2, .8); for (let i = 0; i < 12; i++) { const q = 1 - (T * .015 + i / 12) % 1; g.fillStyle = "#ffffff"; g.fillRect(Math.cos(i * 2.4 + T * .04) * r * .7 * q, Math.sin(i * 2.4 + T * .04) * r * 1.1 * q, 2, 2); } g.restore();
+  for (let i = 0; i < 7; i++) { const a = i * .9 + T * .09, q = 1.1 + (T * .03 + i * .14) % .5; mote(g, Math.cos(a) * r * .68 * q, Math.sin(a) * r * 1.08 * q, 3.4, st.spark, i % 2 ? st.c1 : st.c2); }
   g.restore();
 };
 
@@ -226,6 +231,8 @@ const creature = (g, m, x, y, d) => {
   g.restore();
 };
 const magicFx = (g) => {
+  inkFx = true;
   for (const s of [0, 1]) { const f = A(s); if (!f.gone) casterFx(g, f); ringFxAt(g, f); gearFx(g, f); moveFx(g, f); }
   for (const e of magic) { g.save(); spellFx(g, e); g.restore(); }
+  inkFx = false;
 };

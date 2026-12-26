@@ -7,15 +7,19 @@ const cglow = (g, x, y, r, c, a = 1) => bloom(g, x, y, r, c, a * g.globalAlpha);
 const prog = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const rift = (g, x, y, rx, ry, c, t, dark = "#07040f") => { cglow(g, x, y, Math.max(rx, ry) * 1.6, c, .8); g.fillStyle = dark; g.beginPath(); g.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), 0, 0, TAU); g.fill(); for (let i = 0; i < 3; i++) ringAt(g, x, y, rx * (1 - i * .24), ry * (1 - i * .24), i == 1 ? "#ffffff" : c, 2.6, t * .2 * (i % 2 ? -1 : 1) + i, t * .2 * (i % 2 ? -1 : 1) + i + 4.4); };
 const blastAt = (g, x, y, age, c, r = 46) => { if (age < 0 || age > 12) return; const k = age / 12; cglow(g, x, y, r * (1 + k), c, 1 - k); ringAt(g, x, y, r * k * 1.4, r * k * 1.4, "#ffffff", 4 * (1 - k) + .5); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + x; line(g, [x + Math.cos(a) * r * k, y + Math.sin(a) * r * k, x + Math.cos(a) * r * (k + .5), y + Math.sin(a) * r * (k + .5)], c, 3 * (1 - k) + .5); } };
+// A stone giant built from the same anatomy as the fighters: slabs of muscle, glowing seams, a crowned helm
 const titan = (g, x, y, d, c, up) => {
-  g.save(); g.translate(x, y); g.scale(d, 1);
-  pg(g, [-52, 0, -46, -70, -20, -70, -14, 0], "#4a4456", 3); pg(g, [14, 0, 20, -70, 46, -70, 54, 0], "#5a546a", 3);
-  pg(g, [-70, -66, -86, -170, -44, -214, 40, -214, 84, -168, 60, -66], "#6a6480", 3); pg(g, [-70, -168, -40, -204, 6, -204, -36, -150], "#8a84a0", 0);
-  pg(g, [-24, -210, -28, -252, 0, -266, 30, -252, 26, -210], "#6a6480", 3); g.fillStyle = c; g.fillRect(-12, -240, 13, 6); g.fillRect(10, -240, 13, 6); cglow(g, 5, -237, 34, c, .8);
-  orb3(g, 4, -140, 14, c); cglow(g, 4, -140, 46, c, .8);
-  const ax = 70 + up * 20, ay = -190 + (1 - up) * 150;
-  line(g, [62, -180, 96, -150 - up * 40, ax + 30, ay], "#160d14", 34); line(g, [62, -180, 96, -150 - up * 40, ax + 30, ay], "#6a6480", 27); pg(g, [ax + 4, ay - 26, ax + 56, ay - 22, ax + 60, ay + 26, ax + 8, ay + 30], "#8a84a0", 3);
-  g.restore();
+  const st = "#7a7698", dk = "#5a5678", sw = Math.sin(T * .05) * 3, S = 78, B = 46, N = 128;
+  g.save(); g.translate(x, y); g.scale(d, 1); const op = g.globalCompositeOperation; g.globalCompositeOperation = "source-over";
+  flesh2(g, ["upper", -52, -200 + sw, 34, -96, -138 + sw, 28, dk, 1.3], ["fore", -96, -138 + sw, 30, -76, -78 + sw, 26, dk, 1.3]); g.save(); g.translate(-74, -66 + sw); fistOf(g, 27, dk); g.restore();
+  flesh2(g, ["thigh", -24, -76, 34, -34, -38, 27, dk, 1.1], ["calf", -34, -38, 28, -32, -8, 22, dk, 1.1]); flesh2(g, ["thigh", 24, -76, 35, 36, -38, 28, st, 1.1], ["calf", 36, -38, 29, 34, -8, 23, st, 1.1]); for (const [fx0, col] of [[-32, dk], [34, st]]) { g.save(); g.translate(fx0, -10); footOf(g, col, "heavy", 2.3); g.restore(); }
+  g.save(); g.translate(0, -78); blob(g, torsoPath(S, B, N, 1.1)); g.strokeStyle = ink(st); g.lineWidth = 7; g.stroke(); g.fillStyle = st; g.fill(); g.save(); g.clip(); g.scale(2.6, 2.6); g.scale(1, 1); g.restore(); g.save(); blob(g, torsoPath(S, B, N, 1.1)); g.clip(); g.lineWidth = 3; muscles(g, S, B, N, 1.2, 1.2); torsoShade(g, S, B, N);
+  for (const p of [[-60, -96, -30, -80, -44, -58, -20, -40], [58, -100, 36, -76, 50, -52, 30, -26], [-30, -20, -8, -30, 6, -10]]) { line(g, p, shade2(c, -.4), 5); line(g, p, c, 2.6); line(g, p, "#ffffff", 1); } g.restore();
+  orb3(g, 9, -76, 15, c); cglow(g, 9, -76, 60, c, .8 + .2 * Math.sin(T * .15)); g.restore();
+  // Helm
+  g.save(); g.translate(6, -208 + sw * .5); blob(g, [[-26, 6], [-31, -20], [-24, -46], [0, -56], [24, -48], [33, -22], [28, 2], [10, 12], [-10, 12]]); g.fillStyle = st; g.fill(); g.strokeStyle = ink(st); g.lineWidth = 4; g.stroke(); g.save(); g.clip(); g.fillStyle = dk; g.fillRect(8, -60, 40, 80); brush(g, -22, -18, -18, -44, 4, -52, 5, shade2(st, .4)); g.restore(); for (const h of [-20, 0, 20]) pg(g, [h - 8, -46 + Math.abs(h) * .3, h, -76 + Math.abs(h) * .7, h + 8, -46 + Math.abs(h) * .3], shade2(st, .15), 2.4); pg(g, [-16, -28, 30, -30, 28, -17, 6, -12, -14, -17], "#120a1e", 2); for (const e of [-4, 18]) { brush(g, e - 8, -25, e, -20, e + 8, -21, 3.4, c); brush(g, e - 6, -24, e, -20.6, e + 6, -21, 1.3, "#ffffff"); } cglow(g, 8, -22, 40, c, .9); for (let i = 0; i < 4; i++) line(g, [2 + i * 6, -6, 2 + i * 6, 6], "#120a1e", 2.4); g.restore();
+  const ex = 104 + up * 16, ey = -168 - up * 26, hx = 122 + up * 6, hy = -76 - (1 - up) * -46 - up * 150; flesh2(g, ["upper", 58, -200 + sw, 37, ex, ey, 31, st, 1.35], ["fore", ex, ey, 33, hx, hy, 29, st, 1.35]); orb3(g, 58, -204 + sw, 30, st); line(g, [40, -210 + sw, 58, -226 + sw, 76, -210 + sw], c, 3); g.save(); g.translate(hx + 2, hy + (up > .5 ? -16 : 18)); if (up > .5) g.rotate(Math.PI); fistOf(g, 34, st); g.restore();
+  g.globalCompositeOperation = op; g.restore();
 };
 const bigWeapon = (g, e, x, y, a, z) => {
   const d0 = e.f.c.custom || {}, own = d0.wp && !["none", "relic", "claws", "arms", "rings", "cards", "onecard"].includes(d0.wp) && !(WEAPONS[d0.wp] || [])[5];
@@ -33,12 +37,14 @@ const CINE = {
     for (let i = 0; i < 6; i++) { const a = i * 1.05 + e.t * .06, r = 130 - (e.t * 3 + i * 22) % 120; line(g, [e.x + Math.cos(a) * r, y + Math.sin(a) * r, e.x + Math.cos(a + .5) * r * .5, y + Math.sin(a + .5) * r * .6], c, 3); }
     blastAt(g, x, y, e.t - 92, c, 90); }, (e, q) => { if (e.t > 62 && e.t < 88) q.hideT = 2; }],
   colossus: ["Giant constructs", "#4aff8a", 260, [[34, 66], [58, 66], [90, 110]], (g, e, q, c) => {
-    veil(g, "#001a0a", .4); g.globalCompositeOperation = "lighter"; g.globalAlpha *= .85;
-    for (const [at, dx] of [[34, -1], [58, 1]]) { const k = prog(e.t, at - 16, at), x = e.x + dx * (260 - 230 * k); if (e.t > at - 16 && e.t < at + 12) { line(g, [x + dx * 140, FL - 120, x + dx * 40, FL - 80], c, 30); pg(g, [x - 34, FL - 116, x + 34, FL - 122, x + 40, FL - 44, x - 30, FL - 40], c, 3); for (let i = 0; i < 4; i++) line(g, [x - dx * 36, FL - 106 + i * 18, x - dx * 8, FL - 104 + i * 18], "#ffffff", 3); } blastAt(g, x, FL - 80, e.t - at, c); }
-    if (e.t > 66) { const k = prog(e.t, 72, 90); g.save(); g.translate(e.x - e.dir * 130, FL - 10); g.rotate(e.dir * (-1.2 + k * 2.3)); line(g, [0, 0, 0, -170], c, 14); pg(g, [-52, -226, 52, -226, 52, -160, -52, -160], c, 3); pg(g, [-40, -216, 40, -216, 40, -206, -40, -206], "#ffffff", 0); g.restore(); }
+    veil(g, "#001a0a", .4);
+    // Two fists of hard light close from both sides, then a hammer falls
+    const hl = { c1: c, c2: "#eafff0", design: "solid", glow: 1 };
+    for (const [at, dx] of [[34, -1], [58, 1]]) { const k = prog(e.t, at - 16, at), x = e.x + dx * (270 - 226 * k); if (e.t > at - 16 && e.t < at + 12) { g.save(); g.translate(x, FL - 80); g.scale(-dx, 1); cglow(g, 0, 0, 96, c, .8); solid(g, [-190, -26, -70, -34, -70, 34, -190, 26], hl); for (let i = 1; i < 4; i++) line(g, [-90 - i * 40, -58 + i * 28, -50 - i * 14, -58 + i * 28], "#ffffff", 3); fistShape(g, 46, hl); g.restore(); } blastAt(g, x, FL - 80, e.t - at, c); }
+    if (e.t > 66) { const k = prog(e.t, 72, 90); g.save(); g.translate(e.x - e.dir * 130, FL - 10); g.rotate(e.dir * (-1.2 + k * 2.3)); cglow(g, 0, -194, 100, c, .8); solid(g, [-9, 10, 9, 10, 8, -164, -8, -164], hl); solid(g, [-64, -238, 64, -238, 72, -222, 72, -164, 64, -150, -64, -150, -72, -164, -72, -222], hl); for (const q of [-46, 46]) solid(g, [q - 9, -246, q + 9, -246, q + 9, -142, q - 9, -142], hl); emblem(g, 0, -194, 22, hl); g.restore(); }
     blastAt(g, e.x, FL - 30, e.t - 90, c, 100); }],
   tempest: ["Lightning storm", "#7ad8ff", 190, [[24, 34], [36, 34], [48, 34], [60, 34], [72, 34], [94, 72]], (g, e, q, c) => {
-    veil(g, "#040818", .6); for (let i = 0; i < 9; i++) orb3(g, e.x - 200 + i * 50, 20 + Math.sin(i * 2 + e.t * .05) * 10, 34, "#2a3048");
+    veil(g, "#040818", .6); for (const q of [-150, 0, 150]) stormCloud(g, e.x + q, 34 + Math.abs(q) * -.06, 1.9, "#56608c", "#1c2240", e.t + q);
     for (let i = 0; i < 6; i++) { const at = [24, 36, 48, 60, 72, 94][i], age = e.t - at; if (age >= -2 && age < 7) { const x = e.x + Math.sin(i * 4) * 36; bolt(g, x + Math.sin(i) * 60, 26, x, FL - 6, c, i == 5 ? 9 : 4, 46); blastAt(g, x, FL - 20, age, c); } }
     for (let i = 0; i < 24; i++) { const x = cam + (i * 97 + e.t * 9) % VW, y = (i * 53 + e.t * 17) % FL; line(g, [x, y, x - 4, y + 14], "#9ab8e0", 1.4); } }],
   comets: ["Flaming meteors", "#ff7a1f", 180, [[30, 44], [42, 44], [54, 44], [66, 44], [94, 100]], (g, e, q, c) => {

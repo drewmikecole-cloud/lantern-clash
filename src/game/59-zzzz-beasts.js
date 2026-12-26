@@ -3,10 +3,11 @@ const BEASTS = { hawk: "#9a6432", bear: "#6e4a2c", wolf: "#8a93a8" };
 const beastColor = (f, k) => ((f.c.custom || {}).pcol || {})[k] || BEASTS[k];
 
 // One animal, standing at 0,0 and facing right. run/atk/air choose the pose.
-const beastDraw = (g, k, c, t, q = {}) => {
+const beastDraw = (g, k, c, t, q = {}) => { fur = true; beastArt(g, k, c, t, q); fur = false; };
+const beastArt = (g, k, c, t, q) => {
   if (k == "gorilla" || k == "panther" || k == "bull") return MOREBEASTS[k](g, c, t, q);
   const hi = mixHex(c, "#ffffff", .34), lo = mixHex(c, "#000000", .38), ink2 = "#150d14", P2 = (p, col, w = 2) => pg(g, p, col, w);
-  const eye = (x, y) => { g.fillStyle = ink2; g.fillRect(x - 1, y - 1, 7, 5); g.fillStyle = "#ffd83a"; g.fillRect(x, y, 4, 3); };
+  const eye = (x, y) => { brush(g, x - 2, y - 1, x + 2, y - 4, x + 7, y + 2, 2.6, ink2); g.fillStyle = "#ffd83a"; g.beginPath(); g.ellipse(x + 2.6, y + 1.4, 2.5, 1.9, .3, 0, TAU); g.fill(); g.fillStyle = ink2; g.beginPath(); g.ellipse(x + 3.2, y + 1.4, .8, 1.7, 0, 0, TAU); g.fill(); bloom(g, x + 3, y + 1, 7, "#ffd83a", .4); };
   if (k == "hawk") {
     const y = q.air ? -66 + Math.sin(t * .12) * 2 : -34, flap = q.atk ? -.9 : q.air ? Math.sin(t * .24) : -.72;
     const wing = (col, edge, dx) => { const tip = -flap * 62; P2([dx + 8, y - 8, dx - 14, y - 30 - flap * 24, dx - 58, y - 24 + tip, dx - 86, y - 14 + tip, dx - 70, y - 4 + tip * .8, dx - 78, y + 8 + tip * .6, dx - 56, y + 4 + tip * .5, dx - 56, y + 18 + tip * .3, dx - 32, y + 8, dx - 14, y + 10], col); P2([dx + 4, y - 9, dx - 16, y - 25 - flap * 22, dx - 52, y - 20 + tip * .9, dx - 30, y - 8 + tip * .4], edge, 0); };
@@ -28,7 +29,7 @@ const beastDraw = (g, k, c, t, q = {}) => {
     P2([-6, -110, -10, -136, 4, -142, 12, -130, 30, -130, 38, -138, 46, -126, 44, -114, 58, -108, 56, -96, 34, -92, 6, -98], c); P2([40, -112, 58, -108, 56, -98, 40, -98], mixHex(c, "#f0d8b0", .5), 1.4); g.fillStyle = ink2; g.fillRect(53, -110, 7, 6); eye(28, -120); return;
   }
   const h = bear ? 62 : 52, leg = bear ? 15 : 9;
-  const legAt = (x, s, col) => { const kx = x + (air ? (x > 0 ? 18 : -18) : s * 13), ky = air ? -h * .35 : -h * .42, fx2 = x + (air ? (x > 0 ? 40 : -40) : s * 22), fy = air ? -16 : -Math.max(0, s) * 9; for (const [w, cc] of [[leg + 4, ink2], [leg, col]]) { g.lineCap = "round"; line(g, [x, -h + 8, kx, ky, fx2, fy - 5], cc, w); } P2([fx2 - 6, fy - 9, fx2 + 10, fy - 7, fx2 + 12, fy, fx2 - 6, fy], col, 1.6); };
+  const legAt = (x, s, col) => { const kx = x + (air ? (x > 0 ? 18 : -18) : s * 13), ky = air ? -h * .35 : -h * .42, fx2 = x + (air ? (x > 0 ? 40 : -40) : s * 22), fy = air ? -16 : -Math.max(0, s) * 9; for (const [w, cc] of [[leg + 4, ink2], [leg, col]]) { g.lineCap = "round"; line(g, [x, -h + 8, kx, ky, fx2, fy - 5], cc, w); } g.lineCap = "round"; line(g, [x - leg * .2, -h + 10, kx - leg * .24, ky, fx2 - leg * .2, fy - 7], shade2(col, .28), leg * .26); for (const z of [0, 4, 8]) line(g, [fx2 + z, fy - 3, fx2 + z + 3, fy + 1], "#f4ecd8", 1.6); P2([fx2 - 6, fy - 9, fx2 + 10, fy - 7, fx2 + 12, fy, fx2 - 6, fy], col, 1.6); };
   legAt(-30, -step, lo); legAt(26, step, lo);
   if (bear) { P2([-48, -60, -58, -68, -50, -76, -42, -68], c); P2([-50, -46, -46, -82, -18, -96, 14, -98, 40, -86, 46, -58, 30, -36, -12, -32, -40, -34], c); P2([-38, -78, -16, -90, 12, -92, 30, -82, 0, -76], hi, 0); }
   else { const w = Math.sin(t * .2) * 6; P2([-38, -58, -62, -74 + w, -80, -68 + w, -86, -52 + w, -70, -56 + w, -56, -46, -38, -42], c); P2([-80, -68 + w, -86, -52 + w, -76, -56 + w], hi, 0); P2([-42, -48, -36, -66, -6, -70, 24, -72, 42, -60, 38, -40, 12, -34, -6, -40, -30, -36], c); P2([-30, -62, -4, -66, 22, -68, 34, -60, 0, -56], hi, 0); P2([16, -46, 38, -52, 34, -36, 24, -40, 20, -32], mixHex(c, "#ffffff", .6), 0); }

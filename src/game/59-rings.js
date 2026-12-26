@@ -34,7 +34,9 @@ const solid = (g, p, st) => {
   const path = (q) => { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(cx + (p[i] - cx) * q, cy + (p[i + 1] - cy) * q); g.closePath(); };
   const a = g.globalAlpha;
   g.lineJoin = "round"; path(1); g.fillStyle = st.c1; g.globalAlpha = a * (st.design == "outline" ? .2 : .68); g.fill();
-  g.globalAlpha = a; g.strokeStyle = st.c2; g.lineWidth = 2.4; g.stroke();
+  // Light pools along the top, the far edge falls into shadow, and scan lines drift through it
+  if (st.design != "outline") { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); } g.save(); g.clip(); g.globalAlpha = a * .5; g.fillStyle = shade2(st.c1, -.5); g.beginPath(); g.moveTo(x1 + 2, y0); g.lineTo(x1 + 2, y1 + 2); g.lineTo(x0, y1 + 2); g.lineTo(x0, lerp(y0, y1, .8)); g.quadraticCurveTo(lerp(x0, x1, .8), lerp(y0, y1, .76), lerp(x0, x1, .86), y0); g.fill(); g.globalAlpha = a * .75; g.fillStyle = st.c2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(lerp(x0, x1, .7), y0); g.quadraticCurveTo(lerp(x0, x1, .3), lerp(y0, y1, .16), x0, lerp(y0, y1, .5)); g.fill(); g.globalAlpha = a * .22; g.fillStyle = "#ffffff"; for (let y = y0 + (T * .5) % 7; y < y1; y += 7) g.fillRect(x0, y, x1 - x0, 1.6); g.restore(); path(1); }
+  g.globalAlpha = a; g.strokeStyle = shade2(st.c1, -.68); g.lineWidth = 5; g.stroke(); g.strokeStyle = st.c2; g.lineWidth = 2.2; g.stroke();
   if (st.design == "crystal") { g.lineWidth = 1.2; g.globalAlpha = a * .7; g.beginPath(); for (let i = 0; i < p.length; i += 2) { g.moveTo(cx, cy); g.lineTo(p[i], p[i + 1]); } g.stroke(); path(.5); g.fillStyle = st.c2; g.globalAlpha = a * .35; g.fill(); }
   else if (st.design == "mechanical") { g.lineWidth = 1.4; path(.66); g.stroke(); g.fillStyle = st.c2; for (let i = 0; i < p.length; i += 2) g.fillRect(cx + (p[i] - cx) * .83 - 2, cy + (p[i + 1] - cy) * .83 - 2, 4, 4); }
   else if (st.design == "outline") { g.lineWidth = 1.4; path(.74); g.stroke(); }
@@ -42,10 +44,9 @@ const solid = (g, p, st) => {
   g.globalAlpha = a;
 };
 const box = (g, x, y, w, h, st) => solid(g, [x, y, x + w, y, x + w, y + h, x, y + h], st);
+// A clenched hand of light, knuckles forward, with a banded cuff
 const fistShape = (g, s, st) => {
-  solid(g, [-s, -s * .8, s * .5, -s * .8, s, -s * .4, s, s * .5, s * .6, s * .8, -s, s * .7], st);
-  for (let i = 0; i < 4; i++) box(g, s * .45, -s * .72 + i * s * .36, s * .55, s * .3, st);
-  box(g, -s * .1, s * .3, s * .7, s * .34, st); box(g, -s * 1.5, -s * .6, s * .5, s * 1.2, st);
+  box(g, -s * 1.7, -s * .66, s * .62, s * 1.32, st); g.save(); const a = g.globalAlpha; g.globalAlpha = a * (st.design == "outline" ? .5 : .92); g.rotate(-Math.PI / 2); g.scale(1, 1.12); fistOf(g, s * .98, st.c1); g.globalAlpha = a; g.strokeStyle = st.c2; g.lineWidth = 2; blob(g, [[-s * .74, -s * .74], [s * .5, -s * .78], [s * .94, -s * .3], [s * .96, s * .4], [s * .56, s * .94], [-s * .4, s], [-s * .94, s * .5], [-s * .96, -s * .2]]); g.stroke(); g.restore();
 };
 
 // ---------- Constructs ----------

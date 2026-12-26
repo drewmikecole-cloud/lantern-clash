@@ -227,7 +227,7 @@ const hudSide = (s, t, f, n, bw) => {
   // Bars shake for a moment when hurt
   const j = f.st == "hit" && f.t < 8 && !calm ? Math.sin(f.t * 3) * 2 : 0;
   G.save(); if (s) { G.translate(VW, 0); G.scale(-1, 1); } G.translate(0, j);
-  const pct = f.hp / f.c.hp, main = f.fl ? "#ffffff" : low1 ? linG(x0, 0, x0 + W1, 0, T % 16 < 8 ? ["#ff3a2a", "#ffb03a"] : ["#ff8a5a", "#ffe04a"]) : linG(x0, 0, x0 + W1, 0, ["#ffe22a", "#c8f02a", "#3ae04a", "#1ac87a"]);
+  const pct = f.hp / f.c.hp, main = f.fl && T % 4 < 2 ? "#ffffff" : low1 ? linG(x0, 0, x0 + W1, 0, T % 16 < 8 ? ["#ff3a2a", "#ffb03a"] : ["#ff8a5a", "#ffe04a"]) : linG(x0, 0, x0 + W1, 0, ["#ffe22a", "#c8f02a", "#3ae04a", "#1ac87a"]);
   gauge(x0, 14, W1, 14, pct, f.red / f.c.hp, main);
   // Name strip
   const nw = Math.min(W1 * .78, 190); plate(x0 - 6, 32.5, nw, 14, 9); G.fillStyle = OUT; G.fill(); plate(x0 - 4, 33.5, nw - 5, 12, 8); G.fillStyle = linG(x0, 0, x0 + nw, 0, s ? ["#c81e5a", "#7a1a8a", "#2a0e5a"] : ["#1e6ad8", "#5a2ab8", "#2a0e5a"]); G.fill(); G.save(); G.clip(); G.fillStyle = "rgba(255,255,255,.22)"; for (let i = 0; i < 4; i++) { plate(x0 + nw - 58 + i * 12, 33, 7, 13, 5); G.fill(); } G.restore();
@@ -266,7 +266,7 @@ const comboText = (s, t, hot) => {
 // Big fight calls: punch in, hold, and burst out
 let callKey = "", callAt = 0;
 const bigCall = (s) => {
-  if (callKey != s) { callKey = s; callAt = T; } const t = T - callAt, k = t < 8 ? 2.4 - t / 8 * 1.45 : t < 13 ? .95 + (t - 8) * .01 : 1, z = Math.min(s.length > 14 ? 34 : 62, VW / (s.length * .56)) * k, a = Math.min(1, t / 4, msgT / 6);
+  if (callKey != s) { callKey = s; callAt = T; } const t = T - callAt, k = t < 8 ? 2.4 - t / 8 * 1.45 : t < 13 ? .95 + (t - 8) * .01 : 1, z = Math.min(s.length > 14 ? 34 : 62, VW / (s.length * .56)) * k, a = Math.min(1, t / 4);
   G.save(); G.globalAlpha *= a; G.translate(VW / 2, 176); G.rotate(-.045); const w = VW * .7 * Math.min(1, t / 6); G.save(); G.globalAlpha *= .8; pg(G, [-w, -z * .52, w, -z * .72, w * .9, z * .42, -w, z * .56], "#14082e", 0); pg(G, [-w, -z * .52, w, -z * .72, w, -z * .66, -w, -z * .45], "#ff8a1f", 0); pg(G, [-w, z * .5, w * .9, z * .36, w * .9, z * .42, -w, z * .57], "#ffe04a", 0); G.restore(); tx2(s, 0, z * .3, z, /ko|k\.o|lose|defeat/i.test(s) ? "#ff4a3a" : "#ffd83a", "center", 6, "comic", VW - 24); G.restore();
 };
 // Short comic shouts that pop up over the action

@@ -12,13 +12,15 @@ const LOOK = {
   lou: { skin: "#57a85c", hair: "#eaf29a", top: "#57a85c", sl: "#57a85c", fo: "#eadfc6", gl: "#e0452f", pa: "#7c3320", bo: "#3f261b", tr: "#f7c64e", coat: "#c4502c", eye: "#fff08a" }
 };
 const ink = (h) => shade2(h, -.76);
+// fur: animals are drawn with rounded outlines and brushed coats
+let fur = false;
 const pg = (g, p, c, o = 1.5) => {
-  const path = () => { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); }; path();
+  const path = () => { if (fur && p.length > 9) { const q = []; for (let i = 0; i < p.length; i += 2) q.push([p[i], p[i + 1]]); return blob(g, q); } g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); }; path();
   if (o >= 1.2 && c[0] == "#" && !low()) {
     // Outlined shapes get a shadow edge, so armor, hats and gear have weight
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); }
     const k = Math.min(3.2, Math.min(x1 - x0, y1 - y0) * .14);
-    if (k > .7) { g.fillStyle = shade2(c, -.34); g.fill(); g.save(); g.clip(); g.translate(-k, -k); path(); g.fillStyle = c; g.fill(); g.restore(); path(); } else { g.fillStyle = c; g.fill(); }
+    if (k > .7) { g.fillStyle = shade2(c, -.34); g.fill(); g.save(); g.clip(); g.translate(-k, -k); path(); g.fillStyle = c; g.fill(); if (fur && y1 - y0 > 18 && x1 - x0 > 18) { g.translate(k, k); for (let i = 0; i < 16; i++) { const u = (i * .618) % 1, v = (i * .377) % 1, x = lerp(x0, x1, u), y = lerp(y0, y1, .2 + v * .75); brush(g, x + 5, y - 2, x + 1, y, x - 5, y + 4, 1, shade2(c, i % 3 ? -.3 : .24)); } } g.restore(); path(); } else { g.fillStyle = c; g.fill(); }
   } else { g.fillStyle = c; g.fill(); }
   if (o) { g.lineWidth = o; g.lineJoin = "round"; g.strokeStyle = c[0] == "#" ? ink(c) : OUT; g.stroke(); }
 };
@@ -120,11 +122,16 @@ const MANE = {
 };
 const BEHIND = {
   luma(g, K, x, y, t) {
-    const q = Math.sin(t * .16) * .16;
+    // Moth wings: veined, eye-spotted and beating slowly, the far pair a half-beat behind
+    const q = Math.sin(t * .13) * .16;
     for (const [r, c, k] of [[.34, "#a03268", .92], [0, "#e0608a", 1]]) {
       g.save(); g.translate(x - 4, y); g.rotate(-.12 + q + r); g.scale(k, k);
-      pg(g, [0, 0, -16, -40, -46, -66, -76, -62, -70, -44, -78, -28, -64, -16, -66, -2, -34, 6], c); pg(g, [-2, 4, -36, 10, -56, 28, -46, 36, -46, 52, -28, 44, -12, 26], shade2(c, -.2));
-      pg(g, [-14, -34, -44, -60, -70, -57, -42, -50], "#ffd27a", 0); orb3(g, -48, -34, 9, "#ffd27a"); orb3(g, -48, -34, 4, "#7a1c48"); pg(g, [-38, 16, -50, 30, -30, 32], "#ffd27a", 0); g.restore();
+      const low1 = [[-2, 4], [-30, 6], [-56, 24], [-58, 40], [-44, 42], [-42, 56], [-28, 52], [-14, 30]], up = [[0, 2], [-8, -28], [-34, -62], [-66, -76], [-82, -66], [-80, -44], [-84, -30], [-72, -10], [-40, 6]];
+      for (const [pts, col] of [[low1, shade2(c, -.18)], [up, c]]) { blob(g, pts); g.fillStyle = shade2(col, -.4); g.fill(); g.strokeStyle = ink(col); g.lineWidth = 2; g.stroke(); g.save(); g.clip(); g.translate(2.4, -3); blob(g, pts.map((v) => [v[0] * .94, v[1] * .93])); g.fillStyle = col; g.fill(); g.restore(); }
+      for (const [ex, ey] of [[-60, -70], [-76, -52], [-76, -28], [-56, -8]]) curve(g, -4, -4, ex * .5 - 6, ey * .7, ex, ey, shade2(c, -.45), 1.3);
+      for (const [ex, ey] of [[-50, 32], [-36, 46], [-22, 44]]) curve(g, -4, 6, ex * .5, ey * .4, ex, ey, shade2(c, -.5), 1.2);
+      brush(g, -16, -34, -40, -60, -72, -68, 4, "#ffd27a"); for (const [ex, ey] of [[-76, -46], [-77, -34], [-70, -18]]) orb3(g, ex, ey, 2.6, "#ffe8b0"); brush(g, -34, 18, -48, 28, -40, 38, 4, "#ffd27a");
+      orb3(g, -50, -36, 10, "#ffd27a"); orb3(g, -50, -36, 5.6, "#7a1c48"); orb3(g, -50, -36, 2.2, "#ffffff"); g.restore();
     }
   },
   gnomon(g, K, x, y, t) {

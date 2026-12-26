@@ -87,7 +87,7 @@ SUPERFX.shieldstorm = (f) => { shake = 6; shMake(f, "kbarrage", 128, { x: f.x, y
 
 // ---------- Pictures ----------
 const arcs = (g, x, y, d, r, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.ellipse(x, y, r * .45, r, 0, d > 0 ? -1.3 : Math.PI - 1.3, d > 0 ? 1.3 : Math.PI + 1.3); g.stroke(); };
-const boulder = (g, x, y, r, a) => { g.save(); g.translate(x, y); g.rotate(a); pg(g, [-r, -r * .3, -r * .3, -r, r * .7, -r * .7, r, r * .2, r * .3, r, -r * .7, r * .6], "#7a5434", 2); pg(g, [-r, -r * .3, -r * .3, -r, r * .7, -r * .7, r * .1, -r * .2], "#a8784a", 0); g.restore(); };
+const boulder = (g, x, y, r, a) => stoneAt(g, x, y, r, "#8a6448", a, "#c89a6c");
 const grip = (g, o, c, t) => { const x = o.x, y = FL + o.y - 62; cglow(g, x, y, 70, c, .5); for (let i = 0; i < 3; i++) ringAt(g, x, y - 36 + i * 36, 40 + Math.sin(t * .4 + i * 2) * 5, 11, c, 2.6, t * .3 * (i % 2 ? -1 : 1), t * .3 * (i % 2 ? -1 : 1) + 4.8); };
 Object.assign(GFX, {
   kpush: (g, e) => { const [x, y] = hand2(e.f), c = e.st.c1; cglow(g, x, y, 36, c, Math.max(0, 1 - e.t / 20)); for (let i = 0; i < 4; i++) { const d = (e.t - 4 - i * 3) * 24; if (d > 0 && d < 400) { g.save(); g.globalAlpha *= 1 - d / 420; arcs(g, x + e.dir * d, y, e.dir, 30 + d * .2, c, 8); arcs(g, x + e.dir * d, y, e.dir, 30 + d * .2, "#ffffff", 2.4); g.restore(); } } },
@@ -213,7 +213,7 @@ Object.assign(GFX, {
 
 // ---------- Shapeshifter ----------
 Object.assign(BEASTS, { gorilla: "#4a4650", panther: "#2c2838", bull: "#7a3a2a" });
-const paw = (g, pts, w, c) => { g.lineCap = "round"; line(g, pts, "#150d14", w + 4); line(g, pts, c, w); };
+const paw = (g, pts, w, c) => { g.lineCap = "round"; line(g, pts, "#150d14", w + 4); line(g, pts, c, w); if (w > 6) { g.save(); g.translate(-w * .18, -w * .1); line(g, pts, shade2(c, .28), w * .26); g.restore(); } };
 const MOREBEASTS = {
   gorilla: (g, c, t, q) => {
     const hi = mixHex(c, "#ffffff", .3), lo = shade2(c, -.34), step = q.run ? Math.sin(t * .34) : 0, up = q.atk, skin = mixHex(c, "#c8a890", .6);

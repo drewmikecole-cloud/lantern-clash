@@ -96,7 +96,7 @@ const trailOf = (g, st, d, vy, t) => {
   if (st.trail == "none") return;
   for (let i = 1; i < 6; i++) {
     const x = -d * (10 + i * 9), y = -vy * i * 1.4;
-    if (st.trail == "smoke") { g.save(); g.globalAlpha *= .5 - i * .07; orb3(g, x, y + Math.sin(t * .3 + i) * 3, 3 + i, "#b8b8c8"); g.restore(); }
+    if (st.trail == "smoke") { g.save(); g.globalAlpha *= .5 - i * .07; matte(g, x, y + Math.sin(t * .3 + i) * 3, 3 + i, "#b8b8c8"); g.restore(); }
     else if (st.trail == "glow") bloom(g, x, y, 16 - i * 2, st.c1, .7 - i * .11);
     else mote(g, x, y + Math.sin(t * .7 + i * 2) * 5, 3.4 - i * .5, "star", i % 2 ? st.c1 : st.c2);
   }
@@ -145,7 +145,7 @@ const GFX = {
   gboomer: (g, e, x, y) => { g.translate(x, y); g.rotate(e.t * .6 * e.dir); trailOf(g, e.st, 1, 0, e.t); pg(g, [-22, -14, -12, -18, 4, -2, 20, 10, 16, 20, -4, 8], e.st.c1, 2); pg(g, [-16, -13, -12, -14, 2, 0, -1, 2], "#ffffff", 0); },
   gnade: (g, e, x, y) => { g.translate(x, y); g.rotate(e.t * .3); orb3(g, 0, 0, 11, "#4a6a40"); pg(g, [-4, -16, 4, -16, 4, -9, -4, -9], "#cfd8e6", 1); if (e.t % 10 < 5) bloom(g, 0, -16, 14, e.st.c1, 1); },
   gmine: (g, e, x) => { pg(g, [x - 22, FL + 4, x - 14, FL - 7, x + 14, FL - 7, x + 22, FL + 4], "#4a5060", 1.6); orb3(g, x, FL - 8, 6, e.t < 30 ? "#ffe04a" : e.t % 40 < 20 ? e.st.c1 : "#6a2a2a"); if (e.t > 30 && e.t % 40 < 20) bloom(g, x, FL - 8, 24, e.st.c1, .7); },
-  gsmoke: (g, e, x) => { const a = Math.min(1, e.t / 6, (e.life - e.t) / 30); g.globalAlpha = .85 * a; for (let i = 0; i < 16; i++) { const q = Math.min(1, e.t / 30), an = i * 2.4; orb3(g, x + Math.cos(an) * q * (30 + i * 6), FL - 40 - Math.abs(Math.sin(an)) * q * 80 - (e.t * .2) - (i % 3) * 8, 16 + (i % 4) * 6, i % 2 ? "#8a8a9a" : "#6a6a7c"); } },
+  gsmoke: (g, e, x) => { const a = Math.min(1, e.t / 6, (e.life - e.t) / 30); g.globalAlpha = .85 * a; for (let i = 0; i < 16; i++) { const q = Math.min(1, e.t / 30), an = i * 2.4; matte(g, x + Math.cos(an) * q * (30 + i * 6), FL - 40 - Math.abs(Math.sin(an)) * q * 80 - (e.t * .2) - (i % 3) * 8, 16 + (i % 4) * 6, i % 2 ? "#8a8a9a" : "#6a6a7c"); } },
   gwrist: (g, e) => { const f = e.f, x = f.x + e.dir * 40, y = f.y + FL - 84; g.translate(x, y); g.scale(e.dir, 1); pg(g, [-18, -9, 6, -9, 14, -6, 14, 2, -18, 4], "#4a5060", 1.6); pg(g, [-14, -7, 2, -7, 2, -4, -14, -4], e.st.c1, 0); if (e.t % 6 < 3) bloom(g, 20, -3, 22, e.st.c2, 1); },
   ghook: (g, e) => { const f = e.f, o = A(1 - e.side), x0 = f.x + e.dir * 34, y = f.y + FL - 84, len = e.held ? Math.abs(o.x - x0) : 370 * Math.sin(Math.PI * clamp(e.t / 28, 0, 1)), x1 = x0 + e.dir * len; line(g, [x0, y, x1, y], "#160d14", 5); line(g, [x0, y, x1, y], e.st.c1, 2); pg(g, [x1 - e.dir * 8, y - 12, x1 + e.dir * 10, y, x1 - e.dir * 8, y + 12, x1, y], "#cfd8e6", 1.6); },
   gmecha: (g, e) => { const f = e.f; if (!f.base) return; const y = f.y + FL - 126 * f.c.s; for (const q of [-1, 1]) { const x = f.x + q * 30; pg(g, [x - 9, y - 9, x + 9, y - 9, x + 9, y + 7, x - 9, y + 7], e.st.c1, 2); pg(g, [x + f.dir * 6, y - 5, x + f.dir * 22, y - 5, x + f.dir * 22, y + 2, x + f.dir * 6, y + 2], "#4a5060", 1.4); } bloom(g, f.x, f.y + FL - 66, 66, e.st.c1, .3); },

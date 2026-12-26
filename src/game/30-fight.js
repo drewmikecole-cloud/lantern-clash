@@ -26,6 +26,7 @@ function startRound() {
   phase = "intro";
   pt = 0;
   stop = 0;
+  shouts.length = 0; slamF.t = 0;
   fin = null;
   cam = (SW - VW) / 2;
   paused = false;
@@ -137,7 +138,7 @@ function hurt2(a, v, m, x, y, isP) {
   S.hit(big ? 1 : 0);
   burst2(x, y, big ? "#ff8a2b" : "#fff1a0", big ? 30 : 19);
   spark2(x, y, big ? 20 : 9, R() > 0.5 ? "#fff1d0" : a.mv && a.st == "atk" && a.mv.sup ? superGlow(a) : a.c.glow);
-  v.fl = 4;
+  v.fl = 3;
   rumble(v.side, big ? .9 : .45, big ? 220 : 90);
   rumble(a.side, big ? .35 : .15, big ? 120 : 60);
   if (ELEM[m.el]?.[1]) { const c = ELEM[m.el][1]; burst2(x, y, c, big ? 52 : 36); spark2(x, y, big ? 26 : 16, c); for (let i = 0; i < 12; i++) emit(x + (R() - .5) * 20, y + (R() - .5) * 20, (R() - .5) * 8, m.el == "fire" ? -1 - R() * 4 : (R() - .6) * 7, 18 + R() * 12, 14, i % 3 ? c : "#ffffff", 4 + R() * 3); }
