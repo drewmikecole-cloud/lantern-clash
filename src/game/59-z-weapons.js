@@ -10,6 +10,7 @@ const FINISH = {
   sword: { multi: 2, ev: 6, a: 12, d: .75, p: "swing", w: "upW" }, great: { la: -10, d: 1.35, r: 10, w: "upW", p: "swing" }, hammer: { la: -11, d: 1.35, r: 10, w: "upW", p: "asmash", quake: 1 }, axe: { la: -9, d: 1.3, p: "swing", w: "upW" },
   trident: { go: 8, a: 9, d: 1.2, re: 30 }, spear: { go: 10, a: 9, d: 1.15, re: 30 }, katana: { go: 11, a: 9, d: 1.25, p: "swing", w: "hvW" }, saber: { multi: 3, ev: 5, a: 16, d: .6, p: "swing", w: "upW", spin: 1 },
   staff: { multi: 3, ev: 5, a: 18, d: .55, re: 16, p: "swing", w: "hvW", spin: 1 }, baton: { st: 34, d: 1.15, el: "bolt", p: "swing", w: "hvW" }, knife: { multi: 4, ev: 3, a: 14, d: .5, go: 3 }, claws: { multi: 3, ev: 4, a: 13, d: .6, go: 5 },
+  rings: { multi: 5, ev: 3, a: 18, d: .45, re: 26, p: "swing", w: "upW", spin: 1 },
   arms: { re: 40, kb: 9, d: 1.3, p: "asmash", w: "upW" }, relic: { kb: 12, d: 1.4, la: -7, r: 10 }
 };
 const finisher = (f, n) => {
@@ -49,6 +50,7 @@ const GADGETS = {
   farrow: ["Frost arrow", "Freezes and slows.", 12, 20, 120, (f) => arrow(f, "#8fe8ff", 56, (o) => { o.chill = 150; }, { el: "ice" })],
   sarrow: ["Shock arrow", "Stuns for longer.", 12, 20, 150, (f) => arrow(f, "#ffe04a", 50, (o) => { o.sn += 22; burst2(o.x, o.y - 70, "#5ad0ff", 40); }, { el: "bolt" })],
   narrow: ["Net arrow", "Tangles the rival where they stand.", 14, 24, 300, (f) => arrow(f, "#d8d0b0", 24, (o, p, hr) => { if (hr === true) o.root = 100; })],
+  volley: ["Ten ring volley", "Ten iron rings fly out in a spread.", 10, 24, 240, (f) => { for (let i = 0; i < 10; i++) gshot(f, "gring", { x: f.x + f.dir * (44 - (i % 5) * 22), y: f.y - 66 - (i / 5 | 0) * 30, vx: f.dir * 11, vy: (i % 5 - 2) * .35, r: 9, d: 9 }); }],
   wrist: ["Wrist cannon", "A rapid burst from your forearm.", 7, 36, 90, (f) => gmake(f, "gwrist", 30, { step: (e) => { if (e.t % 6 == 1 && e.f.st == "atk") gshot(e.f, "gslug", { x: e.f.x + e.dir * 46, vx: e.dir * 15, r: 7, d: 17 }); } })],
   missiles: ["Shoulder missiles", "Four small missiles that steer in.", 14, 22, 300, (f) => { for (let i = 0; i < 4; i++) gshot(f, "missile", { x: f.x - f.dir * 6, y: f.y - 124 - i * 10, vx: f.dir * (2 + i), vy: -4 + i * .5, r: 9, d: 24, l: 110 }); gmake(f, "gguide", 80, { step: (e, o) => { if (e.t > 14) for (const p of pr) if (p.s == e.side && p.shape == "missile") { p.vx = clamp(p.vx + Math.sign(o.x - p.x) * .5, -9, 9); p.vy = clamp(p.vy + Math.sign(o.y - 70 - p.y) * .4, -6, 6); } } }); }],
   drone: ["Drone", "A flying helper that shoots for you.", 14, 18, 600, (f) => summon(f, { time: 500, creature: "drone", st: gstyle(f), every: 46, shot: { vx: 11, kind: "bullet", r: 7 }, d: 20 })],
@@ -76,7 +78,8 @@ const gadShot = (g, p, d) => {
   const st = p.st, t = p.t, s = p.shape;
   if (s == "gfall") { const i = p.n2 % 3; trailOf(g, st, 0, p.vy, t); if (i == 0) { pg(g, [-6, -30, 6, -30, 5, 12, 0, 24, -5, 12], "#cfd8e6"); pg(g, [-13, -32, 13, -32, 11, -26, -11, -26], st.c1); } else if (i == 1) { pg(g, [-3, -34, 3, -34, 3, 10, -3, 10], "#7a4a2c"); pg(g, [3, -4, 20, -12, 22, 14, 3, 8], "#cfd8e6"); } else { pg(g, [-2.5, -34, 2.5, -34, 2.5, 12, -2.5, 12], "#7a4a2c"); pg(g, [-9, 8, 0, 28, 9, 8, 0, 14], st.c1); } return; }
   trailOf(g, st, d, p.vy, t);
-  if (s == "gcard") { g.rotate(t * .35 * d); pg(g, [-8, -12, 8, -12, 8, 12, -8, 12], "#f8f4ea", 1.6); pg(g, [0, -6, 4, 0, 0, 6, -4, 0], st.c1, 0); g.strokeStyle = st.c1; g.lineWidth = 1.4; g.strokeRect(-6, -10, 12, 20); bloom(g, 0, 0, 20, st.c1, .5); }
+  if (s == "gring") { for (const [w, c] of [[6, "#160d14"], [3.6, "#ffcf3a"], [1.2, "#fff6c8"]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, 0, 9, 11 + Math.sin(t * .5) * 2, t * .2, 0, TAU); g.stroke(); } bloom(g, 0, 0, 20, st.c1, .5); }
+  else if (s == "gcard") { g.rotate(t * .35 * d); pg(g, [-8, -12, 8, -12, 8, 12, -8, 12], "#f8f4ea", 1.6); pg(g, [0, -6, 4, 0, 0, 6, -4, 0], st.c1, 0); g.strokeStyle = st.c1; g.lineWidth = 1.4; g.strokeRect(-6, -10, 12, 20); bloom(g, 0, 0, 20, st.c1, .5); }
   else if (s == "gcurve") { g.rotate(t * .5 * d); pg(g, [-16, 2, -9, -9, 3, -13, 16, -8, 5, -5, -3, 1, -6, 10], "#cfd8e6", 1.6); pg(g, [-6, 10, -3, 1, 4, 5, 0, 12], st.c1, 1); }
   else if (s == "gslug") { g.rotate(Math.atan2(p.vy, p.vx)); pg(g, [-10, -3, 4, -4, 10, 0, 4, 4, -10, 3], st.c1, 1); pg(g, [-4, -1.4, 6, 0, -4, 1.4], "#ffffff", 0); }
   else { g.rotate(Math.atan2(p.vy, p.vx)); const c = p.mark || st.c1; if (s == "gknife") { pg(g, [-6, -3.4, 12, -2, 18, 0, 12, 3, -6, 3.4], "#cfd8e6", 1.2); pg(g, [-14, -2.6, -6, -2.6, -6, 2.6, -14, 2.6], st.c1, 1); return; } line(g, [-26, 0, 8, 0], "#160d14", 5); line(g, [-26, 0, 8, 0], "#c8955a", 2.4); orb3(g, 12, 0, 6, c); bloom(g, 12, 0, 20, c, .8); for (const q of [-1, 1]) pg(g, [-28, 0, -20, q * 7, -14, 0], c, 1); }
@@ -107,6 +110,11 @@ const drawClaws = (g, d, z) => {
   const b = d.wshape == "curved" ? 8 : d.wshape == "broad" ? 0 : 3, w = d.wshape == "broad" ? 3.6 : 2.4, len = d.wshape == "jagged" ? 26 : 22;
   for (const x of [-z * .65, 0, z * .65]) { pg(g, [x - w, z * .5, x + w, z * .5, x + b + .6, z + len, x + b - .6, z + len], d.wc, 1.2); if (d.el != "plain") { g.fillStyle = (d.pcol || {}).weapon || ELEM[d.el][1]; g.fillRect(x + b - 1.5, z + len - 6, 3, 5); } }
   pg(g, [-z, z * .3, z, z * .3, z * .9, z * .75, -z * .9, z * .75], d.c3, 1);
+};
+// Five iron rings on each forearm (drawn in the hand's frame: the arm runs upward)
+const drawRings = (g, d, z, t, live) => {
+  for (let i = 0; i < 5; i++) { const y = -z + 1 - i * 4.8; for (const [w, c] of [[4.6, "#160d14"], [2.4, d.wc]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, y, z * 1.05, 2.2, 0, -.3, Math.PI + .3); g.stroke(); } }
+  if (live) bloom(g, 0, -z - 9, 20, (d.pcol || {}).weapon || d.bc, .8);
 };
 // Extra robot arms that reach over the shoulders
 const mechArms = (g, d, cx, cy, t, f) => {

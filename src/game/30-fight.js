@@ -308,6 +308,9 @@ function move2(f) {
   if (f.inv > 0) f.inv--;
   if (f.fl > 0) f.fl--;
   if (f.st == "atk") mstep2(f);
+  // Flight ends when the power is gone, and nobody can leave the top of the screen
+  if (f.flying && !(f.c.fly || WINGS[airOf(f)])) f.flying = false;
+  if (f.air && f.y < -175) { f.y = -175; f.vy = Math.max(f.vy, 0); }
   if (f.air) {
     f.vy += f.st == "fall" ? 0.5 : f.flying ? 0 : f.mv && f.mv.ray ? 0.12 : 0.58;
     f.y += f.vy;

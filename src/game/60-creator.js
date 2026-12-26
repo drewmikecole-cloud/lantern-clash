@@ -6,7 +6,7 @@ const POWERS = Object.fromEntries(Object.entries(ABILITIES).filter(([, a]) => !a
 const PASSIVE = ["fly", "speed", "strong", "tough", "heal", "energy"], ACTIVE = Object.keys(POWERS).filter((k) => !PASSIVE.includes(k));
 const SPELLKEYS = ACTIVE.filter((k) => ABILITIES[k].magic), RINGKEYS = ACTIVE.filter((k) => ABILITIES[k].ring), ELEMKEYS = ACTIVE.filter((k) => ABILITIES[k].elem), GADKEYS = ACTIVE.filter((k) => ABILITIES[k].gad), HUMKEYS = ACTIVE.filter((k) => ABILITIES[k].hum), FORMKEYS = ACTIVE.filter((k) => ABILITIES[k].form);
 const SLOT = ["Special", "Forward + Special", "Down + Special", "Back + Special", "Air: Special", "Air: Forward + Special", "Air: Down + Special", "Air: Back + Special"];
-const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3], bow: ["Bow and arrow", 0, 1, 0, 0, 4], katana: ["Katana", 34, 1.22, 0, 1], saber: ["Energy sword", 34, 1.25, 0, 1], relic: ["Relic gauntlet", 0, 1, 0, 0, 5], staff: ["Energy staff", 50, 1.12, 1, 2], baton: ["Shock baton", 16, 1.1, 0, 0], knife: ["Knife", 6, .95, -2, -3], claws: ["Claws", 10, 1.05, -1, -2], arms: ["Mechanical arms", 42, 1.15, 2, 3] };
+const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3], bow: ["Bow and arrow", 0, 1, 0, 0, 4], katana: ["Katana", 34, 1.22, 0, 1], saber: ["Energy sword", 34, 1.25, 0, 1], relic: ["Relic gauntlet", 0, 1, 0, 0, 5], rings: ["Ten iron rings", 14, 1.15, 0, 0], staff: ["Energy staff", 50, 1.12, 1, 2], baton: ["Shock baton", 16, 1.1, 0, 0], knife: ["Knife", 6, .95, -2, -3], claws: ["Claws", 10, 1.05, -1, -2], arms: ["Mechanical arms", 42, 1.15, 2, 3] };
 // Weapons that can be carried one or two at a time
 const PAIRED = { katana: 1, saber: 1, sword: 1, knife: 1, baton: 1, claws: 1 };
 const ELEM = { plain: ["Plain", ""], fire: ["Flaming", "#ff7a1f"], bolt: ["Electric", "#5ad0ff"], ice: ["Ice", "#a8f0ff"], water: ["Water", "#2f9bff"] };
@@ -40,6 +40,8 @@ const cleanC = (d) => {
   for (const k in PARTS) if (PARTS[k].some((o) => o[0] == L[k])) n.look[k] = L[k];
   for (const k in RANGES) if (typeof L[k] == "number" && L[k] >= RANGES[k][0] && L[k] <= RANGES[k][1]) n.look[k] = L[k];
   for (const k in COLORS) if (L.col && HEX.test(L.col[k])) n.look.col[k] = L.col[k];
+  // Capes saved before they had a second color were trimmed in the belt color
+  if (!(L.col && HEX.test(L.col.back2))) n.look.col.back2 = n.look.col.belt;
   for (const k in OPTS) if (OPTS[k].includes(m[k])) n.moves[k] = m[k];
   for (const k of ["glow", "wc", "s1", "s2"]) if (HEX.test(m[k])) n.moves[k] = m[k];
   if (typeof d.name == "string") n.name = d.name.trim() || "Hero";
@@ -94,7 +96,7 @@ const drawRelic = (g, d, z) => {
 };
 const q2 = (t) => (t % 3) * 4 - 4;
 const drawWeapon = (g, d, t, f) => {
-  const w = d.wp, m = d.wc, e = d.el, tr = d.c3, wood = "#7a4a2c", lit = shade2(m, .5), len = { sword: 52, great: 70, hammer: 54, axe: 56, trident: 68, spear: 74, katana: 62, saber: 62, staff: 66, baton: 34, knife: 28 }[w];
+  const w = d.wp, m = d.wc, e = d.el, tr = d.c3, wood = "#7a4a2c", lit = shade2(m, .5), len = { sword: 52, great: 70, hammer: 36, axe: 56, trident: 68, spear: 74, katana: 62, saber: 62, staff: 66, baton: 34, knife: 28 }[w];
   if (w == "bow") {
     // The limbs stand upright in the fist; the string draws back while aiming
     const pull = f.st == "atk" && f.mv && f.mv.sh && f.mv.sh.kind == "arrow" && f.t < f.mv.s ? Math.min(1, f.t / f.mv.s) : 0, hi = (d.pcol || {}).weapon || ELEM[e][1];
@@ -130,7 +132,9 @@ const drawWeapon = (g, d, t, f) => {
   else {
     if (d.wshape == "broad") g.scale(1.35, 1); else if (d.wshape == "curved") g.transform(1, 0, .14, 1, 0, 0);
     if (d.wshape == "jagged") for (const q of [-1, 1]) for (const y of [len - 34, len - 22]) pg(g, [q * 2, y - 5, q * 13, y + 3, q * 2, y + 4], m, 1);
-    pg(g, [-2.2, -26, 2.2, -26, 2.2, len - 6, -2.2, len - 6], wood, 1.2);
+    const butt = w == "hammer" ? -15 : -26;
+    pg(g, [-2.2, butt, 2.2, butt, 2.2, len - 6, -2.2, len - 6], wood, 1.2);
+    if (w == "hammer") { pg(g, [-3, butt - 3, 3, butt - 3, 3, butt + 1, -3, butt + 1], tr, 1); line(g, [0, butt - 3, -6, butt - 9, 1, butt - 11, 3, butt - 5], "#4a2c1a", 1.8); }
     if (w == "hammer") { pg(g, [-17, len - 18, 17, len - 18, 19, len - 14, 19, len + 2, 17, len + 6, -17, len + 6, -19, len + 2, -19, len - 14], m); pg(g, [-17, len - 16, -3, len - 16, -3, len + 4, -17, len + 4], lit, 0); pg(g, [-5, len - 19, 5, len - 19, 5, len + 7, -5, len + 7], tr, 1.2); }
     if (w == "axe") { for (const q of [-1, 1]) { pg(g, [q * 2, len - 22, q * 14, len - 30, q * 22, len - 14, q * 14, len + 4, q * 2, len - 6], m); pg(g, [q * 14, len - 28, q * 21, len - 14, q * 14, len + 2, q * 16, len - 14], lit, 0); } pg(g, [-4, len - 24, 4, len - 24, 4, len - 4, -4, len - 4], tr, 1.2); }
     if (w == "trident") { pg(g, [-15, len - 18, -11, len - 18, -9, len - 10, 9, len - 10, 11, len - 18, 15, len - 18, 13, len + 6, 9, len - 4, 3, len - 4, 0, len + 14, -3, len - 4, -9, len - 4, -13, len + 6].map((v, i) => i % 2 ? v - 4 : v), m); pg(g, [-3, len - 18, 3, len - 18, 3, len - 12, -3, len - 12], tr, 1); }

@@ -13,7 +13,7 @@ const PARTS = {
   beard: [["none", "None"], ["stubble", "Stubble"], ["moustache", "Mustache"], ["thick", "Thick mustache"], ["goatee", "Goatee"], ["short", "Short beard"], ["full", "Full beard"], ["long", "Long beard"], ["burns", "Sideburns"]],
   marks: [["none", "None"], ["freckles", "Freckles"], ["mole", "Beauty mark"], ["scar", "Scar"], ["paint", "War paint"]],
   glasses: [["none", "None"], ["round", "Round"], ["square", "Square"], ["shades", "Sunglasses"], ["domino", "Hero mask"], ["visor", "Visor"]],
-  hat: [["none", "None"], ["band", "Headband"], ["cap", "Cap"], ["beanie", "Beanie"], ["hood", "Hood"], ["phones", "Headphones"], ["crown", "Crown"], ["horns", "Horns"], ["halo", "Halo"], ["cowl", "Cowl"], ["eared", "Eared cowl"], ["horned", "Horned cowl"], ["warhelm", "War helm"], ["helm", "Full helmet"], ["mask", "Blank mask"]],
+  hat: [["none", "None"], ["band", "Headband"], ["cap", "Cap"], ["beanie", "Beanie"], ["hood", "Hood"], ["phones", "Headphones"], ["crown", "Crown"], ["horns", "Horns"], ["halo", "Halo"], ["cowl", "Cowl"], ["eared", "Eared cowl"], ["horned", "Horned cowl"], ["warhelm", "War helm"], ["helm", "Full helmet"], ["mask", "Blank mask"], ["open", "Open-face cowl"]],
   ears: [["none", "None"], ["stud", "Studs"], ["hoop", "Hoops"]],
   neck: [["none", "None"], ["scarf", "Scarf"], ["chain", "Chain"], ["medal", "Medal"]],
   build: [["slim", "Slim"], ["athletic", "Athletic"], ["strong", "Strong"], ["heavy", "Heavy"]],
@@ -26,11 +26,11 @@ const PARTS = {
   armor: [["none", "None"], ["pads", "Shoulders"], ["chest", "Chest plate"], ["knees", "Knees"], ["full", "Full set"]],
   back: [["none", "None"], ["cape", "Cape"], ["wings", "Wings"], ["jetpack", "Jetpack"]]
 };
-const COLORS = { skin: "Skin", hair: "Hair", brow: "Eyebrows", eye: "Iris", eye2: "Eye white", lips: "Mouth", beard: "Facial hair", glasses: "Glasses", hat: "Headwear", ears: "Earrings", top: "Top", top2: "Top detail", sleeve: "Sleeves", hands: "Hand wear", pants: "Pants", shoes: "Shoes", belt: "Belt", armor: "Armor", neck: "Neckwear", back: "Back" };
+const COLORS = { skin: "Skin", hair: "Hair", brow: "Eyebrows", eye: "Iris", eye2: "Eye white", lips: "Mouth", beard: "Facial hair", glasses: "Glasses", hat: "Headwear", ears: "Earrings", top: "Top", top2: "Top detail", sleeve: "Sleeves", hands: "Hand wear", pants: "Pants", shoes: "Shoes", belt: "Belt", armor: "Armor", neck: "Neckwear", back: "Back", back2: "Cape lining" };
 const RANGES = { jaw: [0, 1, "Jaw width"], len: [-1, 1, "Face length"], head: [.9, 1.15, "Head size"], tall: [.92, 1.08, "Height"], shoulders: [.85, 1.2, "Shoulders"], leg: [.92, 1.08, "Leg length"] };
 const SHAPES = { oval: [.5, .2], round: [.68, -.8], square: [1, .1], heart: [.12, .3], long: [.42, 1] };
 const NEWLOOK = () => ({ shape: "oval", hair: "short", brows: "angry", eyes: "sharp", nose: "straight", mouth: "neutral", beard: "none", marks: "none", glasses: "none", hat: "none", ears: "none", neck: "none", build: "athletic", torso: "jacket", sleeves: "long", hands: "gloves", legs: "trousers", feet: "boots", belt: "belt", armor: "none", back: "none", jaw: .5, len: .2, head: 1, tall: 1, shoulders: 1, leg: 1,
-  col: { skin: "#c98a5e", hair: "#3a2418", brow: "#2a1810", eye: "#7a4a24", eye2: "#ffffff", lips: "#8a4038", beard: "#3a2418", glasses: "#1c1c28", hat: "#c4382f", ears: "#ffd24a", top: "#28508a", top2: "#e8e4d8", sleeve: "#28508a", hands: "#c4382f", pants: "#2a2f48", shoes: "#c4382f", belt: "#ffc83a", armor: "#9aa8bc", neck: "#c4382f", back: "#c4382f" } });
+  col: { skin: "#c98a5e", hair: "#3a2418", brow: "#2a1810", eye: "#7a4a24", eye2: "#ffffff", lips: "#8a4038", beard: "#3a2418", glasses: "#1c1c28", hat: "#c4382f", ears: "#ffd24a", top: "#28508a", top2: "#e8e4d8", sleeve: "#28508a", hands: "#c4382f", pants: "#2a2f48", shoes: "#c4382f", belt: "#ffc83a", armor: "#9aa8bc", neck: "#c4382f", back: "#c4382f", back2: "#ffc83a" } });
 
 // ----- Hair: h.back is drawn behind the head, h.front over it. Head space: neck at 0,0, face looks right -----
 const skull = (g, c, up = 0, fr = -18) => { pg(g, [-8, -6, -12, -11, -13, -21, -9.5, -28 - up, -1, -31 - up, 7, -30.4 - up, 13, -26 - up * .6, 15.4, -19, 13.4, fr, 9, -21.6, 1, -22, -4, -20, -5.6, -14, -6, -8], c); pg(g, [-10.6, -21, -7.6, -27 - up, -.6, -29.4 - up, 4, -28 - up, -4, -24.4, -8, -19], shade2(c, .34), 0); pg(g, [-11.6, -12, -7, -15, -6, -8, -8, -7], shade2(c, -.4), 0); };
@@ -112,7 +112,7 @@ const drawHead = (g, L, t, w, f) => {
   const sealed = SEALED[L.hat];
   if (do_.back && !sealed && !(cover && (L.hair == "spiky" || L.hair == "bun")) && L.hat != "hood") do_.back(g, C.hair, t, w, C.skin);
   // Neck, ear, face
-  tube(g, -2, 7, 5, 0, -3, 4.6, shade22(L.hat == "mask" ? C.hat : C.skin), 0);
+  tube(g, -2, 7, 5, 0, -3, 4.6, shade22(L.hat == "mask" || L.hat == "open" ? C.hat : C.skin), 0);
   const face = [-10, -21, -7, -24, 9, -24, 13, -20, 14, -14, 13.4, -8, jx + 1.6, -.6 + my, 5.6, cy, 1.6, cy, bx, -1.8 + my * .6, -8.4, -9];
   g.save(); pg(g, face, base); g.clip(); pg(g, [-12, -24, -3, -24, -4.4, -9, 2.4, cy + 1, -12, 4], dark, 0); pg(g, [-10, -25, 15, -25, 15, -18.6, -10, -17], dark, 0); g.restore();
   pg(g, [-6, -13.6, -9.6, -14, -10.4, -10, -8, -6.6, -5.4, -8], C.skin, 1.2);
@@ -143,6 +143,11 @@ const drawHead = (g, L, t, w, f) => {
     if (L.hat == "helm") { pg(g, [-2, -17, 15.6, -17, 15.4, -7.4, 0, -8.4], shade2(H, -.5), 0); pg(g, [1, -4, 13.6, -4, 12, 0, 3, 0], shade22(H), 1); tones.push(shade2(H, -.5)); }
   }
   if (L.hat == "warhelm") { pg(g, [-14, -8, -15.6, -22, -9, -33, 3, -36, 13, -31, 17, -20, 9, -22, -1, -20.6, -4, -14, -3, -2, -10, 1], H); pg(g, [-12.6, -20, -7, -30, 2, -33, -2, -27, -9, -18], shade2(H, .34), 0); pg(g, [-4, -35, 1, -41, 9, -39, 14, -31, 8, -33, 1, -34], shade22(H), 1.3); pg(g, [-12, -23, 16.6, -23.6, 17, -20, -12, -19], shade22(H), 1); pg(g, [8, -2, 14, -10, 15.4, -3, 11, 2.4], shade22(H), 1); }
+  // Wraps the neck, jaw, ears and forehead; the face and the top of the hair stay out
+  if (L.hat == "open") {
+    pg(g, [-11.6, -26, -15, -16, -13, -3, -7, 7, 2, 8, 3, cy + 1.4, jx + 2.4, .6 + my, 14.4, -7, 11.6, -4.6 + my, 7, -.4 + my, 1, -.6 + my, -3.6, -5, -5.4, -12, -4, -18.6, 3, -20, 14.6, -18.6, 14.6, -23, 7, -24.6, -2, -24.4], H);
+    pg(g, [-11, -22, -13, -15, -12, -7, -9, -10, -9, -20], shade2(H, .3), 0); pg(g, [1, -20, 6, -17.4, 11, -20], H, 1); tones.push(H, shade2(H, .3));
+  }
   if (L.hat == "band") { pg(g, [-13, -21.4, 0, -23, 15, -22, 15.4, -17.6, 0, -18.4, -13, -16.6], H, 1.3); pg(g, [-11, -20.6, 0, -22, 4, -22, 4, -20.6, -11, -19], shade2(H, .4), 0); locks(g, H, [[-12, -19, -32 - w, -21 + Math.sin(t * .14) * 5, 3.2, 4], [-12, -18, -27 - w, -12 + Math.sin(t * .14 + 1) * 5, 2.8, 3]]); }
   if (L.hat == "cap") { pg(g, [-13.6, -17, -13, -27, -6, -33.4, 5, -33.4, 13, -28, 15, -19, 1, -20.4], H); pg(g, [-11, -21, -9.6, -27, -4, -31.4, 1, -31.4, -4, -26, -6, -20.6], shade2(H, .34), 0); pg(g, [5, -21.6, 14.6, -21.6, 25, -17.4, 24, -14.6, 10, -17.4], shade22(H)); }
   if (L.hat == "beanie") { pg(g, [-13, -19, -12.6, -29, -5, -36, 5, -36, 12.6, -30, 14.4, -19], H); pg(g, [-11, -22, -9.6, -29, -4, -33.6, 0, -33.6, -5, -28, -6, -22], shade2(H, .34), 0); pg(g, [-14, -22.6, 15.4, -22.6, 15.8, -16.4, 0, -17.8, -14, -15.6], shade22(H), 1.3); }
@@ -190,17 +195,18 @@ const drawCustom = (g, c, p, t, f) => {
   if (xf) formBehind(g, c, cx, cy, hy, t);
   if (d0 && d0.wp == "arms") mechArms(g, d0, cx, cy, t, f);
   if (L.back == "wings" || L.back == "jetpack") customBack(g, { back: L.back, c2: C.back, c3: C.belt }, cx, cy + 6, t, f);
-  if (L.back == "cape") cloak(g, cx, cy + 4, wind, t, C.back, C.belt);
+  if (L.back == "cape") cloak(g, cx, cy + 4, wind, t, C.back, C.back2);
   if (robe) for (let i = 0; i < 3; i++) lock(g, -4 + i, hy - 6, -18 - i * 5 - wind * 1.8, hy + 28 + i * 6 + Math.sin(t * .1 + i) * 4 - Math.abs(wind), 8, i % 2 ? shade22(C.top) : C.top, -5);
   if (L.belt == "sash") locks(g, C.belt, [[-6, hy, -22 - wind * 1.6, hy + 22 + Math.sin(t * .12) * 4, 4.4, -5], [-6, hy, -14 - wind * 1.3, hy + 27 + Math.sin(t * .12 + 1) * 4, 4, -4]]);
   const hand = (x, y, a, front, d) => {
     g.save(); g.translate(x, y); g.rotate(-a);
-    if (d0 && d0.wp != "none" && !["relic", "claws", "arms"].includes(d0.wp) && (front || d0.wp == "twin" || d0.wq == 2 && PAIRED[d0.wp])) drawWeapon(g, d0, t, f);
+    if (d0 && d0.wp != "none" && !["relic", "claws", "arms", "rings"].includes(d0.wp) && (front || d0.wp == "twin" || d0.wq == 2 && PAIRED[d0.wp])) drawWeapon(g, d0, t, f);
     const z = 5.4 + m * 1.7 + (L.hands == "gaunt" ? 1.6 : 0), col = L.hands == "bare" ? C.skin : L.hands == "wraps" ? mixHex(C.hands, "#f0e8d8", .5) : C.hands;
     pg(g, [-z * .8, -z * .7, z * .8, -z * .7, z, z * .5, z * .4, z, -z * .7, z * .9, -z, z * .1], D(col, d)); g.fillStyle = shade2(col, d ? -.1 : .36); g.fillRect(-z * .6, -z * .5, z * .8, z * .4);
     if (L.hands == "gaunt") pg(g, [-z, -z * 1.3, z, -z * 1.3, z * .9, -z * .4, -z * .9, -z * .4], D(C.armor, d), 1.2); if (L.hands == "bare" || L.hands == "wraps") { g.fillStyle = ink(C.skin); for (const k of [-.25, .3]) g.fillRect(z * k, z * .35, 1.4, z * .5); }
     if (front && d0 && ringOn(d0)) { const k = d0.rc1 || (RINGS[d0.ring] || RINGS.determination).c1, hi = d0.rc2 || (RINGS[d0.ring] || RINGS.determination).c2, q = d0.rstyle; g.fillStyle = k; g.fillRect(-z * .95, z * .05, z * 1.9, q == "twin" ? 1.8 : 3); if (q == "twin") g.fillRect(-z * .95, z * .5, z * 1.9, 1.8); g.fillStyle = hi; if (q == "signet") g.fillRect(z * .05, -z * .15, 5, 5); else if (q == "gem") pg(g, [z * .35, -z * .55, z * .75, z * .1, z * .35, z * .7, -z * .05, z * .1], hi, 1); else g.fillRect(z * .2, z * .1, 2.4, 2.4); }
     if (front && d0 && d0.wp == "relic") drawRelic(g, d0, z);
+    if (d0 && d0.wp == "rings") drawRings(g, d0, z, t, f.st == "atk");
     if (d0 && d0.wp == "claws" && (front || d0.wq == 2)) drawClaws(g, d0, z);
     g.restore();
   };

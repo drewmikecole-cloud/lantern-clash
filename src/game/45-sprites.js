@@ -38,9 +38,10 @@ const cloak = (g, cx, cy, wind, t, col, trim) => {
   const hem = [tail, [cx - 38 - w * 2, low - 9 + wave(2)], [cx - 25 - w * 1.6, low + 6 + wave(3)], [cx - 11 - w, low - 7 + wave(4)], [cx + 6 - w * .6, low + 3 + wave(5)]];
   const shape = [cx + 13, cy - 1, cx - 14, cy - 3, cx - 27 - w * .5, cy + 9, ...back, ...hem.flat(), cx + 8, cy + 34];
   pg(g, shape, col, 2.2); g.save(); g.beginPath(); for (let i = 0; i < shape.length; i += 2) g.lineTo(shape[i], shape[i + 1]); g.clip();
+  
   for (const [i, k] of [[1, -.45], [3, -.3]]) pg(g, [cx - 6 - i * 2, cy + 6, ...hem[i], hem[i][0] + 9, hem[i][1] + 2], shade2(col, k), 0);
-  pg(g, [cx - 14, cy + 4, cx - 24 - w * .5, cy + 14, ...hem[0], hem[0][0] + 7, hem[0][1] - 2], shade2(col, .34), 0);
-  g.strokeStyle = trim; g.lineWidth = 7; g.lineJoin = "round"; g.beginPath(); hem.forEach((q) => g.lineTo(q[0], q[1])); g.stroke(); g.restore();
+  pg(g, [cx - 14, cy + 4, cx - 24 - w * .5, cy + 14, ...hem[0], hem[0][0] + 13, hem[0][1] - 2], trim, 0);
+  g.strokeStyle = trim; g.lineWidth = 9; g.lineJoin = "round"; g.beginPath(); hem.forEach((q) => g.lineTo(q[0], q[1])); g.stroke(); g.restore();
   pg(g, [cx - 15, cy - 1, cx - 19, cy - 17, cx - 7, cy - 6], col, 1.8); pg(g, [cx + 10, cy - 1, cx + 17, cy - 13, cx + 3, cy - 5], col, 1.8);
   orb3(g, cx - 12, cy - 1, 3.4, trim); orb3(g, cx + 12, cy, 3.4, trim);
 };
