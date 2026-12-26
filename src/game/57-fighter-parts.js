@@ -383,6 +383,7 @@ const eyesOf = (f) => {
   return [3, 10.6].map((ex) => [s * (x0 + k * (Math.cos(a) * ex + Math.sin(a) * 12.4)), s * (y0 + k * (Math.sin(a) * ex - Math.cos(a) * 12.4))]);
 };
 const drawCustom = (g, c, p, t, f) => {
+  heldShield = null;
   mirrored = f.dir < 0;
   const L = c.look, C = L.col, d0 = armed(f, c.custom), [m, wide] = BUILD[L.build], s = 1.1 * L.tall, T = 29 * L.leg, A = 21, N = 36, wl = wide * .5 + .5;
   g.save(); g.scale(s, s);
@@ -517,12 +518,11 @@ const drawCustom = (g, c, p, t, f) => {
   headSpace(() => drawHead(g, L, t, wind, f, true));
   if (xf) formFront(g, c, cx, cy + br, hy, t);
   if (L.neck == "scarf") pg(g, [cx - 10, cy - 2, cx + 13, cy - 3, cx + 12, cy + 6, cx - 9, cy + 7], C.neck);
-  // The shield hangs off the back hand with the fingers over its rim; raised, the forearm sits behind it
+  // The shield is drawn last, over both arms, so no hand or forearm shows through its face
   const shd = () => {
     if (!held) return; if (up) { g.save(); g.translate(sq[4] - 3, sq[5] + 1); g.scale(.82, 1); drawShield(g, d0, 26); g.restore(); return; }
-    const x = sq[4] + Math.sin(sa[1]) * 4, y = sq[5] + Math.cos(sa[1]) * 4, w = d0.shield == "tower" ? .75 : d0.shield == "kite" ? .84 : 1, col = L.hands == "bare" ? C.skin : C.hands;
-    g.save(); g.translate(x + 21 * d0.sz * .82 * w - 3, y + 2); g.scale(.82, 1); drawShield(g, d0, 21); g.restore();
-    for (let i = -1; i < 2; i++) { const q = y + i * 4.4; pg(g, [x - 5, q - 2, x + 4, q - 2.2, x + 6.4, q - .2, x + 5, q + 2, x - 5, q + 2], i > 0 ? shade22(col) : col, 1.3); }
+    const x = sq[4] + Math.sin(sa[1]) * 4, y = sq[5] + Math.cos(sa[1]) * 4, w = d0.shield == "tower" ? .75 : d0.shield == "kite" ? .84 : 1;
+    g.save(); g.translate(x + 21 * d0.sz * .82 * w - 7, y + 2); g.scale(.82, 1); drawShield(g, d0, 21); g.restore();
   };
-  if (!up && !lefty) shd(); doArm(fq, 0, 1); if (up || lefty) shd(); g.restore();
+  doArm(fq, 0, 1); shd(); paintHeldShield(g); g.restore();
 };

@@ -155,6 +155,9 @@ const drawRelic = (g, d, z, t = 0, hot) => {
 };
 const q2 = (t) => (t % 3) * 4 - 4;
 const drawCard = (g, c, q) => { pg(g, [-8 * q, -12 * q, 8 * q, -12 * q, 8 * q, 12 * q, -8 * q, 12 * q], c, 1.8); pg(g, [-5 * q, -8.6 * q, 5 * q, -8.6 * q, 5 * q, 8.6 * q, -5 * q, 8.6 * q], "#fbf6ea", 0); pg(g, [0, -5 * q, 3.4 * q, 0, 0, 5 * q, -3.4 * q, 0], c, 0); };
+// A shield held as a weapon is noted here and painted after both arms, so the fist stays behind it
+let heldShield = null;
+const paintHeldShield = (g) => { const h = heldShield; if (!h) return; heldShield = null; g.save(); g.setTransform(h.at); g.translate(3, 4); g.rotate(h.atk ? -.3 : 0); g.scale(.85, 1); drawShield(g, shieldDef({ c: { custom: h.d } }), h.atk ? 25 : 21); g.restore(); };
 const drawWeapon = (g, d, t, f) => {
   const w = d.wp, m = d.wc, e = d.el, tr = d.c3, wood = "#7a4a2c", lit = shade2(m, .5), len = { sword: 52, great: 70, hammer: 36, axe: 56, trident: 68, spear: 74, katana: 62, saber: 62, staff: 66, baton: 34, knife: 28 }[w];
   if (w == "bow") {
@@ -196,7 +199,7 @@ const drawWeapon = (g, d, t, f) => {
     for (const [q, c] of [[3.6, "#160d14"], [1.7, m]]) for (let i = -1; i < 2; i++) { g.strokeStyle = c; g.lineWidth = q; g.lineCap = "round"; g.beginPath(); g.moveTo(i * 2, 2); g.quadraticCurveTo(i * 9 + Math.sin(t * .1 + i) * 6, L2 * .6, i * 5 + Math.sin(t * .13 + i * 2) * 9, L2 + i * 4); g.stroke(); }
     return;
   }
-  if (w == "shieldw") { if (f.ro != "shield" && !f.sw) { g.save(); g.translate(3, 4); g.rotate(f.st == "atk" ? -.3 : 0); g.scale(.85, 1); drawShield(g, shieldDef({ c: { custom: d } }), f.st == "atk" ? 25 : 21); g.restore(); } return; }
+  if (w == "shieldw") { if (f.ro != "shield" && !f.sw) heldShield = { at: g.getTransform(), d, atk: f.st == "atk" }; return; }
   if (w == "onecard") { g.save(); g.translate(1, 9); g.rotate(.15); drawCard(g, d.card, 1.05); g.restore(); bloom(g, 0, 10, f.st == "atk" ? 26 : 13, d.card, f.st == "atk" ? .9 : .45); return; }
   if (w == "cards") { for (const [a, x] of [[-.45, -5], [0, 0], [.45, 5]]) { g.save(); g.translate(x, 9 - Math.abs(x) * .3); g.rotate(a); drawCard(g, d.card, .85); g.restore(); } if (f.st == "atk") bloom(g, 0, 10, 26, d.card, .8); return; }
   if (!len) {
