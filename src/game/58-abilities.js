@@ -38,6 +38,11 @@ const ABILITIES = {
   dash: { n: "Power dash", t: "Charge through.", kind: "rush", v: 9, d: 82 },
   rocket: { n: "Rocket uppercut", t: "Blast upward.", kind: "rise", d: 92 },
   toss: { n: "Shield throw", t: "Spins out and returns. Needs a shield.", kind: "projectile", move: { s: 9, a: 1, r: 18, w: "hvW", p: "hv" }, shot: { vx: 9, r: 18, d: 70, life: 90, kind: "shield" } },
+  // Basic blasts fired from the arm, for any of the eight buttons
+  eblast: { n: "Energy blast", t: "One quick bolt from the arm.", kind: "projectile", move: { s: 8, a: 1, r: 16 }, shot: { vx: 11, r: 13, d: 48, life: 80, n: 1, kind: "blast" } },
+  lblast: { n: "Laser blast", t: "One very fast laser bolt.", kind: "projectile", move: { s: 7, a: 1, r: 17 }, shot: { vx: 17, r: 8, d: 44, life: 60, n: 1, kind: "laser", c: "#ff3040" } },
+  sblast: { n: "Spell bolt", t: "A rune-ringed bolt of magic. Slower, hits harder.", kind: "projectile", move: { s: 11, a: 1, r: 20 }, shot: { vx: 8, r: 14, d: 66, life: 110, n: 1, kind: "sbolt", c: "#b060ff" } },
+  tblast: { n: "Triple blast", t: "Three bolts in a spread.", kind: "projectile", move: { s: 10, a: 1, r: 24 }, shot: { vx: 10, r: 10, d: 26, life: 80, n: 3, fan: 1.8, kind: "blast" } },
   // Used when a fighter has no attack power picked
   ball: { n: "Energy ball", kind: "projectile", hidden: true, move: { s: 11, a: 1, r: 22 }, shot: { kind: "blast" } }
 };

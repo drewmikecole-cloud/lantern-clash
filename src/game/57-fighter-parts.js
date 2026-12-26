@@ -384,7 +384,7 @@ const drawCustom = (g, c, p, t, f) => {
   const lefty = d0 && d0.hand == "left", main = lefty ? 0 : 1;
   const hand = (x, y, a, front, d) => {
     g.save(); g.translate(x, y); g.rotate(-a);
-    if (d0 && d0.wp != "none" && !["relic", "claws", "arms", "rings"].includes(d0.wp) && (front == main || d0.wp == "twin" || d0.wp == "webshot" || d0.wq == 2 && PAIRED[d0.wp])) drawWeapon(g, d0, t, f);
+    if (d0 && d0.wp != "none" && !["relic", "claws", "arms", "rings"].includes(d0.wp) && (front == main || d0.wp == "twin" || d0.wp == "webshot" || d0.wp == "armblast" || d0.wp == "spellbolt" || d0.wq == 2 && PAIRED[d0.wp])) drawWeapon(g, d0, t, f);
     const z = 5.4 + m * 1.7 + (L.hands == "gaunt" ? 1.6 : 0), col = L.hands == "bare" ? C.skin : L.hands == "wraps" ? mixHex(C.hands, "#f0e8d8", .5) : C.hands;
     pg(g, [-z * .8, -z * .7, z * .8, -z * .7, z, z * .5, z * .4, z, -z * .7, z * .9, -z, z * .1], D(col, d)); g.fillStyle = shade2(col, d ? -.1 : .36); g.fillRect(-z * .6, -z * .5, z * .8, z * .4);
     if (L.hands == "gaunt") pg(g, [-z, -z * 1.3, z, -z * 1.3, z * .9, -z * .4, -z * .9, -z * .4], D(C.armor, d), 1.2); if (L.hands == "bare" || L.hands == "wraps") { g.fillStyle = ink(C.skin); for (const k of [-.25, .3]) g.fillRect(z * k, z * .35, 1.4, z * .5); }
