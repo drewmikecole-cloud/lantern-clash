@@ -70,7 +70,7 @@ const STATUS = {
 const transform = (f, o) => {
   revert(f); const c = f.c;
   f.base = c; f.formT = o.time || 480;
-  f.c = { ...c, spd: c.spd * (o.spd || 1), dmg: (c.dmg || 1) * (o.dmg || 1), def: (c.def || 1) * (o.def || 1), s: c.s * (o.size || 1), glow: o.glow || c.glow, look: o.look && c.look ? { ...c.look, ...o.look } : c.look, fly: o.fly || c.fly, disc: o.disc, gear: o.gear, beast: o.beast };
+  f.c = { ...c, spd: c.spd * (o.spd || 1), dmg: (c.dmg || 1) * (o.dmg || 1), def: (c.def || 1) * (o.def || 1), s: c.s * (o.size || 1), glow: o.glow || c.glow, look: o.look && c.look ? { ...c.look, ...o.look } : c.look, fly: o.fly || c.fly, disc: o.disc, gear: o.gear, beast: o.beast, zm: o.zoom, tiny: o.tiny };
   burst2(f.x, f.y - 60, f.c.glow, 40);
 };
 const revert = (f) => { if (f.base) { f.c = f.base; f.base = null; f.formT = 0; } };

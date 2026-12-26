@@ -6,11 +6,11 @@ const POWERS = Object.fromEntries(Object.entries(ABILITIES).filter(([, a]) => !a
 const PASSIVE = ["fly", "speed", "strong", "tough", "heal", "energy"], ACTIVE = Object.keys(POWERS).filter((k) => !PASSIVE.includes(k));
 const SPELLKEYS = ACTIVE.filter((k) => ABILITIES[k].magic), RINGKEYS = ACTIVE.filter((k) => ABILITIES[k].ring), ELEMKEYS = ACTIVE.filter((k) => ABILITIES[k].elem), GADKEYS = ACTIVE.filter((k) => ABILITIES[k].gad), HUMKEYS = ACTIVE.filter((k) => ABILITIES[k].hum), FORMKEYS = ACTIVE.filter((k) => ABILITIES[k].form);
 const SLOT = ["Special", "Forward + Special", "Down + Special", "Back + Special", "Air: Special", "Air: Forward + Special", "Air: Down + Special", "Air: Back + Special"];
-const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3], bow: ["Bow and arrow", 0, 1, 0, 0, 4], katana: ["Katana", 34, 1.22, 0, 1], saber: ["Energy sword", 34, 1.25, 0, 1], relic: ["Six-stone gauntlet", 0, 1, 0, 0, 5], rings: ["Ten iron rings", 14, 1.15, 0, 0], cards: ["Throwing cards", 0, 1, 0, 0, 6], staff: ["Energy staff", 50, 1.12, 1, 2], baton: ["Shock baton", 16, 1.1, 0, 0], knife: ["Knife", 6, .95, -2, -3], claws: ["Claws", 10, 1.05, -1, -2], arms: ["Mechanical arms", 42, 1.15, 2, 3], webshot: ["Web blasters", 0, 1, 0, 0, 7], webline: ["Web strings", 50, 1.05, 0, 2], blaster: ["Laser blaster", 0, 1, 0, 0, 8], armblast: ["Arm blasts", 0, 1, 0, 0, 8], spellbolt: ["Spell hands", 0, 1, 0, 0, 8] };
+const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3], bow: ["Bow and arrow", 0, 1, 0, 0, 4], katana: ["Katana", 34, 1.22, 0, 1], saber: ["Energy sword", 34, 1.25, 0, 1], relic: ["Six-stone gauntlet", 0, 1, 0, 0, 5], rings: ["Ten iron rings", 14, 1.15, 0, 0], cards: ["Throwing cards", 0, 1, 0, 0, 6], staff: ["Energy staff", 50, 1.12, 1, 2], baton: ["Shock baton", 16, 1.1, 0, 0], knife: ["Knife", 6, .95, -2, -3], claws: ["Claws", 10, 1.05, -1, -2], arms: ["Mechanical arms", 42, 1.15, 2, 3], webshot: ["Web blasters", 0, 1, 0, 0, 7], webline: ["Web strings", 50, 1.05, 0, 2], blaster: ["Laser blaster", 0, 1, 0, 0, 8], armblast: ["Arm blasts", 0, 1, 0, 0, 8], spellbolt: ["Spell hands", 0, 1, 0, 0, 8], shrinker: ["Shrink strike", 0, 1, 0, 0, 9], grower: ["Giant fist", 0, 1, 0, 0, 10] };
 // Weapons that can be carried one or two at a time
 const PAIRED = { katana: 1, saber: 1, sword: 1, knife: 1, baton: 1, claws: 1 };
 const ELEM = { plain: ["Plain", ""], fire: ["Flaming", "#ff7a1f"], bolt: ["Electric", "#5ad0ff"], ice: ["Ice", "#a8f0ff"], water: ["Water", "#2f9bff"] };
-const SUPERS = { beam: "Mega beam", rain: "Meteor storm", flurry: "Hyper combo", water: "Tsunami", quake: "Earth hurl", abyss: "Thing from the deep", wolfpack: "Wolf pack", ...Object.fromEntries(Object.entries(CINE).map(([k, v]) => [k, v[0]])) };
+const SUPERS = { beam: "Mega beam", rain: "Meteor storm", flurry: "Hyper combo", water: "Tsunami", quake: "Earth hurl", abyss: "Thing from the deep", wolfpack: "Wolf pack", shrinkstorm: "Tiny terror", ...Object.fromEntries(Object.entries(CINE).map(([k, v]) => [k, v[0]])) };
 const STYLES = {
   balanced: { n: "Balanced", t: "Even speed, strength and health.", spd: 3, hp: 1000, dmg: 1 },
   boxer: { n: "Boxer", t: "Fast light attacks and quick feet. Shorter reach.", spd: 3.3, hp: 980, dmg: 1, jab: 1, stance: "stBoxer" },
@@ -95,7 +95,7 @@ const slotPick = (act, i, air) => (air && act[4 + i]) || act[i] || (act.length <
 // Every input and what it does, for the creator and the in-fight list
 const buttonList = (m) => {
   const s = slotsOf(m), w = WEAPONS[m.wp], gun = m.wp != "none" && w[5], nm = (i) => s[i] ? ABILITIES[s[i]].n : "Also " + ABILITIES[slotPick(s, i % 4, i > 3)].n;
-  return [["Light", gun == 8 ? "Blast" : gun == 6 ? "Throw a card" : m.wp == "none" || gun ? "Punch" : w[0] + " swing"], ["Heavy", gun == 8 ? "Big blast" : gun == 7 ? "Web shot" : gun && gun != 6 ? w[0] + " shot" : m.wp == "none" || gun ? "Heavy hit" : w[0] + " heavy swing"],
+  return [["Light", gun > 8 ? "Punch" : gun == 8 ? "Blast" : gun == 6 ? "Throw a card" : m.wp == "none" || gun ? "Punch" : w[0] + " swing"], ["Heavy", gun == 9 ? "Shrink, then punch" : gun == 10 ? "Giant punch" : gun == 8 ? "Big blast" : gun == 7 ? "Web shot" : gun && gun != 6 ? w[0] + " shot" : m.wp == "none" || gun ? "Heavy hit" : w[0] + " heavy swing"],
     ["Down + Heavy", "Launcher"], ...SLOT.map((n, i) => [n, nm(i), i]), ["Super", SUPERS[m.su]], ["Tag", "Swap partner"], ["Light + Heavy", "Throw"], ["Hold away", "Block"]];
 };
 // Size and reach are the same for every custom fighter, whatever they look like
@@ -175,6 +175,11 @@ const drawWeapon = (g, d, t, f) => {
     bloom(g, 0, 8, f.st == "atk" ? 17 : 10, c, .85); g.fillStyle = "#ffffff"; g.fillRect(-2, 6, 4, 4);
     if (w == "spellbolt") { g.strokeStyle = c; g.lineWidth = 1.8; g.beginPath(); for (let i = 0; i <= 4; i++) { const a = t * .06 + i * TAU / 4; g.lineTo(Math.cos(a) * 11, 8 + Math.sin(a) * 11); } g.stroke(); }
     g.restore(); return;
+  }
+  if (w == "shrinker" || w == "grower") {
+    // A size band on the wrist: green shrinks, orange grows
+    const c = w == "shrinker" ? "#8affd8" : "#ffa83a"; pg(g, [-7, -11, 7, -11, 6.4, -3, -6.4, -3], "#2a2f3e", 1.4); pg(g, [-7, -8.4, 7, -8.4, 7, -5.6, -7, -5.6], c, 0); bloom(g, 0, -7, 11, c, .75);
+    if (w == "grower") pg(g, [-7, -1, 7, -1, 8, 7, 3, 11, -6, 9], "#c8702a", 1.6); g.restore(); return;
   }
   if (w == "blaster") {
     const c = d.laser;
@@ -306,6 +311,10 @@ const tune = (f, m) => {
     else if (d.wp == "webline") n = { ...m, re: m.re + W0[1], d: m.d * W0[2], r: m.r + 2, y0: m.y0 - 6, y1: m.y1 + 10, el: "web", col: d.wc, p: m == M.L || m == M.H || m == M.FH ? "swing" : m.p };
     // Blasters, arm blasts and spell hands: every Light or Heavy press fires exactly one bolt
     else if (W0[5] == 8) { const big = m == M.H || m == M.FH || m == M.AH; if (big || m == M.L || m == M.CL || m == M.AL) n = { ...m, s: big ? 8 : 3, a: big ? 5 : 3, r: big ? 18 : 10, re: 0, w: "cast", p: "cast", keep: 1, sh: { vx: big ? 15 : 17, vy: 0, r: big ? 11 : 7, d: big ? 50 : 24, life: 60, kind: d.wp == "spellbolt" ? "sbolt" : d.wp == "armblast" ? el == "fire" ? "fireball" : el == "water" ? "water" : "blast" : "laser", n: 1, low: m == M.CL, el, c: d.laser } }; }
+    // Shrink strike: Heavy shrinks you; the next punch pops you back to full size and hits hard
+    else if (W0[5] == 9) { const big = m == M.H || m == M.FH || m == M.AH; if (c.tiny) n = { ...m, d: m.d * 1.9, la: m.la || -9, kb: (m.kb || 4) + 4, pop: 1 }; else if (big) n = { ...m, s: 6, a: 1, r: 6, d: 0, re: 0, w: "castW", p: "cast", keep: 1, form: TINY }; }
+    // Giant fist: Heavy makes you huge as the punch lands
+    else if (W0[5] == 10) { if (m == M.H || m == M.FH || m == M.AH) n = { ...m, s: m.s + 3, r: m.r + 4, d: m.d * 1.7, re: m.re + 30, y0: 20, y1: m.y1 + 60, kb: (m.kb || 4) + 3, form: GIANTFIST }; }
     // Cards are thrown with Light; every third throw in a row fans out. Heavy still hits by hand.
     else if (W0[5] == 6) { if (m == M.L || m == M.CL || m == M.AL) { const fan = (f.thrown = (f.thrown || 0) + 1) % 3 == 0; n = { ...m, s: 4, a: 4, r: fan ? 16 : 10, re: 0, w: "cast", p: "jab", keep: 1, sh: { vx: 13, vy: m == M.AL ? 5 : 0, r: 9, d: fan ? 22 : 30, life: 60, kind: "card", n: fan ? 3 : 1, fan: fan ? 1.7 : 0, low: m == M.CL, el, c: d.card } }; } }
     else if (W0[5]) { if (m == M.H || m == M.FH || m == M.AH) { const q = W0[5]; n = { ...m, s: 7, a: q == 1 ? 6 : 14, r: 14, re: 0, w: "cast", p: "cast", keep: 1, sh: q == 5 ? { vx: 9, vy: 0, r: 18, d: 78, life: 80, kind: "blast", n: 1, gap: 4, el, c: d.bc } : q == 4 ? { vx: 14, vy: 0, r: 8, d: 72, life: 70, kind: "arrow", n: 1, gap: 4, el, c: col } : { vx: q == 3 ? 15 : 12, vy: 0, r: 7, d: q == 3 ? 34 : q == 2 ? 36 : 62, life: 60, kind: "bullet", n: q == 1 ? 1 : q, gap: 4, el, c: col } }; if (q == 4) n.s = 11; } }

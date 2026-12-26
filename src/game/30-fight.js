@@ -81,7 +81,7 @@ function superM2(f) {
 }
 function shoot2(f, o) {
   const n = o.fan ? o.n : 1;
-  for (let i = 0; i < n; i++) fire({ s: f.side, x: f.x + f.dir * 44, y: f.y - (o.low ? o.kind == "tide" ? 34 : 18 : 82 * f.c.s * 0.95), vx: o.vx * f.dir, vy: (o.vy || 0) + (o.fan ? (i - (n - 1) / 2) * o.fan : 0), g: o.g || 0, r: o.r, d: o.d, l: o.life, k: o.kind, tint: o.tint || "", c: o.c || f.c.glow, c2: f.c.b, t: 0, el: o.el, own: f.c.custom });
+  for (let i = 0; i < n; i++) fire({ s: f.side, x: f.x + f.dir * 44, y: f.y - (o.low ? o.kind == "tide" ? 34 : 18 : 82 * Math.min(f.c.s, 1.15) * 0.95), vx: o.vx * f.dir, vy: (o.vy || 0) + (o.fan ? (i - (n - 1) / 2) * o.fan : 0), g: o.g || 0, r: o.r, d: o.d, l: o.life, k: o.kind, tint: o.tint || "", c: o.c || f.c.glow, c2: f.c.b, t: 0, el: o.el, own: f.c.custom });
   if (f.c.custom && f.air) for (const p of pr.slice(-n)) { const e = opp(f), far = Math.abs(e.x - p.x) / Math.abs(p.vx) || 1; p.vy = clamp((e.y - 70 - p.y) / far, -6, 6); }
   S.proj();
 }
@@ -248,6 +248,7 @@ function mstep2(f) {
   const m = f.mv, o = opp(f), t = f.t;
   if (m.spell && t == m.s) castSpell(f, m.spell);
   if (m.bfx && t == m.s) m.bfx(f);
+  if (m.pop && t == m.s && f.c.tiny) { revert(f); burst2(f.x, f.y - 60, "#8affd8", 40); shake = 8; }
   if (m.sup && SUPERFX[m.sup] && t == m.s) SUPERFX[m.sup](f);
   if (m.sky && t == m.s) fire({ s: f.side, x: o.x, y: -300, vx: 0, vy: 24, g: 0, r: 24, d: 84, l: 40, k: "thunder", tint: m.tint || "", c: m.tint || f.c.glow, c2: f.c.b, t: 0, el: "bolt" });
   if (t == m.s) {
