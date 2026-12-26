@@ -31,7 +31,7 @@ const PARTS = {
 };
 PARTS.blogo = PARTS.decal;
 const COLORS = { skin: "Skin", hair: "Hair", brow: "Eyebrows", eye: "Iris", eye2: "Eye white", lips: "Mouth", teeth: "Teeth", tongue: "Tongue", beard: "Facial hair", glasses: "Glasses", lens: "Visor lens", hat: "Headwear", hat2: "Headwear trim", mark: "Scars and marks", mark2: "Mark glow", rim: "Mask eye rims", decal: "Decal", blogo: "Belt logo", ears: "Earrings", top: "Top", top2: "Top detail", sleeve: "Sleeves", hands: "Hand wear", pants: "Pants", shoes: "Shoes", belt: "Belt", armor: "Armor", neck: "Neckwear", back: "Back", back2: "Cape lining", coat: "Coat", coat2: "Coat trim" };
-const RANGES = { jaw: [0, 1, "Jaw width"], len: [-1, 1, "Face length"], head: [.9, 1.15, "Head size"], tall: [.92, 1.08, "Height"], shoulders: [.85, 1.2, "Shoulders"], leg: [.92, 1.08, "Leg length"], dsize: [.8, 1.8, "Decal size"] };
+const RANGES = { jaw: [0, 1, "Jaw width"], len: [-1, 1, "Face length"], head: [.9, 1.15, "Head size"], tall: [.92, 1.08, "Height"], shoulders: [.85, 1.2, "Shoulders"], leg: [.92, 1.08, "Leg length"], dsize: [.4, 1.8, "Logo size"] };
 const SHAPES = { oval: [.5, .2], round: [.68, -.8], square: [1, .1], heart: [.12, .3], long: [.42, 1] };
 const NEWLOOK = () => ({ blogo: "none", decal: "none", dspot: "chest", dsize: 1, shape: "oval", hair: "short", brows: "angry", eyes: "sharp", nose: "straight", mouth: "neutral", beard: "none", marks: "none", glasses: "none", hat: "none", ears: "none", neck: "none", build: "athletic", torso: "jacket", sleeves: "long", hands: "gloves", legs: "trousers", feet: "boots", belt: "belt", armor: "none", back: "none", coat: "none", jaw: .5, len: .2, head: 1, tall: 1, shoulders: 1, leg: 1,
   col: { skin: "#c98a5e", hair: "#3a2418", brow: "#2a1810", eye: "#7a4a24", eye2: "#ffffff", lips: "#8a4038", teeth: "#fff4dc", tongue: "#d02a40", beard: "#3a2418", glasses: "#1c1c28", lens: "#ff2a2a", hat: "#c4382f", hat2: "#e8e4d8", mark: "#171017", mark2: "#e02a8a", rim: "#0c0a10", decal: "#ffd23a", blogo: "#8a1c10", ears: "#ffd24a", top: "#28508a", top2: "#e8e4d8", sleeve: "#28508a", hands: "#c4382f", pants: "#2a2f48", shoes: "#c4382f", belt: "#ffc83a", armor: "#9aa8bc", neck: "#c4382f", back: "#c4382f", back2: "#ffc83a", coat: "#6a4428", coat2: "#c8a060" } });
@@ -137,9 +137,13 @@ const goldBelt = (g, c, B) => {
   pg(g, [-3, -11.6, 10, -11.6, 16.4, -4.6, 16.4, 8, 10, 15, -3, 15, -9.4, 8, -9.4, -4.6], c, 1.6);
   pg(g, [-1.6, -9.4, 8.6, -9.4, 14, -3.6, 14, 7, 8.6, 12.8, -1.6, 12.8, -7, 7, -7, -3.6], hi, 0);
 };
+// A tiny logo keeps its shape: the picture is redrawn on a smaller grid
+const shrinkBadge = (rows, k) => { const n = rows[0].length, m = rows.length, w = Math.max(3, Math.round(n * k)), h = Math.max(3, Math.round(m * k)); return Array.from({ length: h }, (_, j) => Array.from({ length: w }, (_, i) => { let on = 0, all = 0; for (let y = Math.floor(j * m / h); y < Math.ceil((j + 1) * m / h); y++) for (let x = Math.floor(i * n / w); x < Math.ceil((i + 1) * n / w); x++) { all++; if (rows[y][x] == "#") on++; } return on / all >= .42 ? "#" : "."; }).join("")); };
 const decal = (g, kind, x, y, r, c, bare) => {
   let rows = BADGES[kind] && BADGES[kind].split("|"); if (!rows) return; if (mirrored && kind == "if") rows = rows.map((r) => [...r].reverse().join(""));
-  const q = g.getTransform(), n = rows[0].length, s = Math.max(1, Math.hypot(q.a, q.b) * r * 2.2 / 9), x0 = q.a * x + q.c * y + q.e - n * s / 2, y0 = q.b * x + q.d * y + q.f - rows.length * s / 2;
+  const q = g.getTransform(), raw = Math.hypot(q.a, q.b) * r * 2.2 / 9;
+  if (raw < 1) rows = shrinkBadge(rows, raw);
+  const n = rows[0].length, s = Math.max(1, raw), x0 = q.a * x + q.c * y + q.e - n * s / 2, y0 = q.b * x + q.d * y + q.f - rows.length * s / 2;
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
   for (const [col, o] of bare || kind == "spider" ? [[c, 0]] : [[ink(c), 1], [c, 0]]) { g.fillStyle = col; rows.forEach((row, j) => { for (let i = 0; i < n; i++) if (row[i] == "#") { const a = Math.round(x0 + i * s), b = Math.round(y0 + j * s); g.fillRect(a - o, b - o, Math.round(x0 + (i + 1) * s) - a + o * 2, Math.round(y0 + (j + 1) * s) - b + o * 2); } }); }
   g.restore();
@@ -499,7 +503,7 @@ const drawCustom = (g, c, p, t, f) => {
   if (L.belt == "champion") goldBelt(g, C.belt, B);
   else if (L.belt != "none") { pg(g, [-B - 1.5, -4, B + 1.5, -4, B + 1.5, 5, -B - 1.5, 5], L.belt == "sash" ? C.belt : shade22(C.belt)); if (L.belt == "belt") pg(g, [-1, -5.6, 8, -5.6, 8, 6.4, -1, 6.4], C.belt); else pg(g, [-B - 3, -5, -B + 5, -5, -B + 4, 6, -B - 2, 6], shade22(C.belt), 1.2); }
   // A second logo, worn on the buckle
-  if (L.belt != "none" && L.blogo && L.blogo != "none") decal(g, L.blogo, 3.5, L.belt == "champion" ? 1.6 : .5, L.belt == "champion" ? 3.4 : 4.6, C.blogo || "#8a1c10", L.belt == "champion");
+  if (L.belt != "none" && L.blogo && L.blogo != "none") decal(g, L.blogo, 3.5, L.belt == "champion" ? 1.6 : .5, (L.belt == "champion" ? 3.4 : 4.6) * Math.min(1, L.dsize), C.blogo || "#8a1c10", L.belt == "champion");
   if (L.neck == "chain" || L.neck == "medal") { g.strokeStyle = C.neck; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-S * .4, -N - 3); g.quadraticCurveTo(S * .1, -N * .5, S * .62, -N - 3); g.stroke(); if (L.neck == "medal") orb3(g, S * .12, -N * .66, 4.6, C.neck); }
   if (coat && L.coat != "vest") coatCollar(g, L, S, N);
   if (L.decal != "none") {
