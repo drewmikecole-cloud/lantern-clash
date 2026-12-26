@@ -219,7 +219,7 @@ const paintSprite = (c, p, t, f) => {
   for (const e of eyeQ) if (e.px) {
     // Custom faces: every detail turns with the head and only lands on face pixels
     const ok = new Set(e.on.map(paint1)), pal = {}, done = new Set(), k = (e.turn + 4) % 4; for (const c in e.pal) pal[c] = paint1(e.pal[c]);
-    for (const [[x, y], i, j, c] of e.px) { const [a, b] = [[i, j], [-j, i], [-i, -j], [j, -i]][k], q = (y + b) * SPW + x + a; if (ok.has(d[q]) || done.has(q) || c == "F" && d[q] && ok.has(d[q + 1])) { d[q] = pal[c]; done.add(q); } }
+    for (const [[x, y], i, j, c] of e.px) { const [a, b] = [[i, j], [-j, i], [-i, -j], [j, -i]][k], q = (y + b) * SPW + x + a; if (e.any || ok.has(d[q]) || done.has(q) || c == "F" && d[q] && ok.has(d[q + 1])) { d[q] = pal[c]; done.add(q); } }
   } else if (e.v) {
     // Helmets: two slim glowing slits with a hot centre
     const u = (h) => { const v = parseInt(h.slice(1), 16); return (0xff000000 | (v & 255) << 16 | v & 0xff00 | v >> 16) >>> 0; }, dark = (v) => (v & 255) < 60 && (v >> 8 & 255) < 60 && (v >> 16 & 255) < 60, a = u(e.K.eye), b = u("#ffffff"), l = u("#c8641e");

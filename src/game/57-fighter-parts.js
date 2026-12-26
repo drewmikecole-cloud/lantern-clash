@@ -9,7 +9,7 @@ const PARTS = {
   brows: [["angry", "Fierce"], ["flat", "Straight"], ["arched", "Arched"], ["thick", "Thick"], ["none", "None"]],
   eyes: [["sharp", "Sharp"], ["round", "Round"], ["narrow", "Narrow"], ["wide", "Wide"], ["sleepy", "Heavy lid"], ["lash", "Long lashes"]],
   nose: [["small", "Small"], ["straight", "Straight"], ["broad", "Broad"], ["pointed", "Pointed"], ["hooked", "Hooked"]],
-  mouth: [["neutral", "Neutral"], ["smile", "Smile"], ["grin", "Grin"], ["frown", "Frown"], ["full", "Full lips"], ["smirk", "Smirk"]],
+  mouth: [["neutral", "Neutral"], ["smile", "Smile"], ["grin", "Grin"], ["frown", "Frown"], ["full", "Full lips"], ["smirk", "Smirk"], ["wide", "Huge grin"], ["maw", "Monster jaws"]],
   beard: [["none", "None"], ["stubble", "Stubble"], ["moustache", "Mustache"], ["thick", "Thick mustache"], ["goatee", "Goatee"], ["short", "Short beard"], ["full", "Full beard"], ["long", "Long beard"], ["burns", "Sideburns"]],
   marks: [["none", "None"], ["freckles", "Freckles"], ["mole", "Beauty mark"], ["scar", "Scar"], ["paint", "War paint"], ["cracked", "Cracked dark eyes"], ["brand", "Carved forehead mark"], ["claws", "Claw slashes"], ["gash", "Slash over one eye"], ["stitch", "Stitched scars"], ["burn", "Burn scars"], ["veins", "Glowing veins"], ["battle", "Battle worn"]],
   glasses: [["none", "None"], ["round", "Round"], ["square", "Square"], ["shades", "Sunglasses"], ["domino", "Hero mask"], ["visor", "Visor"]],
@@ -29,11 +29,11 @@ const PARTS = {
   armor: [["none", "None"], ["pads", "Shoulders"], ["chest", "Chest plate"], ["knees", "Knees"], ["full", "Full set"], ["tactical", "Tactical vest"], ["harness", "Harness"], ["scale", "Scale mail"], ["lamellar", "Samurai plates"], ["spiked", "Spiked shoulders"]],
   back: [["none", "None"], ["cape", "Cape"], ["wings", "Wings"], ["jetpack", "Jetpack"]]
 };
-const COLORS = { skin: "Skin", hair: "Hair", brow: "Eyebrows", eye: "Iris", eye2: "Eye white", lips: "Mouth", beard: "Facial hair", glasses: "Glasses", lens: "Visor lens", hat: "Headwear", hat2: "Headwear trim", mark: "Scars and marks", mark2: "Mark glow", rim: "Mask eye rims", decal: "Decal", ears: "Earrings", top: "Top", top2: "Top detail", sleeve: "Sleeves", hands: "Hand wear", pants: "Pants", shoes: "Shoes", belt: "Belt", armor: "Armor", neck: "Neckwear", back: "Back", back2: "Cape lining", coat: "Coat", coat2: "Coat trim" };
+const COLORS = { skin: "Skin", hair: "Hair", brow: "Eyebrows", eye: "Iris", eye2: "Eye white", lips: "Mouth", teeth: "Teeth", tongue: "Tongue", beard: "Facial hair", glasses: "Glasses", lens: "Visor lens", hat: "Headwear", hat2: "Headwear trim", mark: "Scars and marks", mark2: "Mark glow", rim: "Mask eye rims", decal: "Decal", ears: "Earrings", top: "Top", top2: "Top detail", sleeve: "Sleeves", hands: "Hand wear", pants: "Pants", shoes: "Shoes", belt: "Belt", armor: "Armor", neck: "Neckwear", back: "Back", back2: "Cape lining", coat: "Coat", coat2: "Coat trim" };
 const RANGES = { jaw: [0, 1, "Jaw width"], len: [-1, 1, "Face length"], head: [.9, 1.15, "Head size"], tall: [.92, 1.08, "Height"], shoulders: [.85, 1.2, "Shoulders"], leg: [.92, 1.08, "Leg length"], dsize: [.8, 1.8, "Decal size"] };
 const SHAPES = { oval: [.5, .2], round: [.68, -.8], square: [1, .1], heart: [.12, .3], long: [.42, 1] };
 const NEWLOOK = () => ({ decal: "none", dspot: "chest", dsize: 1, shape: "oval", hair: "short", brows: "angry", eyes: "sharp", nose: "straight", mouth: "neutral", beard: "none", marks: "none", glasses: "none", hat: "none", ears: "none", neck: "none", build: "athletic", torso: "jacket", sleeves: "long", hands: "gloves", legs: "trousers", feet: "boots", belt: "belt", armor: "none", back: "none", coat: "none", jaw: .5, len: .2, head: 1, tall: 1, shoulders: 1, leg: 1,
-  col: { skin: "#c98a5e", hair: "#3a2418", brow: "#2a1810", eye: "#7a4a24", eye2: "#ffffff", lips: "#8a4038", beard: "#3a2418", glasses: "#1c1c28", lens: "#ff2a2a", hat: "#c4382f", hat2: "#e8e4d8", mark: "#171017", mark2: "#e02a8a", rim: "#0c0a10", decal: "#ffd23a", ears: "#ffd24a", top: "#28508a", top2: "#e8e4d8", sleeve: "#28508a", hands: "#c4382f", pants: "#2a2f48", shoes: "#c4382f", belt: "#ffc83a", armor: "#9aa8bc", neck: "#c4382f", back: "#c4382f", back2: "#ffc83a", coat: "#6a4428", coat2: "#c8a060" } });
+  col: { skin: "#c98a5e", hair: "#3a2418", brow: "#2a1810", eye: "#7a4a24", eye2: "#ffffff", lips: "#8a4038", teeth: "#fff4dc", tongue: "#d02a40", beard: "#3a2418", glasses: "#1c1c28", lens: "#ff2a2a", hat: "#c4382f", hat2: "#e8e4d8", mark: "#171017", mark2: "#e02a8a", rim: "#0c0a10", decal: "#ffd23a", ears: "#ffd24a", top: "#28508a", top2: "#e8e4d8", sleeve: "#28508a", hands: "#c4382f", pants: "#2a2f48", shoes: "#c4382f", belt: "#ffc83a", armor: "#9aa8bc", neck: "#c4382f", back: "#c4382f", back2: "#ffc83a", coat: "#6a4428", coat2: "#c8a060" } });
 
 // ----- Hair: h.back is drawn behind the head, h.front over it. Head space: neck at 0,0, face looks right -----
 const skull = (g, c, up = 0, fr = -18) => { pg(g, [-8, -6, -12, -11, -13, -21, -9.5, -28 - up, -1, -31 - up, 7, -30.4 - up, 13, -26 - up * .6, 15.4, -19, 13.4, fr, 9, -21.6, 1, -22, -4, -20, -5.6, -14, -6, -8], c); pg(g, [-10.6, -21, -7.6, -27 - up, -.6, -29.4 - up, 4, -28 - up, -4, -24.4, -8, -19], shade2(c, .34), 0); pg(g, [-11.6, -12, -7, -15, -6, -8, -8, -7], shade2(c, -.4), 0); };
@@ -142,6 +142,11 @@ const hairBack = (g, L, t, w) => {
   const C = L.col, do_ = HAIRDO[L.hair] || HAIRDO.short, cover = COVERS[L.hat];
   if (L.hat == "hood") pg(g, [-8, 7, -17, 0, -19, -16, -13, -31, 0, -37, 12, -32, 12, -20, 4, 2], shade22(C.hat));
   if (do_.back && !SEALED[L.hat] && !(cover && (L.hair == "spiky" || L.hair == "bun")) && L.hat != "hood") do_.back(g, C.hair, t, w, C.skin);
+};
+// Huge mouths are pixel maps: R lips, K inside, T teeth, o tongue, n tongue shade
+const BIGMOUTHS = {
+  wide: [-1.6, "R...........R|RRKKKKKKKKKRR|.RTTKTTKTTKR.|.RTKTTKTTKTR.|.RKKKKKKKKKR.|.RRTKTTKTTRR.|..RRTTKTTRR..|...RRRRRRR..."],
+  maw: [-3, "R.............R|RR...........RR|RKRRRRRRRRRRRKR|RTKTKTKTKTKTKTR|RTKTKTKTKTKTKTR|.RTKKKKKKKKKTR.|.RKKKooooKKKKR.|.RTKooooooKKTR.|..RTTKoooKTTR..|...RTTKooTTR...|....RRRooRR....|.......ooo.....|........oo.....|........no....."]
 };
 const drawHead = (g, L, t, w, f, noNeck) => {
   const C = L.col, do_ = HAIRDO[L.hair] || HAIRDO.short, cover = COVERS[L.hat], base = faceTone(C.skin), dark = faceTone(shade2(C.skin, -.34)), line = ink(C.skin), blink = f.st == "hit" || f.st == "down" || f.st == "fall" || (t + 40) % 210 < 7;
@@ -270,11 +275,14 @@ const drawHead = (g, L, t, w, f, noNeck) => {
     stamp(o, ["HHHHHHHHHHHH", "LWWWWLLLLLLL", "LLLLLLLLLLLL", ".kLLLLLLLLk."]); stamp(h, [".HH.", "HkkH", "HkkH", ".HH."]);
     eyeQ.push({ px: v, turn, on: [faceTone(fr), ...tones], pal: { H: shade2(fr, .34), k: shade2(fr, -.4), L: ln, W: mixHex(ln, "#ffffff", .65) } });
   };
+  // A huge mouth sits over skin and cloth masks alike; only a full helmet hides it
+  const big = L.hat != "helm" && L.hat != "knight" && L.hat != "biker" && BIGMOUTHS[L.mouth];
+  if (big) { const bp = [], tongue = C.tongue || "#d02a40"; big[1].split("|").forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] != ".") bp.push([at(big[0], -6.8 + my * .9), i, j, r[i]]); }); eyeQ.push({ px: bp, turn, any: 1, on: [], pal: { R: C.lips, K: "#22080e", T: C.teeth || "#fff4dc", o: tongue, n: shade2(tongue, -.4) } }); }
   if (L.hat == "mask" || L.hat == "merc") { eyeQ.push({ px, turn, on: tones, pal: {} }); return visorPx(); }
-  if (L.hat == "eared") { put(b == "none" || b == "stubble" ? 3.4 : 4, -3 + my * .9, MOUTHS[L.mouth]); eyeQ.push({ px, turn, on: tones, pal: { M: shade2(C.lips, -.45), R: C.lips, T: "#fff8ec" } }); return visorPx(); }
+  if (L.hat == "eared") { put(b == "none" || b == "stubble" ? 3.4 : 4, -3 + my * .9, MOUTHS[L.mouth] || []); eyeQ.push({ px, turn, on: tones, pal: { M: shade2(C.lips, -.45), R: C.lips, T: "#fff8ec" } }); return visorPx(); }
   if (L.marks == "freckles") put(-1, -8.4, ["S.S...S.", ".S...S.S"]); if (L.marks == "mole") put(11, -4.6, ["K"]); if (L.marks == "paint") { put(.2, -10, ["RRRR", ".RR."]); put(9, -10, ["RRR", ".R."]); }
   if (!sealed || HELMS[L.hat]) put(6.4, -11.4 + my * .4, NOSES[L.nose]);
-  if (L.hat != "helm" && L.hat != "knight" && L.hat != "biker") put(b == "none" || b == "stubble" ? 3.4 : 4, -3 + my * .9, MOUTHS[L.mouth]);
+  if (L.hat != "helm" && L.hat != "knight" && L.hat != "biker") put(b == "none" || b == "stubble" ? 3.4 : 4, -3 + my * .9, MOUTHS[L.mouth] || []);
   if (b == "moustache") put(3.4, -4.8 + my * .9, [".QQQQQ.", "QQ...QQ"]);
   if (b == "thick") put(2.2, -5.6 + my * .9, ["..QQQ.QQQ..", ".QQQQQQQQQ.", "QQQQQQQQQQQ", "QQQ.....QQQ", "QQ.......QQ"]);
   // Moustache joined to a chin patch in a ring around the mouth
