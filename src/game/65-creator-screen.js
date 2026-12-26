@@ -2,7 +2,7 @@
 const setMode = (m) => { mode = m; };
 const Ed = (() => {
   const root = $("cr"), pane = $("cpane"), pv = $("cpv"), ref = $("cref");
-  const LOOKTABS = [["outfits", "Outfits"], ["photo", "Photo"], ["face", "Face"], ["eyes", "Eyes"], ["hair", "Hair"], ["body", "Body"], ["top", "Clothes"], ["arms", "Arms"], ["legs", "Legs"], ["gear", "Gear"]], MOVETABS = [["buttons", "Buttons"], ["powers", "● Powers"], ["magic", "● Magic"], ["rings", "● Rings"], ["elements", "● Elements"], ["gadgets", "● Gadgets"], ["human", "● Superhuman"], ["forms", "● Forms"], ["style", "Style"], ["move", "Movement"], ["super", "Super"], ["weapon", "Weapon"], ["shield", "Shield"], ["fx", "Effects"]];
+  const LOOKTABS = [["outfits", "Outfits"], ["photo", "Photo"], ["face", "Face"], ["eyes", "Eyes"], ["hair", "Hair"], ["body", "Body"], ["top", "Clothes"], ["arms", "Arms"], ["legs", "Legs"], ["gear", "Gear"]], MOVETABS = [["buttons", "Buttons"], ["powers", "● Powers"], ["magic", "● Magic"], ["rings", "● Rings"], ["elements", "● Elements"], ["gadgets", "● Gadgets"], ["force", "● Force"], ["shielder", "● Shields"], ["blade", "● Swords"], ["archer", "● Archery"], ["human", "● Superhuman"], ["forms", "● Forms"], ["style", "Style"], ["move", "Movement"], ["super", "Super"], ["weapon", "Weapon"], ["shield", "Shield"], ["fx", "Effects"]];
   let cur = 0, mode = "fighters", tab = "photo", photo = null, compare = false, busy = false, armed = -1, act = 0, past = [], next = [], lastKey = "", lastAt = 0, hold = 0, jobs = [], bslot = -1;
   const el = (t, p = {}, ...k) => { const e = document.createElement(t); for (const a in p) if (a in e && !a.startsWith("aria") && a != "role" && a != "list") e[a] = p[a]; else e.setAttribute(a, p[a]); e.append(...k.flat().filter((v) => v != null)); return e; };
   const btn = (text, onclick, p = {}) => el("button", { type: "button", onclick, ...p }, text), D = () => customs[cur], L = () => D().look, M1 = () => D().moves, say3 = (t) => { $("cmsg").textContent = t; };
@@ -40,6 +40,11 @@ const Ed = (() => {
   const look = (label, key, set = "any", after) => colorRow(label, () => L().col, key, set, after);
   const tiles = (title, key, head) => [el("h3", {}, title), el("div", { className: "ctiles" }, PARTS[key].map(([v, n]) => { const b = btn("", () => { change(() => { L()[key] = v; if (key == "shape") [L().jaw, L().len] = SHAPES[v]; }); draw(); }, { className: "ctile", id: "p-" + key + "-" + v, "aria-pressed": L()[key] == v }); b.append(thumb((d) => { d.look[key] = v; if (key == "shape") [d.look.jaw, d.look.len] = SHAPES[v]; if (key == "hair" && COVERS[d.look.hat]) d.look.hat = "none"; }, head), n); return b; }))];
   const slide = (key) => { const [a, b, n] = RANGES[key]; return el("label", { className: "csl" }, el("span", {}, n), el("input", { type: "range", id: "r-" + key, min: a, max: b, step: (b - a) / 20, value: L()[key], oninput: (e) => change(() => { L()[key] = +e.target.value; }, "r" + key), onchange: () => refresh() })); };
+  // A fighter class tab: its moves, their color, the weapons that suit it and its super
+  const classTab = (tag, text, base, weapons, [su, name]) => [el("p", {}, text), pickCards(GADKEYS.filter((k) => ABILITIES[k][tag])),
+    el("h3", {}, "Effect color"), el("label", { className: "csl" }, el("span", {}, "Color"), el("input", { type: "color", id: tag + "-color", value: (M1().pcol || {})[tag] || base, oninput: (e) => change(() => { M1().pcol = { ...M1().pcol, [tag]: e.target.value }; }, tag + "c") })),
+    el("h3", {}, "Weapon"), el("div", { className: "crow" }, weapons.map(([w, n]) => btn(n, () => { change(() => { M1().wp = w; }); draw(); }, { id: tag + "-" + w, "aria-pressed": M1().wp == w }))),
+    el("h3", {}, "Super"), el("div", { className: "crow" }, btn(name, () => { change(() => { M1().su = su; }); draw(); }, { id: tag + "-super", "aria-pressed": M1().su == su }))];
   const row = (title, key, names) => [el("h3", {}, title), el("div", { className: "crow" }, OPTS[key].map((v) => btn(names(v), () => { change(() => { M1()[key] = v; }); draw(); }, { id: "m-" + key + "-" + v, "aria-pressed": M1()[key] == v })))];
   const mcolor = (label, key) => colorRow(label, M1, key, "any");
   // ----- photo -----
@@ -64,7 +69,7 @@ const Ed = (() => {
   const pickCards = (keys) => { const on = slotsOf(M1()); return el("div", { className: "cards" }, keys.map((k) => { const has = M1().pw.includes(k), i = on.indexOf(k); return btn([POWERS[k][0], el("small", {}, POWERS[k][1]), i >= 0 ? el("small", {}, SLOT[i]) : null], () => { if (!has && on.filter(Boolean).length > 7) return say3("8 attack powers is the most. Turn one off first."); say3(""); change(() => { const m = M1(); if (has) m.pw = m.pw.filter((v) => v != k); else m.pw.push(k); }); draw(); }, { id: "w-" + k, "aria-pressed": has }); })); };
   const decals = () => [...tiles("Decoration on clothes and armor", "decal", "torso"), ...(L().decal == "none" ? [] : [look("Decoration color", "decal"), ...tiles("Where it goes", "dspot", "body"), slide("dsize")])];
   // Which moves tabs hold powers that each take one of the 8 Special buttons
-  const SLOTTABS = ["powers", "magic", "rings", "elements", "gadgets", "human", "forms"];
+  const SLOTTABS = ["powers", "magic", "rings", "elements", "gadgets", "force", "shielder", "blade", "archer", "human", "forms"];
   const slotBar = () => {
     if (tab == "buttons") return [];
     if (!SLOTTABS.includes(tab)) return [el("p", { className: "slotbar free" }, "FREE. Nothing on this tab uses your 8 buttons.")];
@@ -113,11 +118,21 @@ const Ed = (() => {
     style: () => [el("h3", {}, "Fighting style"), el("div", { className: "cards" }, OPTS.style.map((k) => btn([STYLES[k].n, el("small", {}, STYLES[k].t)], () => { change(() => { M1().style = k; }); draw(); }, { id: "y-" + k, "aria-pressed": M1().style == k }))), el("p", {}, "Style sets speed, health and stance. Looks never do.")],
     powers: () => { const on = slotsOf(M1()), grid = (keys) => el("div", { className: "cards" }, keys.map((k) => { const has = M1().pw.includes(k), i = on.indexOf(k); return btn([POWERS[k][0], el("small", {}, POWERS[k][1]), i >= 0 ? el("small", {}, SLOT[i]) : null], () => { if (!has && ACTIVE.includes(k) && on.filter(Boolean).length > 7) return say3("8 attack powers is the most. Turn one off first."); say3(""); change(() => { const m = M1(); if (has) m.pw = m.pw.filter((v) => v != k); else { if (k == "toss" && m.shield == "none") m.shield = "round"; m.pw.push(k); } }); draw(); }, { id: "w-" + k, "aria-pressed": has }); })); return [el("h3", {}, "Always on"), grid(PASSIVE), el("h3", {}, "Special attacks"), el("p", {}, "Up to 8. They go on the Special button in the order you pick them."), grid(ACTIVE.filter((k) => !SPELLKEYS.includes(k) && !RINGKEYS.includes(k) && !ELEMKEYS.includes(k) && !GADKEYS.includes(k) && !HUMKEYS.includes(k) && !FORMKEYS.includes(k)))]; },
     gadgets: () => {
-      return [el("p", {}, "They share the 8 Special slots with your other attack powers. Press Test to try them."), pickCards(GADKEYS.filter((k) => !ABILITIES[k].iron)), el("h3", {}, "Powers of the ten iron rings"), pickCards(GADKEYS.filter((k) => ABILITIES[k].iron)),
+      return [el("p", {}, "They share the 8 Special slots with your other attack powers. Press Test to try them."), pickCards(GADKEYS.filter((k) => !ABILITIES[k].iron && !ABILITIES[k].force && !ABILITIES[k].shielder && !ABILITIES[k].blade && !ABILITIES[k].archer)), el("h3", {}, "Powers of the ten iron rings"), pickCards(GADKEYS.filter((k) => ABILITIES[k].iron)),
         el("h3", {}, "Gadget color"), el("label", { className: "csl" }, el("span", {}, "Color"), el("input", { type: "color", id: "gd-color", value: M1().gc || "#ff5a3a", oninput: (e) => change(() => { M1().gc = e.target.value; }, "gc") })),
         el("div", { className: "crow" }, btn("Use normal color", () => { change(() => { M1().gc = ""; }); draw(); }, { id: "gd-reset" })),
         ...row("Projectile trail", "gtrail", (v) => GTRAILS[v])];
     },
+    force: () => [el("p", {}, "Move things with your mind. These share the 8 Special slots. Press Test to try them."), pickCards(GADKEYS.filter((k) => ABILITIES[k].force)),
+      el("h3", {}, "Force color"), el("label", { className: "csl" }, el("span", {}, "Color"), el("input", { type: "color", id: "fc-color", value: (M1().pcol || {}).force || "#7ab8ff", oninput: (e) => change(() => { M1().pcol = { ...M1().pcol, force: e.target.value }; }, "fcc") })),
+      el("h3", {}, "Super"), el("div", { className: "crow" }, btn("Mind storm", () => { change(() => { M1().su = "mindstorm"; }); draw(); }, { id: "fc-super", "aria-pressed": M1().su == "mindstorm" })),
+      el("h3", {}, "Energy sword"), el("div", { className: "crow" }, btn("Use an energy sword", () => { change(() => { M1().wp = "saber"; }); draw(); }, { id: "fc-saber", "aria-pressed": M1().wp == "saber" }))],
+    shielder: () => [el("p", {}, "Fight with a shield you can throw. These share the 8 Special slots. Press Test to try them."), pickCards(GADKEYS.filter((k) => ABILITIES[k].shielder)),
+      el("h3", {}, "Weapon"), el("p", {}, "Light bashes with the shield. Heavy throws it and it comes back."), el("div", { className: "crow" }, btn("Use the throwing shield", () => { change(() => { M1().wp = "shieldw"; }); draw(); }, { id: "sh-weapon", "aria-pressed": M1().wp == "shieldw" })),
+      el("h3", {}, "Super"), el("div", { className: "crow" }, btn("Shield barrage", () => { change(() => { M1().su = "shieldstorm"; }); draw(); }, { id: "sh-super", "aria-pressed": M1().su == "shieldstorm" })),
+      el("h3", {}, "Shield design"), el("p", {}, "The thrown shield uses the shape, colors and emblem you pick on the Shield tab."), el("div", { className: "crow" }, btn("Change the design", () => { tab = "shield"; draw(true); }, { id: "sh-design" }))],
+    blade: () => classTab("blade", "Sword moves. These share the 8 Special slots. Press Test to try them.", "#9ad8ff", [["katana", "Katana"], ["sword", "Sword"], ["great", "Greatsword"], ["saber", "Energy sword"]], ["cuts", "Thousand cuts"]),
+    archer: () => classTab("archer", "Arrow moves. These share the 8 Special slots. Press Test to try them.", "#7aff8a", [["bow", "Bow and arrow"]], ["arrowstorm", "Arrow storm"]),
     human: () => [el("p", {}, "They share the 8 Special slots with your other attack powers. Strength, iron skin and healing are under Powers."), pickCards(HUMKEYS)],
     forms: () => {
       const picked = FORMKEYS.filter((k) => M1().pw.includes(k));

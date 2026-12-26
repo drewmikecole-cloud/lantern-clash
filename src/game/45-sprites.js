@@ -187,7 +187,7 @@ const sprite = (c, p, t, f = {}) => {
   const soft = low(), ps = soft ? .12 : .06, ts = soft ? 12 : 6;
   if (!sheets.has(c)) sheets.set(c, ++sheetN);
   const q = p.map((v) => Math.round(v / ps) * ps), tt = Math.floor(t / ts) * ts % 420, rot = Math.round(f.rot * 10) / 10 || 0;
-  const v = { side: f.side, st: f.st, air: f.air, flying: f.flying, noShield: f.noShield, dir: f.dir, ix: f.ix, rim: f.rim, hw: f.st == "atk" && f.mv && f.mv.hv ? 1 : 0, ro: f.roT > T ? 1 : 0, rot, vx: Math.round((f.vx || 0) / 2) * 2, vy: Math.round((f.vy || 0) / 4) * 4 };
+  const v = { side: f.side, st: f.st, air: f.air, flying: f.flying, noShield: f.noShield, dir: f.dir, ix: f.ix, rim: f.rim, hw: f.st == "atk" && f.mv && f.mv.hv ? 1 : 0, ro: magic.some((e) => e.away && e.f == f) ? 1 : 0, rot, vx: Math.round((f.vx || 0) / 2) * 2, vy: Math.round((f.vy || 0) / 4) * 4 };
   const id = [sheets.get(c), q.map((n) => Math.round(n / ps)), tt, v.st, v.air | 0, v.flying | 0, v.noShield | 0, v.dir, Math.sign(v.ix || 0), v.rim, rot, v.vx, v.vy, soft | 0, v.hw, v.ro].join();
   let s = kept.get(id);
   if (s) { kept.delete(id); kept.set(id, s); spriteHits++; return s; }

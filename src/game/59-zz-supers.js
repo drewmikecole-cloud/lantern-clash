@@ -4,8 +4,8 @@ const sst = (f, c) => ({ id: "", sup: true, c1: superTint(f) || c, c2: "#ffffff"
 
 const SUPERFX = {
   // Ten rings: pull them off, ring the rival in, strike from every side, then crash them all home
-  tenrings: (f) => { const d = f.c.custom || {}; shake = 6; place(f, "sten", 132, { st: sst(f, d.gc || (d.wp == "rings" || d.wph == "rings" ? d.wc : "#ffcf3a")), step: (e, o) => {
-    const t = e.t; e.f.roT = T + 3;
+  tenrings: (f) => { const d = f.c.custom || {}; shake = 6; place(f, "sten", 132, { away: 1, st: sst(f, d.gc || (d.wp == "rings" || d.wph == "rings" ? d.wc : "#ffcf3a")), step: (e, o) => {
+    const t = e.t; 
     if (e.v && (e.v != o || o.hp <= 0)) { e.life = Math.min(e.life, t + 6); return; }
     if (t == 34) { e.v = o; e.cx = clamp(o.x, 110, SW - 110); }
     if (t < 34 || t > 110) return;
