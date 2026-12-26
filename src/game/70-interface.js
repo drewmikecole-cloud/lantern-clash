@@ -175,20 +175,20 @@ function choose2(p, i) {
   T = 0;
 }
 // ---------- Arcade cabinet interface ----------
-const HFONT = '"Kanit Heavy",Impact,sans-serif', BODY = '"Kanit",system-ui,sans-serif', COMIC = '"Bangers","Kanit Heavy",Impact,sans-serif';
+const HFONT = '"Press Start 2P",monospace', BODY = '"Jersey 10",monospace';
 const px5 = (v) => Math.round(v * 2) / 2;
 const linG = (x0, y0, x1, y1, cs) => { const g = G.createLinearGradient(x0, y0, x1, y1); cs.forEach((c, i) => g.addColorStop(i / (cs.length - 1), c)); return g; };
-// Bold capitals with an ink edge, a drop shadow and a metal shine
+// Pixel lettering, always capitals, with a square-cornered outline
 const tx2 = (s, x, y, z, c, al = "left", o = 3, font = "head", max) => {
-  s = String(s).toUpperCase(); const head = font != "body", fam = font == "comic" ? COMIC : head ? HFONT : BODY; let q = head ? z * (font == "comic" ? 1.18 : 1) : z * .96;
-  const set2 = () => { G.font = (head ? "900 italic " : "600 ") + q + "px " + fam; return G.measureText(s).width; };
-  let w = set2(); while (max && w > max && q > (head ? z * .55 : 8.5)) { q -= .5; w = set2(); }
+  s = String(s).toUpperCase(); const head = font != "body"; let q = font == "comic" ? Math.max(8, z * .72) : head ? Math.max(8, Math.round(z * .72 / 4) * 4) : Math.round(z * 1.42);
+  const set2 = () => { G.font = "400 " + q + "px " + (head ? HFONT : BODY); return G.measureText(s).width; };
+  let w = set2(); while (max && w > max && q > (head ? 8 : 13)) { q -= head ? 4 : 1; w = set2(); }
   // Very long names are cut rather than squeezed until unreadable
-  if (max && w > max * 1.25) { s = s.slice(0, 120); while (s.length > 3 && w > max * 1.05) { s = s.slice(0, -1); w = G.measureText(s + "..").width; } s += ".."; w = G.measureText(s).width; }
-  if (max && w > max) w = max; G.textAlign = "left"; G.textBaseline = "alphabetic"; G.lineJoin = "round";
-  const lx = al == "center" ? x - w / 2 : al == "right" ? x - w : x;
-  if (o) { G.strokeStyle = OUT; G.lineWidth = head ? Math.max(2.4, q * .2) : 2.6; if (head && q > 13) { G.fillStyle = OUT; G.strokeText(s, lx + q * .05, y + q * .1, max); } G.strokeText(s, lx, y, max); }
-  G.fillStyle = head && q > 12 && c[0] == "#" && c.length == 7 ? linG(0, y - q * .78, 0, y + q * .06, [shade2(c, .75), shade2(c, .25), c, shade2(c, -.22)]) : c; G.fillText(s, lx, y, max);
+  if (max && w > max * 1.5) { s = s.slice(0, 120); while (s.length > 3 && w > max * 1.2) { s = s.slice(0, -1); w = G.measureText(s + "..").width; } s += ".."; w = G.measureText(s).width; }
+  if (max && w > max) w = max; G.textAlign = "left"; G.textBaseline = "alphabetic";
+  const lx = px5(al == "center" ? x - w / 2 : al == "right" ? x - w : x), ly = px5(y), e = head ? Math.max(1, q / 8) * (o > 3 ? 1.5 : 1) : 1;
+  if (o) { G.fillStyle = OUT; for (const [a, b] of [[-e, 0], [e, 0], [0, -e], [0, e], [-e, -e], [e, -e], [-e, e], [e, e], [e, e * 2], [0, e * 2]]) G.fillText(s, lx + a, ly + b, max); }
+  G.fillStyle = c; G.fillText(s, lx, ly, max);
 };
 const bands = (y0, y1, cs) => linG(0, y0, 0, y1, cs);
 const plate = (x, y, w, h, sk) => { G.beginPath(); G.moveTo(x + sk, y); G.lineTo(x + w, y); G.lineTo(x + w - sk, y + h); G.lineTo(x, y + h); G.closePath(); };
@@ -261,7 +261,7 @@ const comboText = (s, t, hot) => {
   const x = s ? VW - 18 : 18, k = c.t < 7 ? 1 + (7 - c.t) * .09 : 1, a = Math.min(1, c.show / 10), y = 128, z = 40 * k, cheer = CHEER.filter((q) => c.n >= q[0]).pop();
   G.save(); G.globalAlpha *= a; G.translate(x, y); G.rotate(s ? .06 : -.06); const al = s ? "right" : "left", col = cheer ? cheer[2] : "#ffe04a";
   G.save(); G.scale(s ? -1 : 1, 1); G.globalAlpha *= .85; pg(G, [-18, -34, 128 * k, -40, 104 * k, 18, -18, 22], "#1a0a3a", 0); pg(G, [-18, -34, 128 * k, -40, 124 * k, -31, -18, -26], col, 0); G.restore();
-  tx2(String(c.n), s ? -52 : 0, 8, z, col, al, 4, "comic"); tx2("hits", s ? 0 : 14 + z * .46 * String(c.n).length, 6, 21, "#ffffff", al, 3, "comic"); if (cheer) tx2(cheer[1], 0, 30, 17, cheer[2], al, 3, "comic"); sm(c.d + " damage", 0, cheer ? 43 : 31, 11, "#fff1d0", al); G.restore();
+  tx2(String(c.n), s ? -74 : 0, 8, z, col, al, 4, "comic"); tx2("hits", s ? 0 : 10 + z * .72 * String(c.n).length, 6, 21, "#ffffff", al, 3, "comic"); if (cheer) tx2(cheer[1], 0, 30, 17, cheer[2], al, 3, "comic"); sm(c.d + " damage", 0, cheer ? 43 : 31, 11, "#fff1d0", al); G.restore();
 };
 // Big fight calls: punch in, hold, and burst out
 let callKey = "", callAt = 0;
@@ -272,18 +272,19 @@ const bigCall = (s) => {
 // Short comic shouts that pop up over the action
 const shouts = [];
 const shout = (s, x, y, c = "#ffe04a", z = 24) => { if (shouts.length > 5) shouts.shift(); shouts.push({ s, x, y, c, z, t: 0, a: (R() - .5) * .3 }); };
-const drawShouts = () => { for (const p of shouts) { if (!paused) p.t++; const k = p.t < 6 ? 1.7 - p.t * .12 : 1, x = clamp(p.x - cam, 40, VW - 40), y = clamp(p.y + FL + camY - p.t * .5, 90, 300); G.save(); G.globalAlpha *= clamp((40 - p.t) / 10, 0, 1); G.translate(x, y); G.rotate(p.a); G.scale(k, k); const n = 11, pts = []; const w = p.z * .33 * p.s.length + 14; for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n, r = i % 2 ? .78 : 1.12 + (i % 4 ? .1 : 0); pts.push(Math.cos(a) * w * r, -p.z * .3 + Math.sin(a) * p.z * r); } pg(G, pts.map((v) => v * 1.08), OUT, 0); pg(G, pts, "#ffffff", 0); tx2(p.s, 0, 0, p.z, p.c, "center", 3, "comic"); G.restore(); } while (shouts.length && shouts[0].t > 40) shouts.shift(); };
+const drawShouts = () => { for (const p of shouts) { if (!paused) p.t++; const k = p.t < 6 ? 1.7 - p.t * .12 : 1, x = clamp(p.x - cam, 40, VW - 40), y = clamp(p.y + FL + camY - p.t * .5, 90, 300); G.save(); G.globalAlpha *= clamp((40 - p.t) / 10, 0, 1); G.translate(x, y); G.rotate(p.a); G.scale(k, k); const n = 11, pts = []; const w = p.z * .38 * p.s.length + 14; for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n, r = i % 2 ? .78 : 1.12 + (i % 4 ? .1 : 0); pts.push(Math.cos(a) * w * r, -p.z * .3 + Math.sin(a) * p.z * r); } pg(G, pts.map((v) => v * 1.08), OUT, 0); pg(G, pts, "#ffffff", 0); tx2(p.s, 0, 0, p.z, p.c, "center", 3, "comic"); G.restore(); } while (shouts.length && shouts[0].t > 40) shouts.shift(); };
 // Screens change behind a diagonal ink wipe
 let wipeT = 0, wipeS = "title";
 const wipe = () => { if (scene != wipeS) { if (!(["title", "menu", "setup", "select"].includes(scene) && ["title", "menu", "setup", "select"].includes(wipeS))) wipeT = 20; wipeS = scene; } if (wipeT <= 0 || calm) return; wipeT--; const k = ease(1 - wipeT / 20), n = 7; G.save(); for (let i = 0; i < n; i++) { const y = i * VH / n, h = VH / n + 1, x = (VW + 260) * clamp(k * 1.5 - i * .07, 0, 1) - 60; G.fillStyle = i % 2 ? "#ff8a1f" : "#14082e"; plate(x, y, VW + 320, h, 24); G.fill(); G.fillStyle = "#ffe04a"; plate(x - 8, y, 10, h, 5); G.fill(); } G.restore(); };
-// Logo: stacked comic letters with a deep red side and a molten face
+// Logo built from real pixels
 const logoC = {};
 const pixelLogo = (s, x, y, z, al = "center") => {
-  s = s.toUpperCase(); let L = logoC[s];
-  if (!L) {
-    const c = document.createElement("canvas"), q = 96, g = c.getContext("2d"), f = q + "px " + COMIC; g.font = f; const w = g.measureText(s).width; c.width = w + 60; c.height = q * 1.5; g.font = f; g.lineJoin = "round"; const X = 24, Y = q * 1.02;
-    g.strokeStyle = "#16061e"; g.lineWidth = 26; for (let i = 0; i < 10; i += 3) g.strokeText(s, X + i * .5, Y + i); g.strokeStyle = "#ffe8a0"; g.lineWidth = 14; g.strokeText(s, X, Y); g.strokeStyle = "#c81e1a"; g.lineWidth = 9; g.strokeText(s, X, Y); g.fillStyle = "#7a0a1a"; for (let i = 8; i > 0; i--) g.fillText(s, X + i * .4, Y + i);
-    const r = g.createLinearGradient(0, Y - q * .74, 0, Y); ["#fffdf0", "#fff08a", "#ffc82a", "#ff8a1a", "#e83a1a"].forEach((v, i) => r.addColorStop(i / 4, v)); g.fillStyle = r; g.fillText(s, X, Y); L = { c, w: c.width, h: c.height, q, X, Y }; if (document.fonts.check(f)) logoC[s] = L;
+  s = s.toUpperCase(); const k = Math.max(1, Math.round(z / 19 * 2) / 2), w = s.length * 16 + 14, h = 32; let c = logoC[s];
+  if (!c) {
+    c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"), m = document.createElement("canvas"); m.width = w; m.height = h; const q = m.getContext("2d"); q.font = "16px " + HFONT; q.fillText(s, 5, 22);
+    const inkd = (col) => { const v = document.createElement("canvas"); v.width = w; v.height = h; const u = v.getContext("2d"); u.drawImage(m, 0, 0); u.globalCompositeOperation = "source-in"; u.fillStyle = col; u.fillRect(0, 0, w, h); return v; };
+    const D1 = inkd("#1a0610"), E = inkd("#8a1420"), R1 = inkd("#ff5a1f"); for (let a = -4; a <= 4; a++) for (let b = -4; b <= 7; b++) if (Math.abs(a) + Math.abs(b) < 8) g.drawImage(D1, a, b); for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) g.drawImage(R1, a, b); for (let b = 5; b > 0; b--) g.drawImage(E, 0, b);
+    q.globalCompositeOperation = "source-in"; ["#fffbe0", "#fff2a0", "#ffe04a", "#ffc02a", "#ff961f", "#f86a1a", "#e8431f", "#c4242a"].forEach((v, i) => 0); const r = q.createLinearGradient(0, 6, 0, 22); ["#fffbe0", "#fff2a0", "#ffe04a", "#ffc02a", "#ff961f", "#f86a1a", "#e8431f", "#c4242a"].forEach((v, i) => { r.addColorStop(i / 8, v); r.addColorStop((i + .99) / 8, v); }); q.fillStyle = r; q.fillRect(0, 0, w, h); g.drawImage(m, 0, 0); if (document.fonts.check("16px " + HFONT)) logoC[s] = c;
   }
-  const k = z * 1.22 / L.q, W1 = L.w * k; G.save(); G.imageSmoothingEnabled = true; G.drawImage(L.c, al == "center" ? x - W1 / 2 : x - L.X * k * .7, y - L.Y * k, W1, L.h * k); G.restore();
+  G.save(); G.imageSmoothingEnabled = false; const W1 = w * k; G.drawImage(c, px5(al == "center" ? x - W1 / 2 : x - 5 * k), px5(y - 22 * k), W1, h * k); G.restore();
 };

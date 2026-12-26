@@ -100,7 +100,7 @@ window.LC = { get Photo() { return Photo; },  get dev() { return { themed, THEME
 }, hp(s, v) {
   for (const f of teams[s].m) f.hp = v;
 } };
-document.fonts?.load('900 italic 16px "Kanit Heavy"');
-document.fonts?.load('16px "Bangers"');
-document.fonts?.load('600 14px "Kanit"');
+document.fonts?.load('900 italic 16px "Kanit Heavy"'); // letters on custom emblems
+document.fonts?.load('16px "Press Start 2P"');
+document.fonts?.load('400 14px "Jersey 10"');
 begin2();
