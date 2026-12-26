@@ -50,6 +50,7 @@ const cast = (f, id) => {
 
 // ---------- Status effects ----------
 const STATUS = {
+  web: { key: "webbed", time: 130, slow: .3, stun: 9, hit: (x, y) => { spark2(x, y, 12, "#ffffff", 6); } },
   fire: { key: "burn", time: 84, every: 12, dmg: 5 },
   ice: { key: "chill", time: 110, slow: .55 },
   water: { push: 1.8, hit: (x, y) => { spark2(x, y, 12, "#38b6ff", 6); spark2(x, y, 5, "#e8fbff", 4); } },

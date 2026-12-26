@@ -4,7 +4,7 @@ const finType = (c) => {
   const d = c.custom; if (!d) return BUILTIN_TYPE[c.id] || "might";
   const n = {}, add = (k, v = 1) => { n[k] = (n[k] || 0) + v; };
   for (const k of d.pw) { const a = ABILITIES[k]; if (!a) continue; if (a.elem) add({ lightning: "storm" }[a.elem] || a.elem); else if (a.ring) add("light"); else if (a.magic) add("magic"); else if (a.gad) add("tech"); else if (a.hum) add("might"); }
-  if (d.wp != "none") add(d.el != "plain" ? { bolt: "storm" }[d.el] || d.el : /bow|pistol|rifle|cannon/.test(d.wp) ? "tech" : "blade", 2);
+  if (d.wp != "none") add(d.el != "plain" ? { bolt: "storm" }[d.el] || d.el : /bow|pistol|rifle|cannon|webshot/.test(d.wp) ? "tech" : "blade", 2);
   const best = Object.entries(n).filter(([k]) => FINALITY[k]).sort((x, y) => y[1] - x[1])[0];
   return best ? best[0] : { shadow: "shadow", bats: "shadow", cosmic: "cosmic", holy: "light", flames: "fire", water: "water", bolt: "storm", ice: "ice", petals: "nature", rune: "magic" }[d.fx] || "might";
 };
