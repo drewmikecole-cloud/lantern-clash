@@ -39,7 +39,7 @@ const lob = (f, k, life, o, more, land) => gmake(f, k, life, { x: f.x + f.dir * 
 
 // name, text, startup, recovery, cooldown, go
 const GADGETS = {
-  cards: ["Charged cards", "Three playing cards that burst on contact.", 8, 18, 60, (f) => { for (const vy of [-1.6, 0, 1.6]) gshot(f, "gcard", { vx: f.dir * 10, vy, r: 9, d: 22, on: (o, p) => boom(f, p.x, p.y, 8, 34, o) }); }],
+  cards: ["Charged cards", "Three playing cards that burst on contact.", 8, 18, 60, (f) => { for (const vy of [-1.6, 0, 1.6]) gshot(f, "gcard", { mark: (f.c.custom || {}).card, vx: f.dir * 10, vy, r: 9, d: 22, on: (o, p) => boom(f, p.x, p.y, 8, 34, o) }); }],
   curve: ["Curved blades", "Two hooked blades, one high and one low.", 9, 20, 75, (f) => { gshot(f, "gcurve", { vx: f.dir * 11, y: f.y - 104, r: 12, d: 38 }); gshot(f, "gcurve", { vx: f.dir * 9, y: f.y - 46, r: 12, d: 38 }); }],
   knives: ["Throwing knives", "Three fast knives. Little damage each.", 6, 16, 45, (f) => { for (let i = 0; i < 3; i++) gshot(f, "gknife", { x: f.x + f.dir * (40 - i * 26), y: f.y - 70 - i * 16, vx: f.dir * 16, r: 7, d: 19 }); }],
   boomerang: ["Boomerang", "Flies out and comes back. It can hit both ways.", 10, 18, 120, (f) => gmake(f, "gboomer", 90, { x: f.x + f.dir * 40, y: -80, step: (e, o) => { e.x += e.dir * (13 - e.t * .3); if (e.t == 44) e.hit = 0; if (!e.hit && Math.abs(e.x - o.x) < 36 && o.y > -140) e.hit = rhit(e, o, 46); if (e.t > 50 && Math.abs(e.x - e.f.x) < 40) e.life = e.t; } })],
@@ -64,6 +64,22 @@ for (const id in GADGETS) {
   ABILITIES["g_" + id] = { n, t, kind: "spell", spell: "g_" + id, gad: true };
 }
 
+// ---------- Powers of the ten iron rings ----------
+const iron = (f) => (f.c.custom || {}).gc || "#ffcf3a";
+const imake = (f, k, life, more) => place(f, k, life, { st: { ...gstyle(f), c1: iron(f) }, ...more });
+const hoop = (g, x, y, rx, ry, c, rot = 0) => { for (const [w, col] of [[6, "#160d14"], [3.6, c], [1.2, "#ffffff"]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); g.stroke(); } };
+const IRON = {
+  ringbeam: ["Ring beam", "The ten rings line up and fire through.", 14, 30, 270, (f) => imake(f, "ibeam", 44, { step: (e, o) => { if (e.t >= 10 && e.t % 9 == 1 && inFront(e, o, 0, 520)) rhit(e, o, 27, { kb: 2, st: 14 }); } })],
+  ringguard: ["Ring guard", "Rings circle you: a shield that also cuts.", 8, 10, 540, (f) => { raise(f, { hp: 190, time: 300 }); f.ward.st = { ...hst(iron(f)), ward: "none" }; imake(f, "iguard", 300, { step: (e, o) => { if (!e.f.ward) return e.life = e.t; if (e.t % 30 == 0 && near(e, o, 84)) rhit(e, o, 18, { kb: 7 }); } }); }],
+  ringchain: ["Ring chain", "Linked rings lash out and drag them in.", 10, 24, 210, (f) => imake(f, "ichain", 30, { step: (e, o) => { if (e.t == 9 && inFront(e, o, 0, 330) && rhit(e, o, 46, { kb: 0, st: 30 }) === true) e.held = 1; if (e.held && e.t > 10) o.x = lerp(o.x, clamp(e.f.x + e.dir * 70, 28, SW - 28), .22); } })],
+  ringstomp: ["Ring shockwave", "Slam the rings down. Jump it.", 16, 26, 240, (f) => imake(f, "istomp", 40, { x: f.x, step: (e, o) => { if (e.t == 2) shake = 12; if (!e.hit && !o.air && Math.abs(Math.abs(o.x - e.x) - e.t * 11) < 34) e.hit = rhit(e, o, 82, { la: -10 }); } })],
+  ringbind: ["Ring bind", "Rings snap shut around the rival.", 14, 20, 420, (f, o) => imake(f, "ibind", 100, { x: o.x, step: (e, q) => { if (e.t == 16 && Math.abs(q.x - e.x) < 70 && rhit(e, q, 40, { kb: 0 }) === true) { q.root = 80; e.on = 1; } } })],
+  ringstorm: ["Ring storm", "All ten spin around the rival and strike.", 18, 22, 600, (f, o) => imake(f, "istorm", 110, { x: o.x, step: (e, q) => { e.x = lerp(e.x, q.x, .05); if (e.t > 20 && e.t % 16 == 0 && Math.abs(q.x - e.x) < 90) rhit(e, q, 22, { kb: .5, st: 14 }); } })]
+};
+for (const id in IRON) GADGETS[id] = IRON[id];
+for (const id in IRON) { const [n, t, s, r, cd, go] = IRON[id]; SPELLS["g_" + id] = { n, t, s, r, cd, go, gad: true }; ABILITIES["g_" + id] = { n, t, kind: "spell", spell: "g_" + id, gad: true, iron: 1 }; }
+ABILITIES.g_volley.iron = 1;
+
 // ---------- Pictures ----------
 const trailOf = (g, st, d, vy, t) => {
   if (st.trail == "none") return;
@@ -79,7 +95,10 @@ const gadShot = (g, p, d) => {
   if (s == "gfall") { const i = p.n2 % 3; trailOf(g, st, 0, p.vy, t); if (i == 0) { pg(g, [-6, -30, 6, -30, 5, 12, 0, 24, -5, 12], "#cfd8e6"); pg(g, [-13, -32, 13, -32, 11, -26, -11, -26], st.c1); } else if (i == 1) { pg(g, [-3, -34, 3, -34, 3, 10, -3, 10], "#7a4a2c"); pg(g, [3, -4, 20, -12, 22, 14, 3, 8], "#cfd8e6"); } else { pg(g, [-2.5, -34, 2.5, -34, 2.5, 12, -2.5, 12], "#7a4a2c"); pg(g, [-9, 8, 0, 28, 9, 8, 0, 14], st.c1); } return; }
   trailOf(g, st, d, p.vy, t);
   if (s == "gring") { for (const [w, c] of [[6, "#160d14"], [3.6, "#ffcf3a"], [1.2, "#fff6c8"]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, 0, 9, 11 + Math.sin(t * .5) * 2, t * .2, 0, TAU); g.stroke(); } bloom(g, 0, 0, 20, st.c1, .5); }
-  else if (s == "gcard") { g.rotate(t * .35 * d); pg(g, [-8, -12, 8, -12, 8, 12, -8, 12], "#f8f4ea", 1.6); pg(g, [0, -6, 4, 0, 0, 6, -4, 0], st.c1, 0); g.strokeStyle = st.c1; g.lineWidth = 1.4; g.strokeRect(-6, -10, 12, 20); bloom(g, 0, 0, 20, st.c1, .5); }
+  else if (s == "gcard") {
+    const k = p.mark || st.c1; g.rotate(t * .35 * d); drawCard(g, k, 1); bloom(g, 0, 0, 22, k, .6);
+  }
+  else if (s == "gcard0") { g.rotate(t * .35 * d); pg(g, [-8, -12, 8, -12, 8, 12, -8, 12], "#f8f4ea", 1.6); pg(g, [0, -6, 4, 0, 0, 6, -4, 0], st.c1, 0); g.strokeStyle = st.c1; g.lineWidth = 1.4; g.strokeRect(-6, -10, 12, 20); bloom(g, 0, 0, 20, st.c1, .5); }
   else if (s == "gcurve") { g.rotate(t * .5 * d); pg(g, [-16, 2, -9, -9, 3, -13, 16, -8, 5, -5, -3, 1, -6, 10], "#cfd8e6", 1.6); pg(g, [-6, 10, -3, 1, 4, 5, 0, 12], st.c1, 1); }
   else if (s == "gslug") { g.rotate(Math.atan2(p.vy, p.vx)); pg(g, [-10, -3, 4, -4, 10, 0, 4, 4, -10, 3], st.c1, 1); pg(g, [-4, -1.4, 6, 0, -4, 1.4], "#ffffff", 0); }
   else { g.rotate(Math.atan2(p.vy, p.vx)); const c = p.mark || st.c1; if (s == "gknife") { pg(g, [-6, -3.4, 12, -2, 18, 0, 12, 3, -6, 3.4], "#cfd8e6", 1.2); pg(g, [-14, -2.6, -6, -2.6, -6, 2.6, -14, 2.6], st.c1, 1); return; } line(g, [-26, 0, 8, 0], "#160d14", 5); line(g, [-26, 0, 8, 0], "#c8955a", 2.4); orb3(g, 12, 0, 6, c); bloom(g, 12, 0, 20, c, .8); for (const q of [-1, 1]) pg(g, [-28, 0, -20, q * 7, -14, 0], c, 1); }
@@ -95,6 +114,15 @@ const GFX = {
   gmecha: (g, e) => { const f = e.f; if (!f.base) return; const y = f.y + FL - 126 * f.c.s; for (const q of [-1, 1]) { const x = f.x + q * 30; pg(g, [x - 9, y - 9, x + 9, y - 9, x + 9, y + 7, x - 9, y + 7], e.st.c1, 2); pg(g, [x + f.dir * 6, y - 5, x + f.dir * 22, y - 5, x + f.dir * 22, y + 2, x + f.dir * 6, y + 2], "#4a5060", 1.4); } bloom(g, f.x, f.y + FL - 66, 66, e.st.c1, .3); },
   garmory: (g, e, x) => { g.globalAlpha = Math.min(1, e.t / 8, (e.life - e.t) / 16) * .8; ringAt(g, x, FL + 4, 78, 16, e.st.c1, 3); ringAt(g, x, FL - 290, 90, 20, e.st.c1, 4); ringAt(g, x, FL - 290, 60, 13, e.st.c2, 2, e.t * .2, e.t * .2 + 4); }
 };
+
+Object.assign(GFX, {
+  ibeam: (g, e) => { const f = e.f, c = e.st.c1, y = f.y + FL - 82, d = e.dir, a = Math.min(1, e.t / 8, (e.life - e.t) / 8); g.globalAlpha = a; if (e.t >= 10) { g.save(); g.globalCompositeOperation = "lighter"; for (const [w, col] of [[30, c], [16, c], [6, "#ffffff"]]) { g.strokeStyle = col; g.lineWidth = w + Math.sin(e.t) * 3; g.beginPath(); g.moveTo(f.x + d * 40, y); g.lineTo(f.x + d * 560, y); g.stroke(); } g.restore(); } for (let i = 0; i < 10; i++) { const k = Math.min(1, e.t / 10); hoop(g, f.x + d * (34 + i * 26 * k), y, 5, 24 - i + Math.sin(e.t * .4 + i) * 3, c); } },
+  iguard: (g, e) => { const f = e.f, y = f.y + FL - 62; g.globalAlpha = Math.min(1, (e.life - e.t) / 16); bloom(g, f.x, y, 80, e.st.c1, .3); for (let i = 0; i < 10; i++) { const a = e.t * .08 + i * TAU / 10; hoop(g, f.x + Math.cos(a) * 58, y + Math.sin(a) * 68, 11, 13, e.st.c1, a); } },
+  ichain: (g, e) => { const f = e.f, o = A(1 - e.side), x0 = f.x + e.dir * 34, y = f.y + FL - 84, len = e.held ? Math.abs(o.x - x0) : 330 * Math.sin(Math.PI * clamp(e.t / 28, 0, 1)); for (let i = 0; i < 10; i++) { const k = (i + 1) / 10; hoop(g, x0 + e.dir * len * k, y + Math.sin(k * 6 + e.t * .5) * 10 * (1 - k), Math.max(6, len / 19), i % 2 ? 6 : 11, e.st.c1); } },
+  istomp: (g, e, x) => { g.globalAlpha = clamp(1 - e.t / e.life, 0, 1); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const d = e.t * 11 - i * 22; if (d > 0) hoop(g, x + s * d, FL - 14, 8, 24 - i * 3, e.st.c1, s * .3); } ringAt(g, x, FL + 3, e.t * 11, 14, e.st.c1, 5); },
+  ibind: (g, e, x) => { const o = A(1 - e.side), k = clamp(e.t / 16, 0, 1), bx = e.on ? o.x : x, by = e.on ? o.y + FL : FL; g.globalAlpha = Math.min(1, (e.life - e.t) / 12); for (let i = 0; i < 5; i++) hoop(g, bx, by - 14 - i * 27, lerp(90, 34 - (i % 2) * 4, k), lerp(20, 9, k), e.st.c1, Math.sin(e.t * .1 + i) * .12); },
+  istorm: (g, e, x) => { const a0 = e.t * .16, k = Math.min(1, e.t / 20); g.globalAlpha = Math.min(1, e.t / 8, (e.life - e.t) / 12); bloom(g, x, FL - 80, 110, e.st.c1, .25); for (let i = 0; i < 10; i++) { const a = a0 + i * TAU / 10, r = 112 - 54 * k + Math.sin(e.t * .25 + i) * 14; hoop(g, x + Math.cos(a) * r, FL - 80 + Math.sin(a * 1.3 + i) * 66, 12, 8, e.st.c1, a); } }
+});
 
 // Materials and shapes for held weapons
 const blade = (g, d, len, b, tip) => {
