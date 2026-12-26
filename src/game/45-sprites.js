@@ -216,6 +216,8 @@ const drawHero = (g, c, p, t, f) => {
 };
 // Finished fighter sprites are kept and reused. Live fighters are redrawn only when their pose,
 // state or animation step changes, instead of every frame.
+// Frames: width, height and the origin inside it. A single hand or head gets a small frame of its own.
+const FRAME = { "": [SPW, SPH, AX, AY], hand: [66, 66, 33, 33], head: [116, 116, 54, 78] }, frameOf = (f) => FRAME[f.only || ""];
 const kept = new Map(), sheets = new WeakMap();
 let sheetN = 0, spriteHits = 0, spriteDraws = 0;
 // Sprites hold each drawing for several ticks, as arcade frames do. d: pixels per unit, for close-ups.
@@ -224,11 +226,13 @@ const sprite = (c, p, t, f = {}, d = UP) => {
   const soft = low(), ps = .05, ts = soft ? 12 : 7;
   if (!sheets.has(c)) sheets.set(c, ++sheetN);
   const q = p.map((v) => Math.round(v / ps) * ps), tt = Math.floor(t / ts) * ts % 420, rot = Math.round((f.rot || 0) / .2) * .2 || 0;
-  const v = { side: f.side, st: f.st, air: f.air, flying: f.flying, noShield: f.noShield, dir: f.dir, ix: f.ix, rim: f.rim, hw: f.st == "atk" && f.mv && f.mv.hv ? 1 : 0, ro: magic.find((e) => e.away && e.f == f)?.away || 0, sw: f.st == "atk" && f.mv && f.mv.sw ? 1 : 0, hd: handOf(f), rot, vx: Math.round((f.wnd ?? f.vx ?? 0) / 2) * 2, vy: Math.round((f.vy || 0) / 4) * 4, sq: Math.round((f.sq || 0) / .05) * .05 };
-  const w = Math.round(SPW / UP * d), h = Math.round(SPH / UP * d), id = [c.look && f.side == null ? JSON.stringify(c.look) + (c.custom ? [c.custom.wp, c.custom.wc, c.custom.shield, c.custom.s1, c.custom.wfin, c.custom.wsz] : "") : sheets.get(c), w, q.map((n) => Math.round(n / ps)), tt, v.st, v.air | 0, v.flying | 0, v.noShield | 0, v.dir, Math.sign(v.ix || 0), v.rim, rot, v.vx, v.vy, soft | 0, v.hw, v.ro, v.sw, v.hd, v.sq].join();
+  const v = { side: f.side, st: f.st, air: f.air, flying: f.flying, noShield: f.noShield, dir: f.dir, ix: f.ix, rim: f.rim, hw: f.st == "atk" && f.mv && f.mv.hv ? 1 : 0, ro: magic.find((e) => e.away && e.f == f)?.away || 0, sw: f.st == "atk" && f.mv && f.mv.sw ? 1 : 0, hd: f.only ? f.hd || 0 : handOf(f), only: f.only || "", ha: f.ha || 0, hide: f.only ? "" : magic.find((e) => e.hide && e.f == f)?.hide || "", rot, vx: Math.round((f.wnd ?? f.vx ?? 0) / 2) * 2, vy: Math.round((f.vy || 0) / 4) * 4, sq: Math.round((f.sq || 0) / .05) * .05 };
+  const w = Math.round(frameOf(f)[0] / UP * d), h = Math.round(frameOf(f)[1] / UP * d), id = [c.look && f.side == null ? JSON.stringify(c.look) + (c.custom ? [c.custom.wp, c.custom.wc, c.custom.shield, c.custom.s1, c.custom.wfin, c.custom.wsz] : "") : sheets.get(c), w, q.map((n) => Math.round(n / ps)), tt, v.st, v.air | 0, v.flying | 0, v.noShield | 0, v.dir, Math.sign(v.ix || 0), v.rim, rot, v.vx, v.vy, soft | 0, v.hw, v.ro, v.sw, v.hd, v.sq, v.only, v.ha, v.hide].join();
   let s = kept.get(id);
   if (s) { kept.delete(id); kept.set(id, s); spriteHits++; return s; }
   spriteDraws++;
+  // Colors come from the first full figure, so draw one before any loose piece
+  if ((v.only || v.hide) && !palettes.has(c)) sprite(c, P.idle, 0, { side: 0, dir: 1, st: "idle" });
   if (kept.size >= (soft ? 50 : 90)) { const old = kept.keys().next().value; s = kept.get(old); kept.delete(old); }
   else s = document.createElement("canvas");
   if (s.width != w || s.height != h) { s.width = w; s.height = h; }
@@ -239,8 +243,8 @@ const sprite = (c, p, t, f = {}, d = UP) => {
 const handOf = (f) => { if (f.st == "win") return 1; const m = f.st == "atk" && f.mv; if (!m) return f.st == "fall" || f.st == "hit" ? 1 : 0; const p = f.t < m.s ? m.w : m.p; return p == "cast" || p == "castW" || p == "asmash" && m.sp || m.grab ? 1 : 0; };
 // Paint the figure oversize, then make the finished sprite
 const paintSprite = (out, c, p, t, f, d) => {
-  const S = d <= 1.05 ? 2 : 1, w = out.width, h = out.height, o = spriteC[w] || (spriteC[w] = { raw: layerOf() }), g = o.raw.g, z = d * S; sizeLayer(o.raw, w * S, h * S);
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, w * S, h * S); g.setTransform(z, 0, 0, z, Math.round(AX / UP * d) * S, Math.round(AY / UP * d) * S); if (f.sq) g.scale(1 - f.sq * .8, 1 + f.sq);
+  const S = d <= 1.05 ? 2 : 1, w = out.width, h = out.height, [, , ax, ay] = frameOf(f), o = spriteC[w + "x" + h] || (spriteC[w + "x" + h] = { raw: layerOf() }), g = o.raw.g, z = d * S; sizeLayer(o.raw, w * S, h * S);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, w * S, h * S); g.setTransform(z, 0, 0, z, Math.round(ax / UP * d) * S, Math.round(ay / UP * d) * S); if (f.sq) g.scale(1 - f.sq * .8, 1 + f.sq);
   const glows = glowQ = []; try { (c.look ? drawCustom : drawHero)(g, c, p, t, f); } finally { glowQ = null; }
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   toSprite(g, S, out.getContext("2d"), w, h, c, f.rim, d);
@@ -250,8 +254,8 @@ const paintSprite = (out, c, p, t, f, d) => {
 const figure2 = (g, c, p, t, f = {}) => {
   const m = g.getTransform(), sx = Math.hypot(m.a, m.b), sy = Math.hypot(m.c, m.d); if (sy < .02) return;
   const d = clamp(Math.round(sy * 20) / 20, .2, 3), v = sprite(c, p, t, f, d), thin = sx / sy;
-  g.save(); g.imageSmoothingEnabled = false; const flat = Math.abs(m.b) < .001 && Math.abs(m.c) < .001;
-  if (flat) { g.setTransform(Math.sign(m.a) * (Math.abs(thin - 1) < .06 ? 1 : thin), 0, 0, 1, Math.round(m.e), Math.round(m.f)); g.drawImage(v, -Math.round(AX / UP * d), -Math.round(AY / UP * d)); }
-  else g.drawImage(v, -AX / UP, -AY / UP, SPW / UP, SPH / UP);
+  g.save(); g.imageSmoothingEnabled = false; const flat = Math.abs(m.b) < .001 && Math.abs(m.c) < .001 && sy < 3.03, [fw, fh, ax, ay] = frameOf(f);
+  if (flat) { g.setTransform(Math.sign(m.a) * (Math.abs(thin - 1) < .06 ? 1 : thin), 0, 0, 1, Math.round(m.e), Math.round(m.f)); g.drawImage(v, -Math.round(ax / UP * d), -Math.round(ay / UP * d)); }
+  else g.drawImage(v, -ax / UP, -ay / UP, fw / UP, fh / UP);
   g.restore();
 };

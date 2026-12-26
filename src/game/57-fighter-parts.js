@@ -419,8 +419,9 @@ const bodyOf = (g, c, p, t, f) => {
   const cx = Math.sin(p[0]) * N, cy = hy - Math.cos(p[0]) * N, sh = (12.4 + 4 * (wide - .82) / .48 * 1.4) * L.shoulders * (.62 + wl * .4) * lerp(1, L.girth, .3) * lerp(1, L.muscle, .12) * (L.form == "feminine" ? .9 : 1), wind = clamp((f.vx || 0) * (f.dir || 1) * 2, -12, 16) + Math.sin(t * .1) * 2 + (f.air ? -clamp(f.vy || 0, -6, 6) * .4 : 0);
   const arm = (u, l, o) => { const x = cx + o, y = cy + 6 + br, ex = x + Math.sin(u) * A, ey = y + Math.cos(u) * A; return [x, y, ex, ey, ex + Math.sin(l) * A, ey + Math.cos(l) * A]; }, D = (k, d) => d ? shade22(k) : k;
   const coat = COATS[L.coat], sleeved = coat && coat[1], plate = L.armor == "full", pads = L.armor == "pads" || L.armor == "lamellar" || L.armor == "spiked" || !!PADS[L.armor] || L.armor == "mechp" || plate, chest = L.armor == "chest" || plate, knees = L.armor == "knees" || L.armor == "mechp" || plate, robe = L.torso == "robe", dress = L.torso == "dress";
-  // Behind the body
-  const xf = c.gear && c.gear.startsWith("x_");
+  const xf = c.gear && c.gear.startsWith("x_"), gone = f.hide || "";
+  // Behind the body. f.only draws a single piece (a hand or the head) for limbs that stretch.
+  if (!f.only) {
   if (xf) formBehind(g, c, cx, cy, hy, t);
   if (d0 && d0.wp == "arms") mechArms(g, d0, cx, cy, t, f);
   if (L.tail != "none") tailFx(g, L, -HB * .7, hy - 2, t, wind);
@@ -430,6 +431,7 @@ const bodyOf = (g, c, p, t, f) => {
   if (L.back == "cape") { const wy = L.capeat == "waist" ? hy + 2 : cy + 4, wx = L.capeat == "waist" ? 0 : cx; cloak(g, wx, wy, wind, t, C.back, C.back2, { l: L.capel, w: L.capew * (L.capeat == "neck" ? .8 : 1), k: L.capes, waist: L.capeat == "waist" }); emblemAt(g, L, "back", wx - 34 * L.capew - wind * 1.4, lerp(wy, -4, .5 * L.capel), 11); }
   if (robe) for (let i = 0; i < 3; i++) lock(g, -4 + i, hy - 6, -18 - i * 5 - wind * 1.8, hy + 28 + i * 6 + Math.sin(t * .1 + i) * 4 - Math.abs(wind), 8, i % 2 ? shade22(C.top) : C.top, -5);
   if (L.belt == "sash") locks(g, C.belt, [[-6, hy, -22 - wind * 1.6, hy + 22 + Math.sin(t * .12) * 4, 4.4, -5], [-6, hy, -14 - wind * 1.3, hy + 27 + Math.sin(t * .12 + 1) * 4, 4, -4]]);
+  }
   // Which hand holds the weapon: the near one (right) or the far one (left). The shield takes the other.
   const lefty = d0 && d0.hand == "left", main = lefty ? 0 : 1;
   const hand = (x, y, a, front, d) => {
@@ -499,18 +501,20 @@ const bodyOf = (g, c, p, t, f) => {
     kd();
   };
   const headSpace = (draw) => { g.save(); g.translate(cx + 3, cy - 1 + br); g.rotate(p[0] * .3); g.scale(HEADZ * L.head, HEADZ * L.head); draw(); g.restore(); };
-  headSpace(() => hairBack(g, L, t, wind));
+  if (f.only == "hand") { hand(0, 0, f.ha || 0, 1, 0); g.restore(); return; }
+  if (f.only == "head") { g.scale(HEADZ * L.head, HEADZ * L.head); hairBack(g, L, t, wind); drawHead(g, L, t, wind, f, true); g.restore(); return; }
+  if (!gone.includes("h")) headSpace(() => hairBack(g, L, t, wind));
   // One shield only: none on the arm while it is out, or while it is the weapon in the other hand
   const own = c.custom, held = d0 && d0.shield != "none" && !f.noShield && f.ro != "shield" && d0.wp != "shieldw" && own?.wp != "shieldw", up = held && (f.st == "block" || f.st == "crouch" && f.ix * f.dir < 0), bk = up ? [.6, 1.9] : [p[3], p[4]], swap = lefty && f.st == "atk" && f.mv && !f.mv.sup && !f.mv.sh, calm2 = !f.st || f.st == "idle" || f.st == "walk";
   // A left-handed attack swings the far arm instead
   const bp2 = up && lefty ? [.25, 1.45] : swap ? [p[1], p[2]] : bk, fp2 = up ? (lefty ? [.6, 1.9] : [.25, 1.45]) : swap ? [p[3], p[4]] : [p[1] - (calm2 ? .42 : 0), p[2] - (calm2 ? .62 : 0)];
   const bq = arm(bp2[0], bp2[1], sh * 1.02), fq = arm(fp2[0], fp2[1], -sh * 1.14), sq = lefty ? fq : bq, sa = lefty ? fp2 : bp2;
-  doArm(bq, 1, 0); leg(K, -LX, 1); leg(F, LX, 0);
+  if (!gone.includes("f")) doArm(bq, 1, 0); leg(K, -LX, 1); leg(F, LX, 0);
   if (L.legs == "hakama" || L.legs == "loin" || L.torso == "tunic") hemMore(g, L, C, { hy, F, K, LX, HB, wind, t });
   // Skirt or dress hem follows both thighs, so it never floats
   if (L.legs == "skirt" || dress) { const k = dress ? .86 : .66, a = [-LX + K[0] * k, hy + K[1] * k], b = [LX + F[0] * k, hy + F[1] * k], l = a[0] < b[0] ? a : b, r = a[0] < b[0] ? b : a, q = 9 * wl * m, col = dress ? C.top : C.pants; pg(g, [-q, hy - 5, q, hy - 5, r[0] + q * .95, r[1] + 3, (l[0] + r[0]) / 2, Math.max(l[1], r[1]) + 7, l[0] - q * .95 - wind * .3, l[1] + 3], col); pg(g, [-q * .8, hy - 3, -q * .1, hy - 3, l[0] + q * .1, l[1] + 3, l[0] - q * .7 - wind * .3, l[1] + 2], shade2(col, .3), 0); pg(g, [q * .5, hy - 3, q, hy - 3, r[0] + q * .9, r[1] + 3, r[0] + q * .2, r[1] + 5], shade2(col, -.42), 0); }
   if (coat) coatFront(g, L, hy, HB, wind, F, K, LX, T);
-  headSpace(() => neckOf(g, L));
+  if (!gone.includes("h")) headSpace(() => neckOf(g, L));
   // Standing or walking, the front fist rides low so the chest and outfit stay visible
   const calm = !f.st || f.st == "idle" || f.st == "walk";
   // Torso
@@ -578,7 +582,7 @@ const bodyOf = (g, c, p, t, f) => {
   g.restore();
   if (L.neck == "scarf") locks(g, C.neck, [[cx - 2, cy + 2, cx - 34 - wind * 1.8, cy + 2 + Math.sin(t * .13) * 7, 5.6, 7], [cx - 2, cy + 4, cx - 28 - wind * 1.6, cy + 16 + Math.sin(t * .13 + 1) * 7, 4.6, 5]]);
   // Head
-  { const g0 = g; over(g, 1.6, 4.4, (g2) => { g = g2; headSpace(() => drawHead(g, L, t, wind, f, true)); }, .5); g = g0; }
+  if (!gone.includes("h")) { const g0 = g; over(g, 1.6, 4.4, (g2) => { g = g2; headSpace(() => drawHead(g, L, t, wind, f, true)); }, .5); g = g0; }
   if (xf) formFront(g, c, cx, cy + br, hy, t);
   if (L.neck == "scarf") pg(g, [cx - 10, cy - 2, cx + 13, cy - 3, cx + 12, cy + 6, cx - 9, cy + 7], C.neck);
   // The shield is drawn last, over both arms, so no hand or forearm shows through its face
@@ -587,5 +591,5 @@ const bodyOf = (g, c, p, t, f) => {
     const x = sq[4] + Math.sin(sa[1]) * 4, y = sq[5] + Math.cos(sa[1]) * 4, w = d0.shield == "tower" ? .75 : d0.shield == "kite" ? .84 : 1;
     g.save(); g.translate(x + 21 * d0.sz * .82 * w - 7, y + 2); g.scale(.82, 1); drawShield(g, d0, 21); g.restore();
   };
-  { const g0 = g; over(g, 2.4, 3.6, (g2) => { g = g2; doArm(fq, 0, 1); }); g = g0; } shd(); paintHeldShield(g); g.restore();
+  if (!gone.includes("n")) { const g0 = g; over(g, 2.4, 3.6, (g2) => { g = g2; doArm(fq, 0, 1); }); g = g0; } shd(); paintHeldShield(g); g.restore();
 };
