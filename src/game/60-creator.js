@@ -6,7 +6,7 @@ const POWERS = Object.fromEntries(Object.entries(ABILITIES).filter(([, a]) => !a
 const PASSIVE = ["fly", "speed", "strong", "tough", "heal", "energy"], ACTIVE = Object.keys(POWERS).filter((k) => !PASSIVE.includes(k));
 const SPELLKEYS = ACTIVE.filter((k) => ABILITIES[k].magic), RINGKEYS = ACTIVE.filter((k) => ABILITIES[k].ring), ELEMKEYS = ACTIVE.filter((k) => ABILITIES[k].elem), GADKEYS = ACTIVE.filter((k) => ABILITIES[k].gad), HUMKEYS = ACTIVE.filter((k) => ABILITIES[k].hum), FORMKEYS = ACTIVE.filter((k) => ABILITIES[k].form);
 const SLOT = ["Special", "Forward + Special", "Down + Special", "Back + Special", "Air: Special", "Air: Forward + Special", "Air: Down + Special", "Air: Back + Special"];
-const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3], bow: ["Bow and arrow", 0, 1, 0, 0, 4], katana: ["Katana", 34, 1.22, 0, 1], saber: ["Energy sword", 34, 1.25, 0, 1], relic: ["Relic gauntlet", 0, 1, 0, 0, 5], rings: ["Ten iron rings", 14, 1.15, 0, 0], cards: ["Throwing cards", 0, 1, 0, 0, 6], staff: ["Energy staff", 50, 1.12, 1, 2], baton: ["Shock baton", 16, 1.1, 0, 0], knife: ["Knife", 6, .95, -2, -3], claws: ["Claws", 10, 1.05, -1, -2], arms: ["Mechanical arms", 42, 1.15, 2, 3] };
+const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3], bow: ["Bow and arrow", 0, 1, 0, 0, 4], katana: ["Katana", 34, 1.22, 0, 1], saber: ["Energy sword", 34, 1.25, 0, 1], relic: ["Six-stone gauntlet", 0, 1, 0, 0, 5], rings: ["Ten iron rings", 14, 1.15, 0, 0], cards: ["Throwing cards", 0, 1, 0, 0, 6], staff: ["Energy staff", 50, 1.12, 1, 2], baton: ["Shock baton", 16, 1.1, 0, 0], knife: ["Knife", 6, .95, -2, -3], claws: ["Claws", 10, 1.05, -1, -2], arms: ["Mechanical arms", 42, 1.15, 2, 3] };
 // Weapons that can be carried one or two at a time
 const PAIRED = { katana: 1, saber: 1, sword: 1, knife: 1, baton: 1, claws: 1 };
 const ELEM = { plain: ["Plain", ""], fire: ["Flaming", "#ff7a1f"], bolt: ["Electric", "#5ad0ff"], ice: ["Ice", "#a8f0ff"], water: ["Water", "#2f9bff"] };
@@ -19,11 +19,11 @@ const STYLES = {
   swift: { n: "Swift", t: "Very fast with less health.", spd: 3.8, hp: 900, dmg: .95, stance: "stSwift" }
 };
 const AURAS = { flames: "Flames", bolt: "Lightning", ice: "Frost", water: "Water", stars: "Star dust", shadow: "Shadow", rainbow: "Rainbow", rune: "Rune magic", cosmic: "Cosmic", holy: "Halo light", petals: "Petal storm", sonar: "Echo waves", bats: "Bats", none: "None" };
-const OPTS = { style: Object.keys(STYLES), fx: Object.keys(AURAS), wp: Object.keys(WEAPONS), el: Object.keys(ELEM), shield: ["none", "round", "kite", "tower", "hex"], em: ["none", "bolt", "star", "cross", "flame", "eye"], su: Object.keys(SUPERS), orig: ["hands", "chest", "eyes"], sfin: Object.keys(FINISHES), school: Object.keys(SCHOOLS), ring: Object.keys(RINGS), air: Object.keys(AIRS), dash: Object.keys(DASHES), wmat: Object.keys(WMATS), wshape: Object.keys(WSHAPES), gtrail: Object.keys(GTRAILS), ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1]])) };
+const OPTS = { hand: ["right", "left"], style: Object.keys(STYLES), fx: Object.keys(AURAS), wp: Object.keys(WEAPONS), el: Object.keys(ELEM), shield: ["none", "round", "kite", "tower", "hex"], em: ["none", "bolt", "star", "cross", "flame", "eye"], su: Object.keys(SUPERS), orig: ["hands", "chest", "eyes"], sfin: Object.keys(FINISHES), school: Object.keys(SCHOOLS), ring: Object.keys(RINGS), air: Object.keys(AIRS), dash: Object.keys(DASHES), wmat: Object.keys(WMATS), wshape: Object.keys(WSHAPES), gtrail: Object.keys(GTRAILS), ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1]])) };
 // Effects the player can recolor: [key, label, normal color]
 const PCOLORS = [["laser", "Laser vision", "#ff2a2a"], ["chest", "Chest blast", ""], ["fists", "Fist blasts", ""], ["fire", "Fireball", "#ff7a1f"], ["ice", "Ice breath", "#a8f0ff"], ["bolt", "Lightning strike", "#5ad0ff"], ["water", "Water blast", "#2f9bff"], ["tide", "Tidal wave", "#2f9bff"], ["super", "Super move", ""], ["weapon", "Weapon shots and glow", ""]];
 // A saved fighter: look (appearance only) and moves (combat only). Neither affects the other.
-const NEWMOVES = () => ({ style: "balanced", pw: ["laser", "fists", "chest"], su: "beam", orig: "hands", sfin: "burst", fx: "flames", glow: "#38c8ff", wp: "none", el: "plain", wc: "#cfd8e6", shield: "none", s1: "#b3272f", s2: "#f0e6c8", em: "bolt", sz: 1, school: "arcane", mc1: "", mc2: "", glowAmt: 1, ring: "determination", rc1: "", rc2: "", rglow: 1, ecol: {}, eglow: 1, pcol: {}, fc: {}, fc2: {}, ffx: {}, wmat: "steel", wshape: "standard", gc: "", card: "#e83a9a", gtrail: "spark", air: "none", dash: "none", mvc: "", wq: 1, bc: "#30d0ff", ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1][0]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1][0]])) });
+const NEWMOVES = () => ({ hand: "right", style: "balanced", pw: ["laser", "fists", "chest"], su: "beam", orig: "hands", sfin: "burst", fx: "flames", glow: "#38c8ff", wp: "none", el: "plain", wc: "#cfd8e6", shield: "none", s1: "#b3272f", s2: "#f0e6c8", em: "bolt", sz: 1, school: "arcane", mc1: "", mc2: "", glowAmt: 1, ring: "determination", rc1: "", rc2: "", rglow: 1, ecol: {}, eglow: 1, pcol: {}, fc: {}, fc2: {}, ffx: {}, wmat: "steel", wshape: "standard", gc: "", card: "#e83a9a", gtrail: "spark", air: "none", dash: "none", mvc: "", wq: 1, bc: "#30d0ff", ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1][0]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1][0]])) });
 const NEWC = () => ({ v: 2, name: "New hero", look: NEWLOOK(), moves: NEWMOVES() });
 const HEX = /^#[0-9a-f]{6}$/i;
 // Fighters made with the first creator are converted: same colors, powers and gear, new art
@@ -129,12 +129,22 @@ const customBack = (g, d, x, y, t, f) => {
 };
 // Weapon along +y from the hand
 // An original armored glove with one large crystal in a claw setting
-const drawRelic = (g, d, z) => {
-  const m = d.wc, k = d.bc, q = z * 1.2;
-  pg(g, [-q, -q * 1.9, q, -q * 1.9, q * .75, -q * .5, q * 1.05, q * .5, q * .4, q * 1.15, -q * .7, q, -q * 1.05, 0, -q * .75, -q * .5], m, 1.4);
-  pg(g, [-q * .8, -q * 1.7, -q * .15, -q * 1.7, -q * .3, -q * .7, -q * .55, -q * .7], mixHex(m, "#ffffff", .5), 0);
-  pg(g, [-q * 1.35, -q * 2.3, -q * .6, -q * 1.7, -q * 1, -q * 1.3], m, 1.2); pg(g, [q * 1.35, -q * 2.3, q * .6, -q * 1.7, q * 1, -q * 1.3], m, 1.2);
-  pg(g, [0, -q * .6, q * .62, 0, 0, q * .8, -q * .62, 0], k, 1.4); pg(g, [0, -q * .35, q * .25, 0, -q * .2, q * .1], mixHex(k, "#ffffff", .8), 0);
+// A full armored glove: cuff, knuckle plates, fingers, thumb, and six stones set into it
+const STONES = ["#b04aff", "#2f7bff", "#ff2a4a", "#ff8a1a", "#2ae06a"];
+const drawRelic = (g, d, z, t = 0, hot) => {
+  const m = d.wc, q = z * 1.34, hi = mixHex(m, "#ffffff", .5), lo = shade2(m, -.34), P = (a, c, o = 1.4) => pg(g, a.map((v) => v * q), c, o);
+  // Flared cuff running up the forearm
+  P([-1.25, -2.9, 1.25, -2.9, .82, -1.1, -.82, -1.1], m); P([-1.25, -2.9, 1.25, -2.9, 1.16, -2.45, -1.16, -2.45], hi, 0); P([-1.05, -2.1, 1.05, -2.1, .95, -1.75, -.95, -1.75], lo, 0);
+  P([-.95, -1.3, .95, -1.3, 1.15, .2, .95, .75, -.95, .75, -1.15, .2], m); P([-.85, -1.15, -.25, -1.15, -.4, .1, -.95, .2], hi, 0);
+  for (let i = 0; i < 4; i++) { const x = -1.02 + i * .52; P([x, .65, x + .5, .65, x + .46, 1.6, x + .06, 1.6], m, 1.2); P([x + .06, 1.05, x + .46, 1.05, x + .46, 1.22, x + .06, 1.22], lo, 0); }
+  P([1.0, -.75, 1.75, -.1, 1.55, .8, 1.1, .7, 1.2, 0], m, 1.2);
+  // Each stone is a square of whole pixels, so none gets smoothed away
+  const gem = (x, y, r, c) => {
+    const k = g.getTransform(), px = Math.round(k.a * x * q + k.c * y * q + k.e), py = Math.round(k.b * x * q + k.d * y * q + k.f), n = r > .4 ? 4 : 3;
+    if (hot || t % 90 < 8) bloom(g, x * q, y * q, q * (hot ? .8 : .5), c, .8);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#160d14"; g.fillRect(px - 2, py - 2, n + 2, n + 2); g.fillStyle = c; g.fillRect(px - 1, py - 1, n, n); g.fillStyle = "#ffffff"; g.fillRect(px - 1, py - 1, 1, 1); g.restore();
+  };
+  STONES.forEach((c, i) => i < 4 ? gem(-.77 + i * .52, .5, .27, c) : gem(1.42, .05, .27, c)); gem(0, -.45, .5, d.bc);
 };
 const q2 = (t) => (t % 3) * 4 - 4;
 const drawCard = (g, c, q) => { pg(g, [-8 * q, -12 * q, 8 * q, -12 * q, 8 * q, 12 * q, -8 * q, 12 * q], c, 1.8); pg(g, [-5 * q, -8.6 * q, 5 * q, -8.6 * q, 5 * q, 8.6 * q, -5 * q, 8.6 * q], "#fbf6ea", 0); pg(g, [0, -5 * q, 3.4 * q, 0, 0, 5 * q, -3.4 * q, 0], c, 0); };
