@@ -34,8 +34,38 @@ const dashOf = (f) => { const k = (f.c.custom || {}).dash; return DASHES[k] && k
 // Flying kinds: speed, climb, turn sharpness, fuel used per step
 const WINGS = { flight: [1.3, 4.2, .2, 1], rocket: [2.4, 6.4, .07, 2.2], blaze: [1.6, 4.6, .16, 1.5], energy: [1.7, 5, .45, 1.4], levitate: [.65, 2, .2, .45] };
 
+// Web swinging is its own trait. "Auto" gives it to anyone holding webs who has no other air power.
+const swings = (f) => { const m = f.c.custom; return !!m && (m.swing == "on" || m.swing == "auto" && (m.wp == "webshot" || m.wp == "webline") && (!airOf(f) || airOf(f) == "web")); };
+const ROPE_Y = -330, ROPE_MIN = 180, ROPE_MAX = 262, SWING_TOP = -132; // at full length the low point touches the ground
+const swingMove = (f, i, o, up) => {
+  const down = i.y > 0 && !f.downWas; f.downWas = i.y > 0;
+  if (!f.air) { f.web = null; f.sw = 3; f.downAt = -99; return; }
+  if (f.st == "hit" || f.st == "fall" || f.st == "down") { f.web = null; return; }
+  if (f.mv && f.st == "atk" && (f.mv.go || f.mv.rise || f.mv.leap || f.mv.travel)) return;
+  if (!f.web) {
+    if (!up || !(f.sw > 0)) return;
+    f.sw--;
+    const way = i.x || f.dir, x = clamp(f.x + way * 110, 60, SW - 60);
+    f.web = { x, y: ROPE_Y, len: clamp(Math.hypot(f.x - x, f.y - 70 - ROPE_Y), ROPE_MIN, ROPE_MAX), t: 360, c: f.c.custom.wc };
+    f.vx += way * 3; f.vy = Math.min(f.vy, 0); f.downAt = -99; S.move();
+    return;
+  }
+  const w = f.web;
+  if (down) { if (T - f.downAt < 18) { f.web = null; return; } f.downAt = T; }
+  if (--w.t <= 0) { f.web = null; return; }
+  // Up climbs the web, Down lets more out, left and right pump the swing
+  w.len = clamp(w.len + i.y * 3.2, ROPE_MIN, ROPE_MAX);
+  f.vx = clamp(f.vx * .995 + i.x * .34, -10, 10);
+  if ((f.x <= 32 && f.vx < 0) || (f.x >= SW - 32 && f.vx > 0)) f.vx *= -.6;
+  const nx = f.x + f.vx, ny = f.y + f.vy + .58 - 70, d = Math.hypot(nx - w.x, ny - w.y);
+  if (d > w.len) { f.vx = w.x + (nx - w.x) * w.len / d - f.x; f.vy = w.y + (ny - w.y) * w.len / d + 70 - f.y - .58; }
+  // Stay below the health bars
+  if (f.y + f.vy + .58 < SWING_TOP) f.vy = Math.max(0, SWING_TOP - f.y) - .58;
+  if (f.st == "jump") f.dir = o.x >= f.x ? 1 : -1;
+};
 const airMove = (f, i, o) => {
   const up = i.y < 0 && !f.upWas; f.upWas = i.y < 0;
+  if (swings(f)) return swingMove(f, i, o, up);
   const k = airOf(f);
   if (!k) return;
   if (!f.air) { f.mj = 0; f.web = null; f.cling = 0; f.board = false; if (WINGS[k] || k == "hover") f.fuel = Math.min(330, (f.fuel ?? 330) + 3); if (WINGS[k]) f.flying = false; return; }
@@ -166,7 +196,7 @@ const moveFx = (g, f) => {
   const y = f.y + FL, x = f.x;
   if (f.trail) for (const p of f.trail) flame(g, p.x, p.y + FL + 14, 4 + p.t * .25, 10 + p.t * .7, { c1: moveColor(f, AIRS, "blaze"), c2: "#ffd23a" }, p.x);
   const k = airOf(f), c = k && moveColor(f, AIRS, k);
-  if (f.web) { line(g, [f.web.x, f.web.y + FL, x + f.dir * 14, y - 92], "#160d14", 4); line(g, [f.web.x, f.web.y + FL, x + f.dir * 14, y - 92], c, 2); for (const s of [-1, 0, 1]) line(g, [f.web.x, f.web.y + FL, f.web.x + s * 26, f.web.y + FL - 16], c, 1.5); }
+  if (f.web) { line(g, [f.web.x, f.web.y + FL, x + f.dir * 14, y - 92], "#160d14", 4); line(g, [f.web.x, f.web.y + FL, x + f.dir * 14, y - 92], f.web.c || c, 2); for (const s of [-1, 0, 1]) line(g, [f.web.x, f.web.y + FL, f.web.x + s * 26, f.web.y + FL - 16], f.web.c || c, 1.5); }
   if (f.board) { bloom(g, x, y + 8, 46, c, .7); pg(g, [x - 46, y - 1, x + 38, y - 1, x + 52, y - 7, x + 40, y + 8, x - 36, y + 8], c, 2); pg(g, [x - 30, y + 1, x + 30, y + 1, x + 24, y + 4, x - 24, y + 4], "#ffffff", 0); }
   if (f.flying && k == "rocket") for (const q of [-9, 9]) { g.save(); g.translate(x + q, y - 8); g.scale(1, -1); flame(g, 0, 0, 8, 44, { c1: c, c2: "#ffe88a" }, q); g.restore(); }
   if (f.flying && (k == "flight" || k == "energy" || k == "levitate")) { if (k == "levitate") for (let n = 0; n < 3; n++) ringAt(g, x, y + 10 + n * 9 + Math.sin(T * .1 + n) * 3, 30 - n * 6, 6, c, 2); else if (k == "energy") { bloom(g, x, y - 60, 76, c, .55); ringAt(g, x, y + 4, 34, 9, c, 3, T * .2, T * .2 + 4.6); } else for (let n = 0; n < 3; n++) line(g, [x - f.vx * 4 - 22 + n * 20, y - 96 + n * 26, x - f.vx * 11 - 22 + n * 20, y - 96 + n * 26 - f.vy * 6], c, 2); }

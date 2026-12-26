@@ -293,7 +293,9 @@ function mstep2(f) {
   if (on && m.re && !m.none && (m.multi ? f.hit < m.multi && (t - m.s) % m.ev == 0 : !f.hit)) {
     const dx = (o.x - f.x) * f.dir, top = o.y - (o.st == "crouch" ? 72 : 112) * o.c.s, re = m.re * (m.re > 200 ? 1 : f.c.s) + 16 * o.c.w;
     if (dx > -14 && dx < re && reachOk(f, o, m, dx) && (m.ray && f.air || o.y > f.y - m.y1 && top < f.y - m.y0)) {
-      const r = hurt2(f, o, m, f.x + f.dir * Math.min(dx, m.re * 0.8), clamp(f.y - (m.y0 + m.y1) / 2, o.y - 105, o.y - 20));
+      // Hitting at speed off a web is a heavier blow that knocks the rival down
+      const fast = f.web && !m.sup && Math.abs(f.vx) > 5 && swings(f);
+      const r = hurt2(f, o, fast ? { ...m, d: m.d * 1.35, la: m.la || -9, kb: (m.kb || 4) + 3 } : m, f.x + f.dir * Math.min(dx, m.re * 0.8), clamp(f.y - (m.y0 + m.y1) / 2, o.y - 105, o.y - 20));
       if (r) {
         f.hit++;
         if (m.sup && f.hit == m.multi) o.air || (o.air = true, o.y = -1, o.vy = -8, o.st = "fall", o.vx = f.dir * 6);

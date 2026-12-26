@@ -126,7 +126,9 @@ const Ed = (() => {
     },
     move: () => {
       const pick = (table, key) => el("div", { className: "cards" }, OPTS[key].map((k) => btn([table[k][0], el("small", {}, table[k][1])], () => { change(() => { M1()[key] = k; }); draw(); }, { id: "v-" + key + "-" + k, "aria-pressed": M1()[key] == k })));
+      const SWING = { auto: ["With webs", "Swing whenever web blasters or web strings are equipped."], on: ["Always", "Swing even without a web weapon. Replaces the air power."], off: ["Never", "No swinging."] };
       return [el("p", {}, "These do not use Special slots. Pick one of each, then press Test."),
+        el("h3", {}, "Trait: web swinging"), el("p", {}, "Jump, then press Up again to catch a web. Left and right swing, Up climbs, Down lowers, tap Down twice to let go. Attack while swinging; a fast hit knocks the rival down."), pick(SWING, "swing"),
         el("h3", {}, "In the air: jump, then use Up"), pick(AIRS, "air"), el("h3", {}, "Double-tap left or right"), pick(DASHES, "dash"),
         el("h3", {}, "Effect color"), el("label", { className: "csl" }, el("span", {}, "Movement color"), el("input", { type: "color", id: "mv-color", value: M1().mvc || "#60e8ff", oninput: (e) => change(() => { M1().mvc = e.target.value; }, "mvc") })),
         el("div", { className: "crow" }, btn("Use normal colors", () => { change(() => { M1().mvc = ""; }); draw(); }, { id: "mv-reset" }))];
@@ -169,7 +171,7 @@ const Ed = (() => {
       const glow = ["saber", "relic", "staff", "baton"].includes(w) ? [mcolor(w == "saber" ? "Blade color" : w == "relic" ? "Crystal color" : "Energy color", "bc")] : [];
       const gun = w == "none" || WEAPONS[w][5];
       const card = w == "cards" ? [mcolor("Card color", "card"), el("p", {}, "Light throws a card. Every third throw in a row fans out into three. Heavy still hits by hand.")] : [];
-      const web = w == "webshot" || w == "webline"; if (web) return [...row("Weapon", "wp", (v) => WEAPONS[v][0]), ...side, el("p", {}, w == "webshot" ? "Heavy fires a web that snares the rival and slows them. Light still punches." : "Light and Heavy lash out from far away and snare the rival."), mcolor("Web color", "wc")];
+      const web = w == "webshot" || w == "webline"; if (web) return [...row("Weapon", "wp", (v) => WEAPONS[v][0]), ...side, el("p", {}, w == "webshot" ? "Heavy fires a web that snares the rival and slows them. Light still punches. Jump, then press Up again to swing." : "Light and Heavy lash out from far away and snare the rival. Jump, then press Up again to swing."), mcolor("Web color", "wc")];
       const make = gun || w == "relic" ? [] : [el("h3", {}, "Material"), el("div", { className: "crow" }, OPTS.wmat.map((k) => btn(WMATS[k][0], () => { change(() => { M1().wmat = k; M1().wc = WMATS[k][1]; }); draw(); }, { id: "m-wmat-" + k, "aria-pressed": M1().wmat == k }))), ...(w == "saber" || w == "arms" || w == "rings" ? [] : row("Shape", "wshape", (v) => WSHAPES[v])),
         el("p", {}, "Three Light attacks in a row end in this weapon's own finisher.")];
       return [...row("Weapon", "wp", (v) => WEAPONS[v][0]), ...pair, ...side, ...card, ...glow, ...make, ...(w == "none" ? [] : [el("p", {}, WEAPONS[w][5] == 6 ? "" : WEAPONS[w][5] ? "Heavy fires. Light still punches." : "Light and Heavy swing it. Longer weapons reach farther, heavier ones hit harder but slower."), ...row("Element", "el", (v) => ELEM[v][0]), el("p", {}, { plain: "No extra effect.", fire: "Burns the rival for a moment.", bolt: "The rival recovers slower.", water: "Splashes and shoves the rival back.", ice: "The rival walks slower." }[M1().el]), mcolor("Metal color", "wc")])]; },
