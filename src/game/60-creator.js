@@ -6,7 +6,7 @@ const POWERS = Object.fromEntries(Object.entries(ABILITIES).filter(([, a]) => !a
 const PASSIVE = ["fly", "speed", "strong", "tough", "heal", "energy"], ACTIVE = Object.keys(POWERS).filter((k) => !PASSIVE.includes(k));
 const SPELLKEYS = ACTIVE.filter((k) => ABILITIES[k].magic), RINGKEYS = ACTIVE.filter((k) => ABILITIES[k].ring), ELEMKEYS = ACTIVE.filter((k) => ABILITIES[k].elem), GADKEYS = ACTIVE.filter((k) => ABILITIES[k].gad), HUMKEYS = ACTIVE.filter((k) => ABILITIES[k].hum), FORMKEYS = ACTIVE.filter((k) => ABILITIES[k].form);
 const SLOT = ["Special", "Forward + Special", "Down + Special", "Back + Special", "Air: Special", "Air: Forward + Special", "Air: Down + Special", "Air: Back + Special"];
-const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3], bow: ["Bow and arrow", 0, 1, 0, 0, 4], katana: ["Katana", 34, 1.22, 0, 1], saber: ["Energy sword", 34, 1.25, 0, 1], relic: ["Six-stone gauntlet", 0, 1, 0, 0, 5], rings: ["Ten iron rings", 14, 1.15, 0, 0], cards: ["Throwing cards", 0, 1, 0, 0, 6], staff: ["Energy staff", 50, 1.12, 1, 2], baton: ["Shock baton", 16, 1.1, 0, 0], knife: ["Knife", 6, .95, -2, -3], claws: ["Claws", 10, 1.05, -1, -2], arms: ["Mechanical arms", 42, 1.15, 2, 3], webshot: ["Web blasters", 0, 1, 0, 0, 7], webline: ["Web strings", 50, 1.05, 0, 2] };
+const WEAPONS = { none: ["Bare hands"], sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3], bow: ["Bow and arrow", 0, 1, 0, 0, 4], katana: ["Katana", 34, 1.22, 0, 1], saber: ["Energy sword", 34, 1.25, 0, 1], relic: ["Six-stone gauntlet", 0, 1, 0, 0, 5], rings: ["Ten iron rings", 14, 1.15, 0, 0], cards: ["Throwing cards", 0, 1, 0, 0, 6], staff: ["Energy staff", 50, 1.12, 1, 2], baton: ["Shock baton", 16, 1.1, 0, 0], knife: ["Knife", 6, .95, -2, -3], claws: ["Claws", 10, 1.05, -1, -2], arms: ["Mechanical arms", 42, 1.15, 2, 3], webshot: ["Web blasters", 0, 1, 0, 0, 7], webline: ["Web strings", 50, 1.05, 0, 2], blaster: ["Laser blaster", 0, 1, 0, 0, 8] };
 // Weapons that can be carried one or two at a time
 const PAIRED = { katana: 1, saber: 1, sword: 1, knife: 1, baton: 1, claws: 1 };
 const ELEM = { plain: ["Plain", ""], fire: ["Flaming", "#ff7a1f"], bolt: ["Electric", "#5ad0ff"], ice: ["Ice", "#a8f0ff"], water: ["Water", "#2f9bff"] };
@@ -23,7 +23,7 @@ const OPTS = { swing: ["auto", "on", "off"], hand: ["right", "left"], style: Obj
 // Effects the player can recolor: [key, label, normal color]
 const PCOLORS = [["laser", "Laser vision", "#ff2a2a"], ["chest", "Chest blast", ""], ["fists", "Fist blasts", ""], ["fire", "Fireball", "#ff7a1f"], ["ice", "Ice breath", "#a8f0ff"], ["bolt", "Lightning strike", "#5ad0ff"], ["water", "Water blast", "#2f9bff"], ["tide", "Tidal wave", "#2f9bff"], ["super", "Super move", ""], ["weapon", "Weapon shots and glow", ""]];
 // A saved fighter: look (appearance only) and moves (combat only). Neither affects the other.
-const NEWMOVES = () => ({ swing: "auto", hand: "right", style: "balanced", pw: ["laser", "fists", "chest"], su: "beam", orig: "hands", sfin: "burst", fx: "flames", glow: "#38c8ff", wp: "none", el: "plain", wc: "#cfd8e6", shield: "none", s1: "#b3272f", s2: "#f0e6c8", em: "bolt", sz: 1, school: "arcane", mc1: "", mc2: "", glowAmt: 1, ring: "determination", rc1: "", rc2: "", rglow: 1, ecol: {}, eglow: 1, pcol: {}, fc: {}, fc2: {}, ffx: {}, wmat: "steel", wshape: "standard", gc: "", card: "#e83a9a", gtrail: "spark", air: "none", dash: "none", mvc: "", wq: 1, bc: "#30d0ff", ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1][0]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1][0]])) });
+const NEWMOVES = () => ({ laser: "#ff3040", swing: "auto", hand: "right", style: "balanced", pw: ["laser", "fists", "chest"], su: "beam", orig: "hands", sfin: "burst", fx: "flames", glow: "#38c8ff", wp: "none", el: "plain", wc: "#cfd8e6", shield: "none", s1: "#b3272f", s2: "#f0e6c8", em: "bolt", sz: 1, school: "arcane", mc1: "", mc2: "", glowAmt: 1, ring: "determination", rc1: "", rc2: "", rglow: 1, ecol: {}, eglow: 1, pcol: {}, fc: {}, fc2: {}, ffx: {}, wmat: "steel", wshape: "standard", gc: "", card: "#e83a9a", gtrail: "spark", air: "none", dash: "none", mvc: "", wq: 1, bc: "#30d0ff", ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1][0]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1][0]])) });
 const NEWC = () => ({ v: 2, name: "New hero", look: NEWLOOK(), moves: NEWMOVES() });
 const HEX = /^#[0-9a-f]{6}$/i;
 // Fighters made with the first creator are converted: same colors, powers and gear, new art
@@ -67,7 +67,7 @@ const cleanC = (d) => {
   for (const k in FORMS) { if (m.fc && HEX.test(m.fc[k])) n.moves.fc[k] = m.fc[k]; if (m.fc2 && HEX.test(m.fc2[k])) n.moves.fc2[k] = m.fc2[k]; if (m.ffx && AURAS[m.ffx[k]]) n.moves.ffx[k] = m.ffx[k]; }
   for (const [k] of PCOLORS) if (m.pcol && HEX.test(m.pcol[k])) n.moves.pcol[k] = m.pcol[k];
   for (const k in ELEMS) for (const q of [1, 2]) if (m.ecol && HEX.test(m.ecol[k + q])) n.moves.ecol[k + q] = m.ecol[k + q];
-  for (const k of ["mc1", "mc2", "rc1", "rc2", "mvc", "gc", "card"]) if (HEX.test(m[k])) n.moves[k] = m[k];
+  for (const k of ["mc1", "mc2", "rc1", "rc2", "mvc", "gc", "card", "laser"]) if (HEX.test(m[k])) n.moves[k] = m[k];
   if (m.glowAmt >= .3 && m.glowAmt <= 1.8) n.moves.glowAmt = +m.glowAmt;
   return n;
 };
@@ -95,7 +95,7 @@ const slotPick = (act, i, air) => (air && act[4 + i]) || act[i] || (act.length <
 // Every input and what it does, for the creator and the in-fight list
 const buttonList = (m) => {
   const s = slotsOf(m), w = WEAPONS[m.wp], gun = m.wp != "none" && w[5], nm = (i) => s[i] ? ABILITIES[s[i]].n : "Also " + ABILITIES[slotPick(s, i % 4, i > 3)].n;
-  return [["Light", gun == 6 ? "Throw a card" : m.wp == "none" || gun ? "Punch" : w[0] + " swing"], ["Heavy", gun == 7 ? "Web shot" : gun && gun != 6 ? w[0] + " shot" : m.wp == "none" || gun ? "Heavy hit" : w[0] + " heavy swing"],
+  return [["Light", gun == 8 ? "Laser blast" : gun == 6 ? "Throw a card" : m.wp == "none" || gun ? "Punch" : w[0] + " swing"], ["Heavy", gun == 8 ? "Big laser blast" : gun == 7 ? "Web shot" : gun && gun != 6 ? w[0] + " shot" : m.wp == "none" || gun ? "Heavy hit" : w[0] + " heavy swing"],
     ["Down + Heavy", "Launcher"], ...SLOT.map((n, i) => [n, nm(i), i]), ["Super", SUPERS[m.su]], ["Tag", "Swap partner"], ["Light + Heavy", "Throw"], ["Hold away", "Block"]];
 };
 // Size and reach are the same for every custom fighter, whatever they look like
@@ -168,6 +168,12 @@ const drawWeapon = (g, d, t, f) => {
     // A shooter strapped to the wrist, with the nozzle under the palm
     pg(g, [-6.4, -12, 6.4, -12, 6, -4, -6, -4], "#2a2f3e", 1.4); pg(g, [-6.4, -10, 6.4, -10, 6.4, -7.6, -6.4, -7.6], m, 0); pg(g, [-3, -4, 3, -4, 2, 4, -2, 4], "#8a93a8", 1.2); g.fillStyle = m; g.fillRect(-1.4, 3, 2.8, 3);
     if (f.st == "atk" && f.mv && f.mv.sh && f.mv.sh.kind == "web") line(g, [0, 6, 0, 24], m, 2.4); g.restore(); return;
+  }
+  if (w == "blaster") {
+    const c = d.laser;
+    pg(g, [-5, -10, 5, -10, 6, 22, -5, 22], "#4a5268"); pg(g, [-3.4, -8, -.6, -8, -.6, 20, -3.4, 20], "#aab4cc", 0); pg(g, [5, -7, 14, -10, 15, -3, 6, 3], "#2a2f3e"); pg(g, [-4, 22, 5, 22, 4, 30, -3, 30], "#8a93a8", 1.2);
+    g.fillStyle = c; for (let i = 0; i < 3; i++) g.fillRect(-1, 2 + i * 6, 6, 3.4); g.fillRect(-2, 29, 5, 4);
+    if (f.st == "atk" && f.mv && f.mv.sh && f.mv.sh.kind == "laser") bloom(g, 0, 33, 13, c, .9); g.restore(); return;
   }
   if (w == "webline") {
     const hot = f.st == "atk", L2 = hot ? 26 : 40;
@@ -291,6 +297,8 @@ const tune = (f, m) => {
     // Web blasters fire a glob that snares; web strings lash at range and snare too
     if (W0[5] == 7) { if (m == M.H || m == M.FH || m == M.AH) n = { ...m, s: 7, a: 6, r: 14, re: 0, w: "cast", p: "cast", keep: 1, sh: { vx: 14, vy: 0, r: 10, d: 34, life: 55, kind: "web", n: 1, el: "web", c: d.wc } }; }
     else if (d.wp == "webline") n = { ...m, re: m.re + W0[1], d: m.d * W0[2], r: m.r + 2, y0: m.y0 - 6, y1: m.y1 + 10, el: "web", col: d.wc, p: m == M.L || m == M.H || m == M.FH ? "swing" : m.p };
+    // Laser blaster: every Light or Heavy press fires exactly one bolt
+    else if (W0[5] == 8) { const big = m == M.H || m == M.FH || m == M.AH; if (big || m == M.L || m == M.CL || m == M.AL) n = { ...m, s: big ? 8 : 3, a: big ? 5 : 3, r: big ? 18 : 10, re: 0, w: "cast", p: "cast", keep: 1, sh: { vx: big ? 15 : 17, vy: 0, r: big ? 11 : 7, d: big ? 50 : 24, life: 60, kind: "laser", n: 1, low: m == M.CL, el, c: d.laser } }; }
     // Cards are thrown with Light; every third throw in a row fans out. Heavy still hits by hand.
     else if (W0[5] == 6) { if (m == M.L || m == M.CL || m == M.AL) { const fan = (f.thrown = (f.thrown || 0) + 1) % 3 == 0; n = { ...m, s: 4, a: 4, r: fan ? 16 : 10, re: 0, w: "cast", p: "jab", keep: 1, sh: { vx: 13, vy: m == M.AL ? 5 : 0, r: 9, d: fan ? 22 : 30, life: 60, kind: "card", n: fan ? 3 : 1, fan: fan ? 1.7 : 0, low: m == M.CL, el, c: d.card } }; } }
     else if (W0[5]) { if (m == M.H || m == M.FH || m == M.AH) { const q = W0[5]; n = { ...m, s: 7, a: q == 1 ? 6 : 14, r: 14, re: 0, w: "cast", p: "cast", keep: 1, sh: q == 5 ? { vx: 9, vy: 0, r: 18, d: 78, life: 80, kind: "blast", n: 1, gap: 4, el, c: d.bc } : q == 4 ? { vx: 14, vy: 0, r: 8, d: 72, life: 70, kind: "arrow", n: 1, gap: 4, el, c: col } : { vx: q == 3 ? 15 : 12, vy: 0, r: 7, d: q == 3 ? 34 : q == 2 ? 36 : 62, life: 60, kind: "bullet", n: q == 1 ? 1 : q, gap: 4, el, c: col } }; if (q == 4) n.s = 11; } }
@@ -353,6 +361,7 @@ const newShots = (g, p, d) => {
   if (k == "tide") { g.scale(d, 1); const q = Math.sin(t * .3) * 3; for (const [z, c] of [[1, p.tint ? mixHex(p.tint, "#000000", .45) : "#14508f"], [.82, p.tint || "#2f9bff"], [.55, p.tint ? mixHex(p.tint, "#ffffff", .5) : "#8fd8ff"]]) { g.fillStyle = c; g.beginPath(); g.moveTo(-r * 2.2, r * 1.1); g.quadraticCurveTo(-r * .9, r * .8, -r * .5 * z, -r * 1.2 * z + q); g.quadraticCurveTo(r * .5 * z, -r * 1.9 * z + q, r * 1.3 * z, -r * .7 * z); g.quadraticCurveTo(r * .5 * z, -r * .8 * z, r * .7 * z, -r * .15 * z); g.quadraticCurveTo(r * 1.2 * z, r * .5, r * z, r * 1.1); g.closePath(); g.fill(); } for (let i = 0; i < 5; i++) orb3(g, r * (.2 + i * .25), -r * (1.25 - i * .16) + q + Math.sin(t * .6 + i) * 3, 3.6, "#e8fbff"); return true; }
   if (k == "magic") { magicShot(g, p, d); return true; }
   if (k == "web") { g.scale(d, 1); g.lineCap = "round"; for (const [w, c] of [[4.4, "#160d14"], [2, p.c]]) { line(g, [-r * 4.6, Math.sin(t * .6) * 3, -r, 0], c, w); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + t * .1; line(g, [0, 0, Math.cos(a) * r * 1.5, Math.sin(a) * r * 1.5], c, w * .8); } } g.strokeStyle = p.c; g.lineWidth = 1.6; for (const q of [.55, 1.05]) { g.beginPath(); for (let i = 0; i <= 8; i++) { const a = i * TAU / 8 + t * .1; g.lineTo(Math.cos(a) * r * q, Math.sin(a) * r * q); } g.stroke(); } return true; }
+  if (k == "laser") { g.rotate(Math.atan2(p.vy, p.vx)); bloom(g, 0, 0, r * 4, p.c, .8); for (const [w, h, c] of [[r * 4.2, r * .9, p.c], [r * 3.2, r * .36, "#ffffff"]]) { g.fillStyle = c; g.beginPath(); g.ellipse(-r, 0, w, h, 0, 0, TAU); g.fill(); } return true; }
   if (k == "card") { g.rotate(p.t * .45 * d); drawCard(g, p.c, 1); bloom(g, 0, 0, 24, p.c, .7); }
   else if (k == "arrow") { g.rotate(Math.atan2(p.vy, p.vx)); line(g, [-26, 0, 8, 0], "#160d14", 5); line(g, [-26, 0, 8, 0], "#c8955a", 2.4); pg(g, [6, -6, 20, 0, 6, 6], p.c, 1.4); for (const q of [-1, 1]) pg(g, [-28, 0, -20, q * 7, -14, 0], p.c, 1); if (p.el) { bloom(g, 12, 0, 22, p.c, .8); for (let i = 1; i < 4; i++) mote(g, -26 - i * 9, Math.sin(t * .6 + i) * 3, 4 - i * .8, "diamond", p.c); } return true; }
   if (k == "bullet") { g.rotate(Math.atan2(p.vy, p.vx)); pg(g, [-16, -2.4, 4, -3.4, 10, 0, 4, 3.4, -16, 2.4], p.c, 1); pg(g, [-6, -1.2, 7, 0, -6, 1.2], "#fff", 0); return true; }
