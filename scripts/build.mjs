@@ -21,6 +21,7 @@ export function build() {
   for (const f in files) hash.update(files[f]);
   for (const f of assets) hash.update(readFileSync(root + "public/" + f));
   const version = hash.digest("hex").slice(0, 10);
+  files["game.js"] = files["game.js"].replace("__BUILD__", version.slice(0, 6));
   // The photo reader (vision/) is large, so devices only download it when someone first uses a photo.
   const vision = createHash("sha256");
   for (const f of assets) if (f.startsWith("vision/")) vision.update(readFileSync(root + "public/" + f));

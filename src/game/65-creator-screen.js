@@ -1,5 +1,6 @@
 // The fighter creator screen: photo, part pickers, colors, undo, compare, touch and controller control.
 const setMode = (m) => { mode = m; };
+const BUILD_ID = "__BUILD__";
 const Ed = (() => {
   const root = $("cr"), pane = $("cpane"), pv = $("cpv"), ref = $("cref");
   const LOOKTABS = [["outfits", "Outfits"], ["photo", "Photo"], ["face", "Face"], ["eyes", "Eyes"], ["hair", "Hair"], ["body", "Body"], ["top", "Clothes"], ["arms", "Arms"], ["legs", "Legs"], ["gear", "Gear"]], MOVETABS = [["buttons", "Buttons"], ["powers", "● Powers"], ["magic", "● Magic"], ["rings", "● Rings"], ["elements", "● Elements"], ["gadgets", "● Gadgets"], ["force", "● Force"], ["shielder", "● Shields"], ["blade", "● Swords"], ["archer", "● Archery"], ["shifter", "● Shapeshift"], ["brute", "● Brute"], ["speed", "● Speedster"], ["human", "● Superhuman"], ["forms", "● Forms"], ["style", "Style"], ["move", "Movement"], ["super", "Super"], ["weapon", "Weapon"], ["shield", "Shield"], ["fx", "Effects"]];
@@ -248,7 +249,13 @@ const Ed = (() => {
     if (!editing) return; if (top && !busy) say3(""); const f = document.activeElement?.id, y = top ? 0 : pane.scrollTop, tabs = mode == "look" ? LOOKTABS : mode == "moves" ? MOVETABS : []; jobs = []; if (tabs.length && !tabs.some((t) => t[0] == tab)) tab = tabs[0][0];
     $("cmode").replaceChildren(...[["fighters", "Fighters"], ["look", "Look"], ["moves", "Moves"]].map(([k, n]) => btn(n, () => { mode = k; armed = -1; draw(true); }, { id: "h-" + k, "aria-pressed": mode == k })));
     $("ctabs").hidden = !tabs.length; $("ctabs").replaceChildren(...tabs.map(([k, n]) => btn(n, () => { tab = k; bslot = -1; draw(true); }, { role: "tab", id: "b-" + k, "aria-selected": tab == k })));
-    pane.replaceChildren(...(mode == "fighters" ? fightersPane() : [...(mode == "moves" ? slotBar() : []), ...PANES[tab]()]).filter((v) => v != null)); if (mode == "moves") badge(); pane.scrollTop = y; tools(); showRef(); $("b-" + tab)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // A tab that fails says why instead of coming up empty
+    try { pane.replaceChildren(...(mode == "fighters" ? fightersPane() : [...(mode == "moves" ? slotBar() : []), ...PANES[tab]()]).filter((v) => v != null)); if (mode == "moves") badge(); }
+    catch (e) { pane.replaceChildren(el("p", {}, "This tab hit a problem. Send a screenshot of this message: " + tab + ": " + e.message)); }
+    pane.append(el("p", { className: "ver" }, "Version " + BUILD_ID));
+    // Only the list itself scrolls: put back anything a phone browser has nudged out of place
+    for (const q of [root, root.querySelector(".cbody"), root.querySelector(".cside")]) q.scrollTop = 0;
+    pane.scrollTop = y; tools(); showRef(); $("b-" + tab)?.scrollIntoView({ block: "nearest", inline: "nearest" });
     if (f && document.activeElement?.id != f) { const e = $(f); if (e && root.contains(e) && !e.disabled) e.focus({ preventScroll: true }); else if (root.classList.contains("pad")) (pane.querySelector("button:not(:disabled),input") || $("cdone")).focus(); }
   };
   // ----- controller and arrow keys: move to the nearest control in that direction -----
