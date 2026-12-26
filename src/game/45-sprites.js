@@ -206,6 +206,16 @@ const paintSprite = (c, p, t, f) => {
   // Blended edge pixels take the colour of a flat neighbour
   for (const i of solid) if (m.get(d[i]) < 5) { let best = 1e9, bc = d[i]; const v = d[i]; for (const k of [-1, 1, -SPW, SPW]) { const q = d[i + k]; if (!q || (m.get(q) || 0) < 5) continue; const e = Math.abs((q & 255) - (v & 255)) + Math.abs((q >> 8 & 255) - (v >> 8 & 255)) + Math.abs((q >> 16 & 255) - (v >> 16 & 255)); if (e < best) { best = e; bc = q; } } d[i] = bc; }
   const paint1 = (h) => { const v = h[0] == "#" ? parseInt(h.slice(1), 16) : h.match(/\d+/g).reduce((a, b) => a * 256 + +b, 0); return (0xff000000 | (v & 255) << 16 | v & 0xff00 | v >> 16) >>> 0; };
+  // Scraps of a lower layer poking out by a pixel or two flicker as the fighter moves: fold them in
+  const seen = o.n; seen.fill(0);
+  for (const i of solid) if (!seen[i]) {
+    const v = d[i], part = [i]; seen[i] = 1;
+    for (let h = 0; h < part.length; h++) for (const k of [-1, 1, -SPW, SPW]) { const q = part[h] + k; if (!seen[q] && d[q] === v) { seen[q] = 1; part.push(q); } }
+    if (part.length > 3) continue;
+    let best = 0, most = 0; const near = new Map();
+    for (const p of part) for (const k of [-1, 1, -SPW, SPW]) { const c = d[p + k]; if (c && c !== v) { const t2 = (near.get(c) || 0) + 1; near.set(c, t2); if (t2 > most) { most = t2; best = c; } } }
+    if (best) for (const p of part) d[p] = best;
+  }
   for (const e of eyeQ) if (e.px) {
     // Custom faces: every detail turns with the head and only lands on face pixels
     const ok = new Set(e.on.map(paint1)), pal = {}, done = new Set(), k = (e.turn + 4) % 4; for (const c in e.pal) pal[c] = paint1(e.pal[c]);

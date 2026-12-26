@@ -324,7 +324,7 @@ const coatFront = (g, L, hy, B, wind, F, K, o, T) => {
   const [drop] = COATS[L.coat]; if (!drop) return;
   const C = L.col, y = Math.min(-5, hy * (1 - drop)), w = Math.max(wind, -3), k = clamp((y - hy) / -hy, 0, 1);
   for (const [s, leg, x0] of [[-1, K, -o], [1, F, o]]) {
-    const at = x0 + (k < .5 ? leg[0] * k * 2 : leg[0] + (leg[2] - leg[0]) * (k - .5) * 2), ex = at + s * 9 - (s < 0 ? w * drop : w * drop * .3);
+    const at = clamp(x0 + (k < .5 ? leg[0] * k * 2 : leg[0] + (leg[2] - leg[0]) * (k - .5) * 2), -B - 9, B + 9), ex = at + s * 9 - (s < 0 ? w * drop : w * drop * .3);
     pg(g, [s * (B + 1), hy - 7, s * 3, hy - 7, at + s * 1, y - 3, ex, y + (s < 0 ? 1 : -1)], s < 0 ? shade22(C.coat) : C.coat, 1.8);
     g.strokeStyle = C.coat2; g.lineWidth = 2; g.beginPath(); g.moveTo(s * 3, hy - 6); g.lineTo(at + s * 1, y - 4); g.lineTo(ex, y + (s < 0 ? 0 : -2)); g.stroke();
   }
@@ -466,6 +466,7 @@ const drawCustom = (g, c, p, t, f) => {
     pg(g, [-S, -N * .72, -S * .46, -N * .62, -B * .5, -N * .2, -B * .8, 8, -S, 8], Y, 0); pg(g, [S, -N * .72, S * .66, -N * .6, B * .62, -N * .2, B * .86, 8, S, 8], shade2(Y, -.3), 0);
     pg(g, [-S * .7, -N * .94, -S * .34, -N - 2, B * .8, -N * .2, B * .5, -N * .08], C.belt, 1); pg(g, [-S * .3, -N - 8, S * .62, -N - 8, S * .5, -N * .9, -S * .2, -N * .9], shade22(Z), 1.2); orb3(g, -S * .56, -N * .9, 3.4, Y);
   }
+  if (plate) { pg(g, [-B * .86, -N * .36, B * .8, -N * .36, B * .98, 0, -B * .98, 0], shade22(C.armor), 1.2); pg(g, [-B * .7, -N * .2, B * .66, -N * .2, B * .66, -N * .16, -B * .7, -N * .16], shade2(C.armor, .3), 0); }
   if (chest) { const e = C.armor; pg(g, [-S * .84, -N * .98, S * .84, -N * .98, S * .8, -N * .52, B * .3, -N * .28, -B * .5, -N * .32, -S * .8, -N * .54], e, 1.4); pg(g, [-S * .66, -N * .9, -1, -N * .9, -2, -N * .56, -S * .6, -N * .6], shade2(e, .38), 0); pg(g, [S * .3, -N * .9, S * .74, -N * .9, S * .7, -N * .56, S * .24, -N * .4], shade2(e, -.36), 0); }
   const a = C.armor;
   if (L.armor == "tactical") { pg(g, [-S * .8, -N * .94, -S * .4, -N - 4, -S * .2, -N * .72, S * .5, -N * .72, S * .66, -N - 4, S * .86, -N * .9, B * .96, -3, -B * .96, -3], a, 1.8); for (const x of [-.7, -.14, .42]) pg(g, [B * x, -N * .34, B * x + B * .46, -N * .34, B * x + B * .46, -N * .1, B * x, -N * .1], shade22(a), 1.4); g.fillStyle = shade2(a, .4); g.fillRect(-S * .6, -N * .6, S * 1.2, 2.4); }
