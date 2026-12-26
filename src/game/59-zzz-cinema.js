@@ -1,0 +1,148 @@
+// Phase 8: cinematic supers. Each one is data: a color, hit times, a picture, and sometimes a twist.
+
+const FINISHES = { burst: "Burst", shock: "Shockwave", embers: "Embers", shards: "Shards", none: "None" };
+const cmid = (q) => [q.x, q.y + FL - 62];
+const veil = (g, c, a) => { g.globalAlpha *= a; g.fillStyle = c; g.fillRect(cam - 200, -200, VW + 400, 800); g.globalAlpha /= a; };
+const cglow = (g, x, y, r, c, a = 1) => bloom(g, x, y, r, c, a * g.globalAlpha);
+const prog = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const rift = (g, x, y, rx, ry, c, t, dark = "#07040f") => { cglow(g, x, y, Math.max(rx, ry) * 1.6, c, .8); g.fillStyle = dark; g.beginPath(); g.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), 0, 0, TAU); g.fill(); for (let i = 0; i < 3; i++) ringAt(g, x, y, rx * (1 - i * .24), ry * (1 - i * .24), i == 1 ? "#ffffff" : c, 2.6, t * .2 * (i % 2 ? -1 : 1) + i, t * .2 * (i % 2 ? -1 : 1) + i + 4.4); };
+const blastAt = (g, x, y, age, c, r = 46) => { if (age < 0 || age > 12) return; const k = age / 12; cglow(g, x, y, r * (1 + k), c, 1 - k); ringAt(g, x, y, r * k * 1.4, r * k * 1.4, "#ffffff", 4 * (1 - k) + .5); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + x; line(g, [x + Math.cos(a) * r * k, y + Math.sin(a) * r * k, x + Math.cos(a) * r * (k + .5), y + Math.sin(a) * r * (k + .5)], c, 3 * (1 - k) + .5); } };
+const titan = (g, x, y, d, c, up) => {
+  g.save(); g.translate(x, y); g.scale(d, 1);
+  pg(g, [-52, 0, -46, -70, -20, -70, -14, 0], "#4a4456", 3); pg(g, [14, 0, 20, -70, 46, -70, 54, 0], "#5a546a", 3);
+  pg(g, [-70, -66, -86, -170, -44, -214, 40, -214, 84, -168, 60, -66], "#6a6480", 3); pg(g, [-70, -168, -40, -204, 6, -204, -36, -150], "#8a84a0", 0);
+  pg(g, [-24, -210, -28, -252, 0, -266, 30, -252, 26, -210], "#6a6480", 3); g.fillStyle = c; g.fillRect(-12, -240, 13, 6); g.fillRect(10, -240, 13, 6); cglow(g, 5, -237, 34, c, .8);
+  orb3(g, 4, -140, 14, c); cglow(g, 4, -140, 46, c, .8);
+  const ax = 70 + up * 20, ay = -190 + (1 - up) * 150;
+  line(g, [62, -180, 96, -150 - up * 40, ax + 30, ay], "#160d14", 34); line(g, [62, -180, 96, -150 - up * 40, ax + 30, ay], "#6a6480", 27); pg(g, [ax + 4, ay - 26, ax + 56, ay - 22, ax + 60, ay + 26, ax + 8, ay + 30], "#8a84a0", 3);
+  g.restore();
+};
+const bigWeapon = (g, e, x, y, a, z) => {
+  const d0 = e.f.c.custom || {}, own = d0.wp && !["none", "relic", "claws", "arms", "rings", "cards"].includes(d0.wp) && !(WEAPONS[d0.wp] || [])[5];
+  g.save(); g.translate(x, y); g.rotate(a); g.scale(z, z); cglow(g, 0, 0, 30, e.st.c1, .7);
+  if (d0.wp == "cards") drawCard(g, d0.card, 1.2); else if (own) drawWeapon(g, d0, e.t, e.f);
+  else { pg(g, [-3, 4, 3, 4, 4, 32, 0, 40, -4, 32], "#dfe8f4", 1.6); pg(g, [-10, 0, 10, 0, 10, 5, -10, 5], e.st.c1, 1.4); pg(g, [-2.4, -12, 2.4, -12, 2.4, 0, -2.4, 0], "#4a3020", 1.4); }
+  g.restore();
+};
+
+// id: [name, color, reach, [[step, damage], ...], draw(g, e, target, color), twist(e, target, caster)]
+const CINE = {
+  banish: ["Dimensional banishment", "#b05aff", 200, [[18, 30], [40, 36], [60, 36], [92, 140]], (g, e, q, c) => {
+    veil(g, "#12002a", .55); const [x, y] = cmid(q), o = Math.min(prog(e.t, 0, 20), prog(e.life - e.t, 0, 14));
+    rift(g, e.x, y, 62 * o, 112 * o, c, e.t);
+    for (let i = 0; i < 6; i++) { const a = i * 1.05 + e.t * .06, r = 130 - (e.t * 3 + i * 22) % 120; line(g, [e.x + Math.cos(a) * r, y + Math.sin(a) * r, e.x + Math.cos(a + .5) * r * .5, y + Math.sin(a + .5) * r * .6], c, 3); }
+    blastAt(g, x, y, e.t - 92, c, 90); }, (e, q) => { if (e.t > 62 && e.t < 88) q.hideT = 2; }],
+  colossus: ["Giant constructs", "#4aff8a", 260, [[34, 66], [58, 66], [90, 110]], (g, e, q, c) => {
+    veil(g, "#001a0a", .4); g.globalCompositeOperation = "lighter"; g.globalAlpha *= .85;
+    for (const [at, dx] of [[34, -1], [58, 1]]) { const k = prog(e.t, at - 16, at), x = e.x + dx * (260 - 230 * k); if (e.t > at - 16 && e.t < at + 12) { line(g, [x + dx * 140, FL - 120, x + dx * 40, FL - 80], c, 30); pg(g, [x - 34, FL - 116, x + 34, FL - 122, x + 40, FL - 44, x - 30, FL - 40], c, 3); for (let i = 0; i < 4; i++) line(g, [x - dx * 36, FL - 106 + i * 18, x - dx * 8, FL - 104 + i * 18], "#ffffff", 3); } blastAt(g, x, FL - 80, e.t - at, c); }
+    if (e.t > 66) { const k = prog(e.t, 72, 90); g.save(); g.translate(e.x - e.dir * 130, FL - 10); g.rotate(e.dir * (-1.2 + k * 2.3)); line(g, [0, 0, 0, -170], c, 14); pg(g, [-52, -226, 52, -226, 52, -160, -52, -160], c, 3); pg(g, [-40, -216, 40, -216, 40, -206, -40, -206], "#ffffff", 0); g.restore(); }
+    blastAt(g, e.x, FL - 30, e.t - 90, c, 100); }],
+  tempest: ["Lightning storm", "#7ad8ff", 190, [[24, 34], [36, 34], [48, 34], [60, 34], [72, 34], [94, 72]], (g, e, q, c) => {
+    veil(g, "#040818", .6); for (let i = 0; i < 9; i++) orb3(g, e.x - 200 + i * 50, 20 + Math.sin(i * 2 + e.t * .05) * 10, 34, "#2a3048");
+    for (let i = 0; i < 6; i++) { const at = [24, 36, 48, 60, 72, 94][i], age = e.t - at; if (age >= -2 && age < 7) { const x = e.x + Math.sin(i * 4) * 36; bolt(g, x + Math.sin(i) * 60, 26, x, FL - 6, c, i == 5 ? 9 : 4, 46); blastAt(g, x, FL - 20, age, c); } }
+    for (let i = 0; i < 24; i++) { const x = cam + (i * 97 + e.t * 9) % VW, y = (i * 53 + e.t * 17) % FL; line(g, [x, y, x - 4, y + 14], "#9ab8e0", 1.4); } }],
+  comets: ["Flaming meteors", "#ff7a1f", 180, [[30, 44], [42, 44], [54, 44], [66, 44], [94, 100]], (g, e, q, c) => {
+    veil(g, "#220600", .45);
+    for (const [at, dx, r] of [[30, -40, 18], [42, 34, 20], [54, -8, 18], [66, 46, 22], [94, 0, 52]]) { const k = prog(e.t, at - (r > 40 ? 34 : 18), at), x = e.x + dx - e.dir * (1 - k) * 230, y = FL - 30 - (1 - k) * 330; if (k > 0 && k < 1) { for (let i = 5; i > 0; i--) cglow(g, x - e.dir * i * r * .5, y - i * r * .72, r * (2.2 - i * .24), i > 2 ? "#ff2a10" : c, .7); orb3(g, x, y, r, "#8a3a20"); orb3(g, x + e.dir * r * .2, y + r * .2, r * .45, "#ffd04a"); } blastAt(g, e.x + dx, FL - 24, e.t - at, c, r * 2.2); } }],
+  portals: ["Portal barrage", "#ffb02a", 170, [[24, 26], [32, 26], [40, 26], [48, 26], [56, 26], [64, 26], [72, 26], [92, 80]], (g, e, q, c) => {
+    veil(g, "#100818", .4); const [x, y] = cmid(q);
+    for (let i = 0; i < 8; i++) { const at = i < 7 ? 24 + i * 8 : 92, a = i * 2.3 + .4, px = e.x + Math.cos(a) * 150, py = FL - 110 - Math.abs(Math.sin(a)) * 90, o = Math.min(prog(e.t, at - 20, at - 12), prog(at + 14 - e.t, 0, 8)); if (o <= 0) continue; rift(g, px, py, 30 * o, 30 * o, c, e.t + i * 7);
+      const k = prog(e.t, at - 8, at); if (k > 0 && e.t <= at + 2) { g.globalCompositeOperation = "lighter"; line(g, [px, py, lerp(px, x, k), lerp(py, y, k)], c, i == 7 ? 26 : 11); line(g, [px, py, lerp(px, x, k), lerp(py, y, k)], "#ffffff", i == 7 ? 11 : 4); g.globalCompositeOperation = "source-over"; } blastAt(g, x, y, e.t - at, c, 34); } }],
+  blink: ["Teleport combo", "#5affe0", 130, [[18, 36], [30, 36], [42, 36], [54, 36], [66, 36], [90, 96]], (g, e, q, c) => {
+    veil(g, "#001418", .45); const [x, y] = cmid(q);
+    for (let i = 0; i < 6; i++) { const at = i < 5 ? 18 + i * 12 : 90, age = e.t - at; if (age >= -3 && age < 14) { const a = [-.5, .7, -1.3, .2, 1.4, 1.57][i]; line(g, [x - Math.cos(a) * 90, y - Math.sin(a) * 90, x + Math.cos(a) * 90, y + Math.sin(a) * 90], "#ffffff", 6 * (1 - Math.max(0, age) / 14)); blastAt(g, x, y, age, c, 34); } }
+    const f = e.f; for (let i = 0; i < 4; i++) ringAt(g, f.x, f.y + FL - 30 - i * 24, 26 - (e.t * 2 + i * 6) % 20, 6, c, 2); },
+    (e, q, f) => { if (e.t % 12 == 6 && e.t < 92) { const s = (e.t / 12 | 0) % 2 ? 1 : -1; burst2(f.x, f.y - 60, e.st.c1, 18); f.x = clamp(q.x + s * 62, 28, SW - 28); f.dir = q.x > f.x ? 1 : -1; burst2(f.x, f.y - 60, "#ffffff", 14); } }],
+  deck: ["Explosive card barrage", "#e83a9a", 170, [[34, 30], [42, 30], [50, 30], [58, 30], [66, 30], [94, 110]], (g, e, q, c) => {
+    veil(g, "#18001a", .4); const [x, y] = cmid(q), k0 = (e.f.c.custom || {}).card || c, col = superTint(e.f) || k0;
+    for (let i = 0; i < 24; i++) { const at = 30 + i * 1.7, k = prog(e.t, at - 16, at), sx = e.f.x + e.dir * 30, sy = e.f.y + FL - 90; if (k <= 0 || k >= 1) { blastAt(g, x + Math.sin(i * 7) * 26, y + Math.cos(i * 5) * 34, e.t - at, col, 24); continue; } g.save(); g.translate(lerp(sx, x + Math.sin(i * 7) * 26, k), lerp(sy, y + Math.cos(i * 5) * 34, k) + Math.sin(k * Math.PI) * (i % 5 - 2) * 46); g.rotate(e.t * .5 + i); cglow(g, 0, 0, 20, col, .8); drawCard(g, col, .8); g.restore(); }
+    if (e.t > 74 && e.t < 94) { g.save(); g.translate(x, y - 90 + prog(e.t, 80, 94) * 90); g.rotate(e.t * .25); cglow(g, 0, 0, 80, col); drawCard(g, col, 3.4); g.restore(); }
+    blastAt(g, x, y, e.t - 94, col, 100); }],
+  weblock: ["Web-assisted combo", "#e8eef8", 170, [[20, 24], [40, 46], [52, 46], [64, 46], [92, 110]], (g, e, q, c) => {
+    veil(g, "#060a14", .4); const [x, y] = cmid(q), f = e.f;
+    if (e.t < 92) { const k = prog(e.t, 4, 20); for (const dy of [-34, 0, 30]) line(g, [f.x + f.dir * 34, f.y + FL - 86, lerp(f.x, x, k), lerp(f.y + FL - 86, y + dy, k)], c, 2.6); }
+    if (e.t > 20 && e.t < 96) { for (let i = 0; i < 8; i++) { const a = i * TAU / 8; line(g, [x, y, x + Math.cos(a) * 66, y + Math.sin(a) * 76], c, 1.8); } for (const r of [22, 40, 58]) for (let i = 0; i < 8; i++) { const a = i * TAU / 8, b = a + TAU / 8; line(g, [x + Math.cos(a) * r, y + Math.sin(a) * r * 1.15, x + Math.cos(b) * r, y + Math.sin(b) * r * 1.15], c, 1.4); } }
+    for (const at of [40, 52, 64, 92]) blastAt(g, x, y, e.t - at, c, at == 92 ? 80 : 36); },
+    (e, q, f) => { if (e.t > 20 && e.t < 88) q.root = 4; if (e.t > 26 && e.t < 40) f.x = lerp(f.x, clamp(q.x - f.dir * 58, 28, SW - 28), .3); }],
+  orbital: ["Orbital strike", "#ff4a5a", 150, [[62, 60], [68, 40], [74, 40], [80, 40], [94, 90]], (g, e, q, c) => {
+    veil(g, "#01030c", .65); for (let i = 0; i < 30; i++) { g.fillStyle = "#cfe0ff"; g.fillRect(cam + (i * 137) % VW, (i * 71) % 140, 2, 2); }
+    const x = e.x, sy = 34; pg(g, [x - 18, sy - 12, x + 18, sy - 12, x + 26, sy + 8, x - 26, sy + 8], "#8a94a8", 2); for (const s of [-1, 1]) pg(g, [x + s * 30, sy - 8, x + s * 78, sy - 8, x + s * 78, sy + 4, x + s * 30, sy + 4], "#2a5aa8", 2); orb3(g, x, sy + 8, 8, c);
+    if (e.t < 58) { const r = 90 - prog(e.t, 0, 56) * 62; ringAt(g, x, FL, r, r * .22, c, 3); line(g, [x - r - 14, FL, x - r + 8, FL], c, 3); line(g, [x + r - 8, FL, x + r + 14, FL], c, 3); line(g, [x, sy + 10, x, FL], c, e.t % 6 < 3 ? 1.6 : .6); }
+    else { const w = 78 * Math.min(prog(e.t, 58, 62), prog(e.life - e.t, 0, 14)) + Math.sin(e.t) * 5; g.globalCompositeOperation = "lighter"; for (const [k, col] of [[1, c], [.6, c], [.28, "#ffffff"]]) { g.fillStyle = col; g.fillRect(x - w * k / 2, sy + 10, w * k, FL - sy - 6); } ringAt(g, x, FL, (e.t - 58) * 5, (e.t - 58), "#ffffff", 3); cglow(g, x, FL, 140, c); } }],
+  shatter: ["Reality shatter", "#ff5ad8", 210, [[30, 40], [46, 40], [62, 40], [88, 140]], (g, e, q, c) => {
+    const [x, y] = cmid(q), broke = e.t >= 88; veil(g, broke ? "#ffffff" : "#0a0014", broke ? .5 * (1 - prog(e.t, 88, 104)) : .35);
+    const n = e.t < 30 ? 3 : e.t < 46 ? 6 : e.t < 62 ? 9 : 13;
+    if (!broke) for (let i = 0; i < n; i++) { let px = x, py = y; const a = i * 2.4; for (let j = 1; j < 6; j++) { const nx = x + Math.cos(a + Math.sin(i * j * 3) * .4) * j * 46, ny = y + Math.sin(a + Math.sin(i * j * 3) * .4) * j * 38; line(g, [px, py, nx, ny], c, 5); line(g, [px, py, nx, ny], "#ffffff", 1.8); px = nx; py = ny; } }
+    else for (let i = 0; i < 26; i++) { const a = i * 2.4, r = (e.t - 88) * (7 + i % 5 * 2), px = x + Math.cos(a) * r, py = y + Math.sin(a) * r + (e.t - 88) ** 2 * .12, s = 10 + i % 4 * 6; g.save(); g.translate(px, py); g.rotate(e.t * .2 + i); pg(g, [-s, -s * .4, s * .7, -s, s * .3, s], i % 3 ? "#cfe8ff" : c, 1.6); g.restore(); } }],
+  timestop: ["Time manipulation", "#ffd86a", 190, [[70, 24], [74, 24], [78, 24], [82, 24], [86, 24], [96, 140]], (g, e, q, c) => {
+    veil(g, "#20242c", .62); const [x, y] = cmid(q), k = Math.min(prog(e.t, 0, 12), prog(e.life - e.t, 0, 12)), R0 = 112 * k;
+    ringAt(g, e.x, FL - 100, R0, R0, c, 5); ringAt(g, e.x, FL - 100, R0 * .86, R0 * .86, c, 1.6); for (let i = 0; i < 12; i++) { const a = i * TAU / 12; line(g, [e.x + Math.cos(a) * R0 * .86, FL - 100 + Math.sin(a) * R0 * .86, e.x + Math.cos(a) * R0, FL - 100 + Math.sin(a) * R0], c, 4); }
+    const spin = e.t < 66 ? Math.min(e.t, 20) * .3 : 6 - (e.t - 66) * .5; for (const [len, sp] of [[.74, 1], [.5, .09]]) line(g, [e.x, FL - 100, e.x + Math.sin(spin * sp) * R0 * len, FL - 100 - Math.cos(spin * sp) * R0 * len], c, 5);
+    for (let i = 0; i < 6; i++) if (e.t > 24 + i * 7 && e.t < 70 + i * 4) { const a = i * 1.1 - .2; bigWeapon(g, e, x + Math.cos(a) * 84, y + Math.sin(a) * 84, a + 1.57, .9); }
+    for (const [at] of CINE.timestop[3]) blastAt(g, x, y, e.t - at, c, at == 96 ? 90 : 26); }, (e, q) => { if (e.t < 92) q.root = 4; }],
+  titans: ["Summoned giants", "#ffb04a", 250, [[44, 80], [64, 80], [94, 100]], (g, e, q, c) => {
+    veil(g, "#140a04", .4); const rise = Math.min(prog(e.t, 0, 24), prog(e.life - e.t, 0, 16)), y = FL + 8 + (1 - rise) * 280;
+    g.save(); g.beginPath(); g.rect(cam - 100, -200, VW + 200, FL + 208); g.clip();
+    for (const s of [-1, 1]) titan(g, e.x + s * 210, y, -s, c, s < 0 ? (e.t < 44 ? prog(e.t, 20, 38) : 1 - prog(e.t, 38, 44)) : (e.t < 64 ? prog(e.t, 44, 58) : e.t < 80 ? 1 - prog(e.t, 58, 64) : prog(e.t, 70, 86) * (1 - prog(e.t, 88, 94))));
+    g.restore(); blastAt(g, e.x - 30, FL - 30, e.t - 44, c, 56); blastAt(g, e.x + 30, FL - 30, e.t - 64, c, 56); blastAt(g, e.x, FL - 40, e.t - 94, c, 100); }],
+  armory: ["Weapon barrage", "#9ab8ff", 180, [[34, 30], [42, 30], [50, 30], [58, 30], [66, 30], [74, 30], [94, 90]], (g, e, q, c) => {
+    veil(g, "#060818", .4);
+    for (let i = 0; i < 18; i++) { const at = 32 + i * 2.5, k = prog(e.t, at - 9, at), x = e.x + Math.sin(i * 13) * 70, ty = FL - 22 - (i % 3) * 12, sx = x - e.dir * 90, sy = 40 + (i % 4) * 22; if (e.t < at - 34 || e.t > 96) continue; if (k <= 0) { rift(g, sx, sy, 8, 16, c, e.t + i); bigWeapon(g, e, sx, sy, -e.dir * .42, .8); } else bigWeapon(g, e, lerp(sx, x, k), lerp(sy, ty, k), -e.dir * .42, 1); }
+    if (e.t > 72 && e.t < 112) bigWeapon(g, e, e.x, lerp(-60, FL - 130, prog(e.t, 80, 94)), 0, 3.6);
+    blastAt(g, e.x, FL - 30, e.t - 94, c, 100); }],
+  payload: ["Armored missile assault", "#ff6a2a", 190, [[36, 34], [44, 34], [52, 34], [60, 34], [68, 34], [94, 100]], (g, e, q, c) => {
+    veil(g, "#140804", .35); const f = e.f, [x, y] = cmid(q);
+    for (const s of [-1, 1]) { const px = f.x - f.dir * 6 + s * 30, py = f.y + FL - 128; if (e.t < 90) { pg(g, [px - 16, py - 14, px + 16, py - 14, px + 16, py + 14, px - 16, py + 14], "#4a5260", 2.4); for (let i = 0; i < 4; i++) orb3(g, px - 7 + i % 2 * 14, py - 6 + (i >> 1) * 12, 4.6, c); } }
+    const rocket = (px, py, a, z) => { g.save(); g.translate(px, py); g.rotate(a); g.scale(z, z); cglow(g, -18, 0, 18, c); pg(g, [-12, -5, 8, -5, 17, 0, 8, 5, -12, 5], "#c8d0dc", 1.6); pg(g, [-12, -5, -17, -11, -5, -5], c, 1.2); pg(g, [-12, 5, -17, 11, -5, 5], c, 1.2); g.restore(); };
+    for (let i = 0; i < 15; i++) { const at = 34 + i * 2.6, k = prog(e.t, at - 20, at), sx = f.x, sy = f.y + FL - 130; if (k > 0 && k < 1) { const at2 = (u) => [lerp(sx, x + Math.sin(i * 9) * 30, u), lerp(sy, y + Math.cos(i * 4) * 40, u) - Math.sin(u * Math.PI) * (60 + i % 4 * 30)], p = at2(k), n = at2(k + .04); rocket(p[0], p[1], Math.atan2(n[1] - p[1], n[0] - p[0]), 1); } blastAt(g, x + Math.sin(i * 9) * 30, y + Math.cos(i * 4) * 40, e.t - at, c, 26); }
+    if (e.t > 72 && e.t < 94) rocket(e.x, lerp(-50, y, prog(e.t, 72, 94)), Math.PI / 2, 4); blastAt(g, x, y, e.t - 94, c, 110); }],
+  singularity: ["Gravity collapse", "#8a5aff", 230, [[30, 26], [42, 26], [54, 26], [66, 26], [78, 26], [96, 160]], (g, e, q, c) => {
+    veil(g, "#02000a", .55); const x = e.x, y = FL - 100, r = e.t < 88 ? 8 + prog(e.t, 0, 80) * 34 : 42 * (1 - prog(e.t, 88, 96));
+    for (let i = 0; i < 26; i++) { const k = 1 - (e.t * .018 + i * .137) % 1, a = i * 2.4 + (1 - k) * 4, d = k * 210; if (e.t < 92) pg(g, [x + Math.cos(a) * d, y + Math.sin(a) * d * .7 - 4, x + Math.cos(a) * d + 6 * k + 2, y + Math.sin(a) * d * .7, x + Math.cos(a) * d, y + Math.sin(a) * d * .7 + 5], i % 3 ? "#6a5a78" : c, 1); }
+    if (r > 1) { cglow(g, x, y, r * 3.6, c); g.fillStyle = "#000000"; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); ringAt(g, x, y, r, r, "#ffffff", 2); for (let i = 0; i < 3; i++) ringAt(g, x, y, r * (1.7 + i * .5), r * (.45 + i * .14), c, 2.4, e.t * .15 + i * 2, e.t * .15 + i * 2 + 4.6); }
+    blastAt(g, x, y, e.t - 96, c, 130); }, (e, q) => { if (e.t < 94) { q.x = lerp(q.x, e.x, .07); } }],
+  elements: ["Elemental devastation", "#ffd04a", 180, [[28, 56], [46, 56], [64, 56], [92, 120]], (g, e, q, c) => {
+    veil(g, "#0c0a10", .4); const [x, y] = cmid(q), t = e.t;
+    if (t > 14 && t < 44) for (let i = 0; i < 14; i++) { const k = (t * .05 + i * .071) % 1; cglow(g, e.x + Math.sin(i * 8) * 40, FL - k * 190, 30 * (1 - k) + 6, i % 2 ? "#ff3a10" : "#ffb02a"); }
+    if (t > 34 && t < 62) for (let i = 0; i < 9; i++) { const px = e.x - 80 + i * 20, h = (60 + (i % 3) * 40) * prog(t, 36, 46); pg(g, [px - 12, FL + 4, px, FL - h, px + 12, FL + 4], "#a8e8ff", 1.6); }
+    if (t > 52 && t < 74) { for (let i = 0; i < 3; i++) bolt(g, e.x + (i - 1) * 70, 20, e.x, FL - 40, "#7ad8ff", 4, 40); for (let i = 0; i < 7; i++) ringAt(g, e.x, FL - 14 - i * 24, 24 + i * 8 + Math.sin(t * .5 + i) * 6, 9, "#d8ffe8", 3, t * .4 + i, t * .4 + i + 4); }
+    for (let i = 0; i < 4; i++) { const col = ["#ff5a1f", "#a8e8ff", "#7ad8ff", "#7acb3a"][i], a = t * .1 + i * TAU / 4; if (t < 86) orb3(g, e.f.x + Math.cos(a) * 62, e.f.y + FL - 80 + Math.sin(a) * 34, 9, col); else { const k = prog(t, 86, 92); if (k < 1) orb3(g, lerp(e.f.x, x, k), lerp(e.f.y + FL - 80, y, k) + Math.sin(a) * 30, 14, col); } }
+    blastAt(g, x, y, t - 92, c, 120); }],
+  umbra: ["Shadow realm assault", "#c02a5a", 200, [[22, 30], [34, 30], [46, 30], [58, 30], [70, 30], [94, 120]], (g, e, q, c) => {
+    veil(g, "#000000", .78 * Math.min(prog(e.t, 0, 14), prog(e.life - e.t, 0, 12))); const [x, y] = cmid(q);
+    ringAt(g, e.x, FL, 130, 22, c, 3); for (let i = 0; i < 5; i++) { const px = e.x + Math.sin(i * 5) * 150, py = FL - 150 - (i % 3) * 34; for (const s of [-7, 7]) { g.fillStyle = c; g.fillRect(px + s - 3, py, 7, 3); } cglow(g, px, py, 22, c, .7); }
+    for (let i = 0; i < 6; i++) { const at = i < 5 ? 22 + i * 12 : 94, k = 1 - Math.abs(e.t - at) / 11; if (k <= 0) continue; const s = i % 2 ? 1 : -1, px = x + s * (110 - k * 100), py = y + Math.sin(i * 3) * 30; pg(g, [px + s * 60, py - 44, px - s * 10, py - 10, px - s * 46, py, px - s * 10, py + 8, px + s * 60, py + 44, px + s * 34, py], "#0a0208", 2.4); g.fillStyle = c; g.fillRect(px - 2, py - 8, 8, 3); line(g, [px - s * 40, py - 20, px - s * 70, py + 16], c, 4); }
+    blastAt(g, x, y, e.t - 94, c, 90); }],
+  grandspell: ["Massive magic spell", "#4ad8ff", 210, [[58, 40], [66, 40], [74, 40], [82, 40], [96, 130]], (g, e, q, c) => {
+    veil(g, "#030a1c", .5); const k = prog(e.t, 0, 40), f = e.f;
+    const sigil = (x, y, rx, ry, spin) => { ringAt(g, x, y, rx, ry, c, 4); ringAt(g, x, y, rx * .82, ry * .82, "#ffffff", 1.6); for (const n of [3, -3]) for (let i = 0; i < 3; i++) { const a = spin * Math.sign(n) + i * TAU / 3 + (n < 0 ? Math.PI : 0), b = a + TAU / 3; line(g, [x + Math.cos(a) * rx * .82, y + Math.sin(a) * ry * .82, x + Math.cos(b) * rx * .82, y + Math.sin(b) * ry * .82], c, 2.4); } for (let i = 0; i < 10; i++) { const a = -spin + i * TAU / 10; orb3(g, x + Math.cos(a) * rx * .91, y + Math.sin(a) * ry * .91, 3.4, c); } };
+    sigil(f.x, f.y + FL, 80 * k, 16 * k, e.t * .06); sigil(e.x, FL, 140 * k, 28 * k, -e.t * .05); sigil(e.x, 44, 170 * k, 34 * k, e.t * .08);
+    if (e.t > 54) { g.globalCompositeOperation = "lighter"; const a = Math.min(prog(e.t, 54, 60), prog(e.life - e.t, 0, 14)); for (let i = -2; i <= 2; i++) { const px = e.x + i * 40, w = (20 + Math.sin(e.t * .9 + i) * 6) * a; g.fillStyle = c; g.fillRect(px - w / 2, 44, w, FL - 44); g.fillStyle = "#ffffff"; g.fillRect(px - w / 6, 44, w / 3, FL - 44); } cglow(g, e.x, FL - 60, 180 * a, c); } }]
+};
+
+for (const id in CINE) {
+  const [, color, reach, hits, , twist] = CINE[id];
+  SUPERFX[id] = (f) => { const o = A(1 - f.side); shake = 8; place(f, "cine", 116, { id, st: sst(f, color), x: o.x, fin: (f.c.custom || {}).sfin || "burst", step: (e, q) => {
+    const last = hits[hits.length - 1][0];
+    if (e.t < last - 20) e.x = lerp(e.x, clamp(q.x, 60, SW - 60), .08);
+    if (twist) twist(e, q, e.f);
+    for (const [at, d] of hits) if (e.t == at && Math.abs(q.x - e.x) < reach) {
+      const end = at == last; shake = end ? 14 : 7; S.proj();
+      const hr = rhit(e, q, d, { rk: 5, kb: end ? 9 : .4, st: 26, ...(end ? { la: -10 } : {}) });
+      if (end && hr === true) { flash = 4; e.boom = [q.x, q.y + FL - 60]; if (e.fin != "none") burst2(q.x, q.y - 60, e.fin == "embers" ? "#ff8a2a" : e.st.c1, 80); }
+    }
+  } }); };
+}
+// The finishing flourish the player picked, drawn where the last hit landed
+const flourish = (g, e) => {
+  const [x, y] = e.boom, age = e.t - CINE[e.id][3].at(-1)[0], k = age / 20, c = e.st.c1; if (k > 1) return;
+  if (e.fin == "shock") for (let i = 0; i < 3; i++) { const r = (k + i * .18) * 190; ringAt(g, x, FL, r, r * .18, i ? c : "#ffffff", 5 * (1 - k)); }
+  if (e.fin == "embers") for (let i = 0; i < 22; i++) cglow(g, x + Math.sin(i * 12) * k * 130, y - k * (40 + i * 6) + Math.sin(age + i) * 4, 9 * (1 - k) + 2, i % 2 ? "#ff5a1f" : "#ffd04a");
+  if (e.fin == "shards") for (let i = 0; i < 16; i++) { const a = i * TAU / 16, r = k * 160, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r + k * k * 60, s = 9 * (1 - k) + 2; pg(g, [px - s, py, px, py - s * 1.8, px + s, py, px, py + s * .8], i % 2 ? c : "#ffffff", 1.2); }
+  if (e.fin == "burst") blastAt(g, x, y, age, c, 80);
+};
+GFX.cine = (g, e) => {
+  g.globalAlpha = Math.min(1, e.t / 8, (e.life - e.t) / 12);
+  g.save(); CINE[e.id][4](g, e, A(1 - e.side), e.st.c1); g.restore();
+  if (e.boom) flourish(g, e);
+};
