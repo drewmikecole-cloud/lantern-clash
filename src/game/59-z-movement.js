@@ -65,6 +65,7 @@ const swingMove = (f, i, o, up) => {
 };
 const airMove = (f, i, o) => {
   const up = i.y < 0 && !f.upWas; f.upWas = i.y < 0;
+  if (f.c.beast == "hawk") return hawkFly(f, i, o);
   if (swings(f)) return swingMove(f, i, o, up);
   const k = airOf(f);
   if (!k) return;

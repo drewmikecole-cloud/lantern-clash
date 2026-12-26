@@ -15,6 +15,9 @@ const KINDS = {
   summon: (f, a) => start2(f, { ...HIT, s: 12, a: 1, r: 20, d: 0, call: a.unit }),
   shield: (f, a) => start2(f, { ...HIT, s: 6, a: 1, r: 14, d: 0, ward: a.ward }),
   transform: (f, a) => start2(f, { ...HIT, s: 14, a: 1, r: 14, d: 0, form: a.form }),
+  // Animal forms toggle: the same button changes you back
+  beast: (f, a) => { const back = f.c.beast == a.form.beast; if (back) revert(f); start2(f, { ...HIT, s: 6, a: 1, r: 8, d: 0, re: 0, form: back ? null : a.form }); burst2(f.x, f.y - 60, beastColor(f, a.form.beast), 44); },
+  beastfx: (f, a) => start2(f, { ...HIT, s: a.s, a: 1, r: a.r, d: 0, re: 0, w: "castW", p: "cast", bfx: a.go }),
   // Timed movement boost, using the same timed-form system
   movement: (f, a) => start2(f, { ...HIT, s: 4, a: 1, r: 6, d: 0, form: a.form })
 };
@@ -67,7 +70,7 @@ const STATUS = {
 const transform = (f, o) => {
   revert(f); const c = f.c;
   f.base = c; f.formT = o.time || 480;
-  f.c = { ...c, spd: c.spd * (o.spd || 1), dmg: (c.dmg || 1) * (o.dmg || 1), def: (c.def || 1) * (o.def || 1), s: c.s * (o.size || 1), glow: o.glow || c.glow, look: o.look && c.look ? { ...c.look, ...o.look } : c.look, fly: o.fly || c.fly, disc: o.disc, gear: o.gear };
+  f.c = { ...c, spd: c.spd * (o.spd || 1), dmg: (c.dmg || 1) * (o.dmg || 1), def: (c.def || 1) * (o.def || 1), s: c.s * (o.size || 1), glow: o.glow || c.glow, look: o.look && c.look ? { ...c.look, ...o.look } : c.look, fly: o.fly || c.fly, disc: o.disc, gear: o.gear, beast: o.beast };
   burst2(f.x, f.y - 60, f.c.glow, 40);
 };
 const revert = (f) => { if (f.base) { f.c = f.base; f.base = null; f.formT = 0; } };

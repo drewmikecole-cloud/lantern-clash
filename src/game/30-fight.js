@@ -247,6 +247,7 @@ function mstep2(f) {
   var _a2;
   const m = f.mv, o = opp(f), t = f.t;
   if (m.spell && t == m.s) castSpell(f, m.spell);
+  if (m.bfx && t == m.s) m.bfx(f);
   if (m.sup && SUPERFX[m.sup] && t == m.s) SUPERFX[m.sup](f);
   if (m.sky && t == m.s) fire({ s: f.side, x: o.x, y: -300, vx: 0, vy: 24, g: 0, r: 24, d: 84, l: 40, k: "thunder", tint: m.tint || "", c: m.tint || f.c.glow, c2: f.c.b, t: 0, el: "bolt" });
   if (t == m.s) {
@@ -315,7 +316,7 @@ function move2(f) {
   if (f.fl > 0) f.fl--;
   if (f.st == "atk") mstep2(f);
   // Flight ends when the power is gone, and nobody can leave the top of the screen
-  if (f.flying && !(f.c.fly || WINGS[airOf(f)])) f.flying = false;
+  if (f.flying && !(f.c.fly || f.c.beast == "hawk" || WINGS[airOf(f)])) f.flying = false;
   if (f.air && f.y < -175) { f.y = -175; f.vy = Math.max(f.vy, 0); }
   if (f.air) {
     f.vy += f.st == "fall" ? 0.5 : f.flying ? 0 : f.mv && f.mv.ray ? 0.12 : 0.58;
