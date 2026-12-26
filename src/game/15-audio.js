@@ -55,7 +55,7 @@ function music2() {
   if (!ac || mute || ac.state != "running") return;
   if (mT < ac.currentTime) mT = ac.currentTime + 0.05;
   // Eight-bar loop: drums, slap bass, stabs and a lead that changes with the arena
-  const fight = scene == "fight", root = fight ? [0, -2, 3, 5, 0, -4, 2][stI] || 0 : 0, spb = fight ? 0.104 : 0.125, hz = (n) => 55 * 2 ** ((n + root) / 12);
+  const fight = scene == "fight", root = fight ? [0, -2, 3, 5, 0, -4, 2, -5][stI] || 0 : 0, spb = fight ? 0.104 : 0.125, hz = (n) => 55 * 2 ** ((n + root) / 12);
   while (mT < ac.currentTime + 0.16) {
     const i = mS % 16, bar = (mS >> 4) % 8, ch = CHORDS[bar], hot = fight && teams && (A(0).hp / A(0).c.hp < .3 || A(1).hp / A(1).c.hp < .3);
     if (i % 4 == 0 || i == 10 || hot && i == 14) { tone2(150, .13, .5, "sine", 36, mT); noise2(.012, .3, 3200, mT); }

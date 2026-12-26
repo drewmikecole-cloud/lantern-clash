@@ -224,7 +224,7 @@ const layerX = (L, k) => Math.round((VW / 2 - L.w / 2 - (cam - (SW - VW) / 2) * 
 const drawScene = (g) => {
   const s = ST[stI].scene, up = camY; if (!s || !bgL[0] || !bgL[0].c) return;
   g.imageSmoothingEnabled = false; const put = (i, k, v) => { const L = bgL[i]; g.drawImage(L.c, layerX(L, k), Math.round((-TOPX + up * v) * PX) / PX, L.w, L.c.height / PX); };
-  put(0, LAYK[0], .25); put(1, LAYK[1], .5); put(2, LAYK[2], .8);
+  put(0, LAYK[0], .25); if (s.back) s.back(g); put(1, LAYK[1], .5); put(2, LAYK[2], .8);
   const w = bgL[2].w, X = (x, k) => VW / 2 - (k > .5 ? bgL[2].w : k > .2 ? bgL[1].w : bgL[0].w) / 2 - (cam - (SW - VW) / 2) * k + (k > .5 ? x : k > .2 ? x / w * bgL[1].w : x / w * bgL[0].w);
   if (s.live && !low()) { fxBegin(); const l = W; l.save(); l.translate(0, up * .8); s.live(l, w, X); l.restore(); fxEnd(); }
   // The floor slides faster the nearer it is, which is what makes it read as ground

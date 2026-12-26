@@ -217,7 +217,7 @@ const SC = {
   // Pick where to fight. Every map in ST shows up here, so new ones need no change to this screen.
   stage() {
     T++;
-    const n = ST.length + 1, cols = VW < 500 ? 2 : 4, rows = Math.ceil(n / cols), g = W;
+    const n = ST.length + 1, cols = VW < 500 ? n > 8 ? 3 : 2 : n > 8 ? 5 : 4, rows = Math.ceil(n / cols), g = W;
     g.setTransform(PX, 0, 0, PX, 0, 0); g.fillStyle = vgrad(g, 0, VH, "#0a1430", "#1a0c24"); g.fillRect(0, 0, VW, VH); blit2();
     const gap = 10, tw = Math.min(170, (VW - 2 * HM - 24 - gap * (cols - 1)) / cols), th = Math.min(tw * 9 / 16 + 20, (VH - 74 - gap * (rows - 1)) / rows), x0 = (VW - cols * tw - (cols - 1) * gap) / 2;
     tx2("Choose a map", VW / 2, 34, 22, "#ffe04a", "center", 4, "head", VW - 190);
@@ -234,7 +234,7 @@ const SC = {
     for (let i = 0; i < n; i++) {
       const x = x0 + (i % cols) * (tw + gap), y = 52 + (i / cols | 0) * (th + gap), on = i == mapCur;
       panel(x, y, tw, th, on ? "#f0602a" : "#1c4f86", 3);
-      if (i) G.drawImage(mapThumb(i - 1), x + 3, y + 3, tw - 6, th - 22);
+      if (i) { const im = mapThumb(i - 1), a = (tw - 6) / (th - 22), sw = Math.min(320, 180 * a), sh = sw / a; G.drawImage(im, (320 - sw) / 2, (180 - sh) * .6, sw, sh, x + 3, y + 3, tw - 6, th - 22); }
       else tx2("?", x + tw / 2, y + (th - 18) / 2 + 12, 34, "#ffe04a", "center", 4);
       sm(i ? ST[i - 1].n : "Random", x + tw / 2, y + th - 6, 15, "#fff1d0", "center", tw - 8);
       reg(x, y, tw, th, () => { mapCur = i; done(i); });
