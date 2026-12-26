@@ -1,4 +1,7 @@
 // Title, menu, fighter select, versus, fight and results screens (SC).
+// -1 is a random map
+let mapPick = -1, mapCur = 0;
+const mapFor = () => mapPick >= 0 && mapPick < ST.length ? mapPick : R() * ST.length | 0;
 const SC = {
   title() {
     T++;
@@ -17,7 +20,7 @@ const SC = {
     if (T > 900) {
       mode = "demo";
       const a = shuf([0, 1, 2, 3, 4, 5, 6, 7]);
-      stI = R() * 3 | 0;
+      stI = R() * ST.length | 0;
       newFight2(a.slice(0, 2), a.slice(2, 4));
     }
   },
@@ -188,9 +191,42 @@ const SC = {
         }
         pick[1] = op[0];
       }
-      stI = mode == "arcade" && tour ? 0 : R() * 3 | 0;
+      scene = "stage";
+      T = 0;
+    }
+  },
+  // Pick where to fight. Every map in ST shows up here, so new ones need no change to this screen.
+  stage() {
+    T++;
+    const n = ST.length + 1, cols = VW < 500 ? 2 : 4, rows = Math.ceil(n / cols), g = W;
+    g.setTransform(PX, 0, 0, PX, 0, 0); g.fillStyle = vgrad(g, 0, VH, "#0a1430", "#1a0c24"); g.fillRect(0, 0, VW, VH); blit2();
+    const gap = 10, tw = Math.min(170, (VW - 2 * HM - 24 - gap * (cols - 1)) / cols), th = Math.min(tw * 9 / 16 + 20, (VH - 74 - gap * (rows - 1)) / rows), x0 = (VW - cols * tw - (cols - 1) * gap) / 2;
+    tx2("Choose a map", VW / 2, 34, 22, "#ffe04a", "center", 4, "head", VW - 190);
+    const done = (i) => {
+      if (T < 12) return;
+      mapPick = i - 1;
+      if (tour) { sv.tour.map = tour.map = mapPick; save(); }
+      stI = mapFor();
+      S.ok();
       scene = "vs";
       T = 0;
+    };
+    mapCur = clamp(mapCur, 0, n - 1);
+    for (let i = 0; i < n; i++) {
+      const x = x0 + (i % cols) * (tw + gap), y = 52 + (i / cols | 0) * (th + gap), on = i == mapCur;
+      panel(x, y, tw, th, on ? "#f0602a" : "#1c4f86", 3);
+      if (i) G.drawImage(mapThumb(i - 1), x + 3, y + 3, tw - 6, th - 22);
+      else tx2("?", x + tw / 2, y + (th - 18) / 2 + 12, 34, "#ffe04a", "center", 4);
+      sm(i ? ST[i - 1].n : "Random", x + tw / 2, y + th - 6, 15, "#fff1d0", "center", tw - 8);
+      reg(x, y, tw, th, () => { mapCur = i; done(i); });
+    }
+    const back = () => { toSelect(); };
+    item2("Back", VW - HM - 46, 8 + TM, 74, false, back, 30);
+    for (const e of ed) {
+      const d = e.x || e.y * cols;
+      if (d) { mapCur = (mapCur + d + n) % n; S.move(); }
+      if (e.ok) { done(mapCur); if (scene != "stage") break; }
+      if (e.bk) { back(); break; }
     }
   },
   vs() {
@@ -275,7 +311,7 @@ const SC = {
             return;
           }
           tour.i++;
-          stI = tour.i;
+          stI = mapFor();
           pick[1] = tour.op[tour.i];
         }
       }

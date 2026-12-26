@@ -132,7 +132,8 @@ function go2(m) {
     mode = "arcade";
     tour = { i: q.i, op: q.op };
     pick = [q.me, q.op[q.i]];
-    stI = q.i;
+    mapPick = q.map ?? -1;
+    stI = mapFor();
     scene = "vs";
     T = 0;
     return;

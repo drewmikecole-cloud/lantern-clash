@@ -253,7 +253,7 @@ const Ed = (() => {
   $("cfile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; read(f); };
   const open = () => { if (!customs.length) customs.push(NEWC()); cur = Math.min(cur, customs.length - 1); past = []; next = []; photo = null; compare = false; armed = -1; mode = "fighters"; editing = true; root.hidden = false; for (const k in key) key[k] = 0; store(); say3(""); draw(true); (padN ? $("n-photo") : $("cdone")).focus({ preventScroll: true }); loop(); };
   const close = () => { editing = false; root.hidden = true; photo = null; jobs = []; busy = false; S.ok(); };
-  const test = () => { const i = BASE + cur; close(); setMode("arcade"); tour = null; const r = shuf([0, 1, 2, 3, 4, 5, 6, 7]); pick = [[i, r[0]], [r[1], r[2]]]; stI = R() * 3 | 0; kz = 1; newFight2(pick[0], pick[1]); teams[0].mt = 300; };
+  const test = () => { const i = BASE + cur; close(); setMode("arcade"); tour = null; const r = shuf([0, 1, 2, 3, 4, 5, 6, 7]); pick = [[i, r[0]], [r[1], r[2]]]; stI = R() * ST.length | 0; kz = 1; newFight2(pick[0], pick[1]); teams[0].mt = 300; };
   $("cdone").onclick = close;
   // Back goes to the fighter list, and from there out to the main menu
   $("cback").onclick = () => { if (mode == "fighters") return close(); mode = "fighters"; armed = -1; draw(true); $("h-fighters").focus(); };

@@ -11,7 +11,7 @@ Every push to `main` is built, tested and published to the same address by `.git
 | Fighter stats, poses, standard moves | `src/game/10-fighters.js` |
 | Fighter outfits, hair and faces | `src/game/45-sprites.js` |
 | Auras, beams, projectiles | `src/game/50-effects.js` |
-| Arenas | `src/game/55-stages.js` |
+| Arenas | `src/game/55-stages.js`, `55-z-maps.js` |
 | Fighting rules | `src/game/30-fight.js` |
 | Computer opponent | `src/game/35-cpu.js` |
 | Controls | `src/game/20-input.js` |

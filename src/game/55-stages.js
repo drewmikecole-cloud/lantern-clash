@@ -1,6 +1,7 @@
 // Arenas, portraits and victory backdrops.
 // Dramatic stages
 const stage2 = (i) => {
+  if (ST[i].paint) { bgL = ST[i].paint.map((fn, k) => layer2([VW + 120, VW + 220, SW, SW][k], fn)); return; }
   const s = [{ sky: ["#0a0618", "#2a0f3a", "#8a1f3c", "#ff7a34"], sun: "255,214,150", far: ["#3a1436", "#7a2438"], mid: "#120a1c", fl: ["#5a2c30", "#2a1420", "#ff9a4a"] }, { sky: ["#030f1c", "#06343f", "#0e7a68", "#a8ffb8"], sun: "210,255,220", far: ["#0a3a40", "#167060"], mid: "#04161c", fl: ["#1f4a48", "#0a2228", "#7dffc8"] }, { sky: ["#0c0208", "#3a0612", "#a81a1a", "#ff9a3a"], sun: "255,190,120", far: ["#300812", "#74161c"], mid: "#12040a", fl: ["#4e1a22", "#240a12", "#ff5a3a"] }][i];
   let sd = 77 + i * 311; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647, mk2 = (w, fn) => layer2(w, fn);
   bgL = [mk2(VW + 120, (g, w) => {
