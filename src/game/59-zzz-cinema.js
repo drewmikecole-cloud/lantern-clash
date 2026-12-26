@@ -113,6 +113,40 @@ const CINE = {
     ringAt(g, e.x, FL, 130, 22, c, 3); for (let i = 0; i < 5; i++) { const px = e.x + Math.sin(i * 5) * 150, py = FL - 150 - (i % 3) * 34; for (const s of [-7, 7]) { g.fillStyle = c; g.fillRect(px + s - 3, py, 7, 3); } cglow(g, px, py, 22, c, .7); }
     for (let i = 0; i < 6; i++) { const at = i < 5 ? 22 + i * 12 : 94, k = 1 - Math.abs(e.t - at) / 11; if (k <= 0) continue; const s = i % 2 ? 1 : -1, px = x + s * (110 - k * 100), py = y + Math.sin(i * 3) * 30; pg(g, [px + s * 60, py - 44, px - s * 10, py - 10, px - s * 46, py, px - s * 10, py + 8, px + s * 60, py + 44, px + s * 34, py], "#0a0208", 2.4); g.fillStyle = c; g.fillRect(px - 2, py - 8, 8, 3); line(g, [px - s * 40, py - 20, px - s * 70, py + 16], c, 4); }
     blastAt(g, x, y, e.t - 94, c, 90); }],
+  sixstone: ["Six-stone blast", "#ffcf3a", 320, [[60, 32], [68, 32], [76, 32], [84, 32], [96, 130]], (g, e, q, c) => {
+    const f = e.f, d = f.c.custom || {}, t = e.t, dir = e.dir, gems = [...STONES, d.bc || "#ffe04a"], end = Math.min(1, (e.life - t) / 14);
+    veil(g, "#05020f", .75 * Math.min(prog(t, 0, 10), end));
+    // Raised overhead to show it off, then levelled at the rival
+    const up = 1 - Math.pow(1 - prog(t, 0, 16), 3), aim = prog(t, 46, 56), x = f.x + dir * lerp(lerp(14, 34, up), 56, aim), y = f.y + FL + lerp(lerp(-92, -180, up), -96, aim), ang = lerp(dir > 0 ? -Math.PI : Math.PI, -dir * Math.PI / 2, aim), z = lerp(8, 15, up) * lerp(1, .8, aim), q0 = z * 1.34;
+    const lit = (i) => prog(t, 16 + i * 5, 20 + i * 5);
+    // Rays of each stone's color fan out behind the fist as it wakes
+    g.save(); g.globalCompositeOperation = "lighter"; const show = Math.min(prog(t, 16, 22), 1 - prog(t, 50, 60));
+    for (let i = 0; i < 18 && show > 0; i++) { const a = i * TAU / 18 + t * .025, k = i % 6; if (!lit(k)) continue; g.globalAlpha = .34 * show * end; pg(g, [x, y, x + Math.cos(a - .07) * 260, y + Math.sin(a - .07) * 260, x + Math.cos(a + .07) * 260, y + Math.sin(a + .07) * 260], gems[k], 0); }
+    g.restore(); cglow(g, x, y, 90 + Math.sin(t * .4) * 8, gems[(t / 5 | 0) % 6], .6);
+    const sx = f.x + dir * 6, sy = f.y + FL - 92, cx = x - Math.cos(ang + Math.PI / 2) * q0 * 2.2, cy = y - Math.sin(ang + Math.PI / 2) * q0 * 2.2, sleeve = ((f.c.look || {}).col || {}).sleeve || f.c.b;
+    line(g, [sx, sy, cx, cy], "#160d14", 17); line(g, [sx, sy, cx, cy], sleeve, 12);
+    g.save(); g.translate(x, y); g.rotate(ang); drawRelic(g, { wc: d.wp == "relic" ? d.wc : "#e0ac32", bc: d.bc || "#ffe04a" }, z, t);
+    [[-.77, .5], [-.25, .5], [.27, .5], [.79, .5], [1.42, .05], [0, -.45]].forEach(([gx, gy], i) => { const k = lit(i); if (!k) return; const px = gx * q0, py = gy * q0, r = q0 * (i == 5 ? .36 : .2); cglow(g, px, py, r * (3.4 + (1 - k) * 8), gems[i], .9); orb3(g, px, py, r, gems[i]); g.fillStyle = "#ffffff"; g.fillRect(px - 2, py - 2, 3, 3); });
+    g.restore();
+    for (let i = 0; i < 6; i++) { const age = t - 16 - i * 5; if (age >= 0 && age < 12) ringAt(g, x, y, 10 + age * 9, 10 + age * 9, gems[i], 5 * (1 - age / 12) + 1); }
+    // Six colored motes spiral in before it fires
+    if (t > 40 && t < 58) for (let i = 0; i < 24; i++) { const k = 1 - (t * .09 + i * .137) % 1, a = i * 2.4 + t * .2; cglow(g, x + dir * 20 + Math.cos(a) * k * 110, y + Math.sin(a) * k * 110, 5 + (1 - k) * 8, gems[i % 6]); }
+    // The blast: a white core wrapped in six twisting streams of color
+    if (t < 56) return;
+    const reach = prog(t, 56, 62), bx = x + dir * q0 * 1.6, [tx, ty] = cmid(q), ex = lerp(bx, tx, reach), ey = lerp(y, ty, reach), w = end * (1 + prog(t, 94, 98) * .7);
+    g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round"; g.lineJoin = "round";
+    g.globalAlpha *= .4; line(g, [bx, y, ex, ey], gems[(t / 3 | 0) % 6], 56 * w); g.globalAlpha /= .4;
+    g.globalCompositeOperation = "source-over";
+    // wide bands of solid color, then the streams over a thin white core
+    for (let i = 0; i < 6; i++) line(g, [bx, y + (i - 2.5) * 3 * w, ex, ey + (i - 2.5) * 8 * w], gems[i], 8 * w);
+    line(g, [bx, y, ex, ey], "#ffffff", 7 * w);
+    for (let i = 0; i < 6; i++) for (const [wd, col] of [[9, "#160d14"], [6, gems[i]]]) { g.strokeStyle = col; g.lineWidth = wd * w; g.beginPath(); for (let j = 0; j <= 22; j++) { const k = j / 22, o = Math.sin(k * 11 - t * .55 + i * TAU / 6) * (12 + k * 28) * w; g.lineTo(lerp(bx, ex, k), lerp(y, ey, k) + o); } g.stroke(); }
+    for (let i = 0; i < 4; i++) { const k = (t * .06 + i / 4) % 1; ringAt(g, lerp(bx, ex, k), lerp(y, ey, k), 8 * w, (22 + k * 22) * w, gems[(i + (t / 6 | 0)) % 6], 3); }
+    cglow(g, bx, y, 24 * w, "#ffffff"); g.restore();
+    // A dome of colored aura swallows the rival
+    if (reach == 1) { cglow(g, tx, ty, 96 * w, gems[(t / 4 | 0) % 6], .85); for (let i = 0; i < 6; i++) { const k = (t * .045 + i / 6) % 1; g.save(); g.globalAlpha *= (1 - k) * end; ringAt(g, tx, ty, 20 + k * 80, 28 + k * 100, gems[i], 5); g.restore(); } for (let i = 0; i < 14; i++) { const k = (t * .05 + i * .071) % 1; orb3(g, tx + Math.sin(i * 7) * (20 + k * 50), ty + 60 - k * 190, 6 * (1 - k) + 1, gems[i % 6]); } }
+    for (let i = 0; i < 6; i++) { const age = t - 96 - i; if (age >= 0 && age < 16) ringAt(g, tx, ty, age * (13 + i * 2), age * (10 + i * 2), gems[i], 7 * (1 - age / 16) + 1); }
+    blastAt(g, tx, ty, t - 96, "#ffffff", 130); }, (e, q) => { if (e.t < 94) q.root = 4; }],
   grandspell: ["Massive magic spell", "#4ad8ff", 210, [[58, 40], [66, 40], [74, 40], [82, 40], [96, 130]], (g, e, q, c) => {
     veil(g, "#030a1c", .5); const k = prog(e.t, 0, 40), f = e.f;
     const sigil = (x, y, rx, ry, spin) => { ringAt(g, x, y, rx, ry, c, 4); ringAt(g, x, y, rx * .82, ry * .82, "#ffffff", 1.6); for (const n of [3, -3]) for (let i = 0; i < 3; i++) { const a = spin * Math.sign(n) + i * TAU / 3 + (n < 0 ? Math.PI : 0), b = a + TAU / 3; line(g, [x + Math.cos(a) * rx * .82, y + Math.sin(a) * ry * .82, x + Math.cos(b) * rx * .82, y + Math.sin(b) * ry * .82], c, 2.4); } for (let i = 0; i < 10; i++) { const a = -spin + i * TAU / 10; orb3(g, x + Math.cos(a) * rx * .91, y + Math.sin(a) * ry * .91, 3.4, c); } };
