@@ -153,8 +153,8 @@ ST.push(
 const mapThumbs = [];
 const mapThumb = (i) => {
   if (mapThumbs[i]) return mapThumbs[i];
-  const keep = bgL; stage2(i);
+  const keep = bgL, was = [stI, cam, camY, T]; stage2(i); stI = i; cam = (SW - VW) / 2; camY = 0;
   const c = document.createElement("canvas"); c.width = 320; c.height = 180; const g = c.getContext("2d");
-  g.scale(.5, .5); for (const L of bgL) g.drawImage(L, (640 - L.width) / 2, 0);
-  bgL = keep; return mapThumbs[i] = c;
+  g.scale(.5, .5); g.translate((640 - VW) / 2, 0); drawScene(g);
+  bgL = keep; [stI, cam, camY] = was; return mapThumbs[i] = c;
 };

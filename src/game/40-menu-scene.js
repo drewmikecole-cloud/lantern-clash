@@ -146,7 +146,7 @@ const actor = (i, x, y, s, dir, tint = 0, p = P.idle) => {
   if (v.width != SPW) { v.width = SPW; v.height = SPH; }
   g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, SPW, SPH); g.drawImage(im, 0, 0);
   if (tint) { g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(8,5,18," + tint + ")"; g.fillRect(0, 0, SPW, SPH); }
-  G.save(); G.translate(x, y); G.scale(s * dir, s); G.imageSmoothingEnabled = false; G.drawImage(v, -AX / UP, -AY / UP, SPW / UP, SPH / UP); G.imageSmoothingEnabled = true; G.restore();
+  G.save(); G.translate(x, y); G.scale(s * dir, s); G.imageSmoothingEnabled = true; G.drawImage(v, -AX / UP, -AY / UP, SPW / UP, SPH / UP); G.imageSmoothingEnabled = true; G.restore();
   if (!tint) flames(G, x, y, 46 * s, 80 * s, c.glow, .3, false, c.fx);
 };
 // Where the pair stands, in view units

@@ -39,11 +39,13 @@ function tick2() {
   G.setTransform(Q, 0, 0, Q, 0, 0);
   $("pad").style.visibility = scene == "fight" && !paused && mode != "demo" || innerHeight > innerWidth ? "visible" : "hidden";
   SC[scene]();
+  wipe();
   music2();
 }
 function frame2(t) {
   requestAnimationFrame(frame2);
-  acc = Math.min(acc + (t - last), 50);
+  const gap = t - last;
+  acc = Math.min(acc + gap, 50);
   last = t;
   const from = performance.now();
   let drew = false;
@@ -53,7 +55,7 @@ function frame2(t) {
     tick2();
     drew = true;
   }
-  if (drew) timeFrame(performance.now() - from);
+  if (drew) timeFrame(performance.now() - from, gap);
 }
 function begin2(d) {
   loadC();
@@ -98,6 +100,7 @@ window.LC = { get Photo() { return Photo; },  get dev() { return { ABILITIES, KI
 }, hp(s, v) {
   for (const f of teams[s].m) f.hp = v;
 } };
-document.fonts?.load('16px "Press Start 2P"');
-document.fonts?.load('400 14px "Jersey 10"');
+document.fonts?.load('900 italic 16px "Kanit Heavy"');
+document.fonts?.load('16px "Bangers"');
+document.fonts?.load('600 14px "Kanit"');
 begin2();

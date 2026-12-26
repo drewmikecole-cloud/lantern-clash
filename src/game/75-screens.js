@@ -303,7 +303,7 @@ const SC = {
     }
     if (paused) {
       regs = [];
-      G.fillStyle = "#04262bcc";
+      G.fillStyle = "#0c0628cc";
       G.fillRect(0, 0, VW, VH);
       if (showMoves) return moves2();
       if (padOpen) return padScreen();

@@ -56,7 +56,7 @@ function start2(f, m) {
   f.hit = 0;
   f.rk = m.rk;
   if (!f.air && !m.keep) f.vx = (m.adv || 0) * f.dir;
-  S.whiff();
+  S.whiff(m.d > 60 || m.rk > 3 ? 1 : 0);
 }
 function special2(f, d) {
   const q = d ? f.c.sp2 : f.c.sp;
@@ -98,6 +98,8 @@ function hurt2(a, v, m, x, y, isP) {
   if (m.school == "void") v.ward = null;
   const dr = isP ? Math.sign(m.vx || a.dir) : a.dir;
   if (!m.grab && v.ward) return warded(v, m.d, x, y) && "b";
+  // Guarding at the last instant turns the blow aside and staggers the attacker
+  if (canB && !tv.ai && T - (v.gAt || -99) < 8) { v.gAt = -99; set(v, "block"); v.sn = 4; v.fl = 3; tv.mt = Math.min(300, tv.mt + 14); stop = 10; burst2(x, y, "#7ae8ff", 34); spark2(x, y, 14, "#c8f8ff"); shout("Parry!", v.x, v.y - 128, "#5ae0ff", 24); S.parry(); if (!isP) { set(a, "hit"); a.mv = null; a.sn = 24; a.vx = -a.dir * 4; } return "b"; }
   if (canB) {
     set(v, "block");
     v.sn = m.st * 0.7 | 0;
@@ -117,14 +119,20 @@ function hurt2(a, v, m, x, y, isP) {
     ta.cD = 0;
   }
   ta.combo++;
-  const sc = Math.max(0.25, 1 - 0.09 * Math.max(0, ta.combo - 2)), dm = Math.max(4, Math.round(m.d * sc * (a.c.dmg || 1) * (v.c.def || 1) * (a.curse > 0 ? 0.75 : 1) * ringDmg(a) * ringDef(v)));
+  // Catching a move before it lands: extra damage and a longer stagger
+  const counter = v.st == "atk" && v.mv && !v.mv.sup && v.t < v.mv.s && ta.combo == 1 && m.rk != 5;
+  const sc = Math.max(0.25, 1 - 0.09 * Math.max(0, ta.combo - 2)) * (counter ? 1.2 : 1), dm = Math.max(4, Math.round(m.d * sc * (a.c.dmg || 1) * (v.c.def || 1) * (a.curse > 0 ? 0.75 : 1) * ringDmg(a) * ringDef(v)));
   ta.cD += dm;
   v.hp -= dm;
   v.red = Math.max(v.hp, v.red - dm * 0.45);
   if (m.rk != 5) ta.mt = Math.min(300, ta.mt + m.d * 0.13);
   tv.mt = Math.min(300, tv.mt + dm * 0.07);
   const big = m.d > 60;
-  stop = Math.max(stop, m.multi ? 3 : big ? 8 : 5);
+  stop = Math.max(stop, m.multi ? 3 : big ? 10 : 5) + (counter ? 4 : 0);
+  if (counter) { shout("Counter!", v.x, v.y - 132, "#ff6a3a", 25); slam(x, y, "#ff5a2a", 4); S.counter(); }
+  else if (m.la && m.la < -10.5 && !v.air) shout("Up!", v.x + 20, v.y - 120, "#5affc8", 22);
+  if (m.d > 84 && !m.multi && !counter) slam(x, y, a.c.glow, 4);
+  if (!v.air && big) puff2(v.x, -2, 4, 6);
   shake = Math.max(shake, big ? 6 : 2);
   S.hit(big ? 1 : 0);
   burst2(x, y, big ? "#ff8a2b" : "#fff1a0", big ? 30 : 19);
@@ -135,8 +143,8 @@ function hurt2(a, v, m, x, y, isP) {
   if (ELEM[m.el]?.[1]) { const c = ELEM[m.el][1]; burst2(x, y, c, big ? 52 : 36); spark2(x, y, big ? 26 : 16, c); for (let i = 0; i < 12; i++) emit(x + (R() - .5) * 20, y + (R() - .5) * 20, (R() - .5) * 8, m.el == "fire" ? -1 - R() * 4 : (R() - .6) * 7, 18 + R() * 12, 14, i % 3 ? c : "#ffffff", 4 + R() * 3); }
   const e = STATUS[m.el];
   v.vx = dr * m.kb * (e && e.push || 1);
-  set(v, "hit");
-  v.sn = m.st - Math.min(8, ta.combo >> 1) + (e && e.stun || 0);
+  set(v, "hit"); v.big = m.d > 60; v.low = y > v.y - 62;
+  v.sn = m.st - Math.min(8, ta.combo >> 1) + (counter ? 8 : 0) + (e && e.stun || 0);
   v.flying = false;
   if (e && e.key) v[e.key] = e.time;
   if (e && e.hit) e.hit(x, y);
@@ -145,6 +153,8 @@ function hurt2(a, v, m, x, y, isP) {
     v.vy = v.hp <= 0 ? -8 : m.la ? m.la : -4.2;
     v.st = "fall";
     if (v.y >= 0) v.y = -1;
+    // A heavy air blow spikes the rival into the floor; they bounce once, still open
+    if (a.air && m.air && m.rk == 2 && v.hp > 0 && v.y < -26 && !v.bounced) { v.vy = 11; v.vx = dr * 3; v.bounced = 1; v.spike = 1; shout("Smash!", v.x, v.y - 60, "#ffd83a", 25); slam(x, y, a.c.glow, 5); }
   }
   if (m.school && v.hp > 0) (SCHOOLS[m.school] || RINGS[m.school] || ELEMS[m.school]).hit(a, v, dm, x, y);
   const rv = ringOf(v);
@@ -193,6 +203,8 @@ function ctl2(f) {
     }
     return false;
   };
+  // Remember when guarding began (for parries) and when down was tapped (for super jumps)
+  const guard = i.g || i.x * f.dir < 0; if (guard && !f.gWas) f.gAt = T; f.gWas = guard; if (i.y > 0) f.dnAt = T;
   const free = !f.air && (f.st == "idle" || f.st == "walk" || f.st == "crouch"), can = f.st == "atk" && f.hit && f.t >= f.mv.s;
   if (free) f.dir = o.x >= f.x ? 1 : -1;
   // Block button: stand and guard for as long as it is held
@@ -238,7 +250,7 @@ function ctl2(f) {
       return start2(f, i.y > 0 ? M.CL : M.L);
     }
     if (i.y < 0 && (free || f.rk == 3)) {
-      f.vy = f.rk == 3 && !free ? -12.5 : -11.6;
+      const leap = free && T - (f.dnAt || -99) < 9; f.vy = f.rk == 3 && !free ? -12.5 : leap ? -14.6 : -11.6; puff2(f.x, -1, leap ? 6 : 3, leap ? 9 : 6); if (leap) ghost(f);
       f.air = true;
       f.vx = f.rk == 3 && !free ? f.dir * 2.5 : i.x * 4;
       f.rk = 0;
@@ -343,7 +355,10 @@ function move2(f) {
     if (f.y >= 0 && f.vy > 0) {
       f.y = 0;
       f.air = false;
-      if (f.st == "fall") {
+      if (f.st == "fall" && f.spike) {
+        f.spike = 0; f.y = -1; f.air = true; f.vy = -7.6; f.t = 0; shake = Math.max(shake, 10); noise2(0.18, 0.7, 110); puff2(f.x, -2, 8, 11, 4); burst2(f.x, -4, "#ffe0a0", 34);
+      } else if (f.st == "fall") {
+        puff2(f.x, -2, 6, 9, 3);
         set(f, "down");
         f.vx *= 0.4;
         shake = Math.max(shake, 4);
@@ -358,6 +373,7 @@ function move2(f) {
         f.t = Math.max(f.t, f.mv.s + f.mv.a + 8);
         f.vx = 0;
       } else {
+        if (f.vy > 5) puff2(f.x, -1, 4, 6, 2.2);
         set(f, "idle");
         f.vx = 0;
       }
@@ -371,38 +387,51 @@ function move2(f) {
     set(f, "idle");
     f.inv = 16;
   }
+  // Thrown hard into the edge of the arena: rebound once
+  if (f.st == "fall" && Math.abs(f.vx) > 6 && !f.walled && (f.x < 29 || f.x > SW - 29)) { f.walled = 1; f.vx *= -.55; f.vy = Math.min(f.vy, -5); shake = Math.max(shake, 9); stop = Math.max(stop, 5); burst2(f.x, f.y - 60, "#ffffff", 34); noise2(0.16, 0.6, 160); }
+  if (f.st == "idle" || f.st == "down") f.walled = f.bounced = f.spike = 0;
   f.x = clamp(f.x, 28, SW - 28);
 }
+// Animation: each state picks a target pose, then every joint swings toward it on its own spring.
+// Wind-ups lean the wrong way first, strikes snap past the target, recoveries settle.
+const STRIKE3 = { 2: "cross", 3: "hook" };
 function pose2(f) {
-  let n = "idle", k = 0.3;
-  if (f.st == "atk") {
-    const m = f.mv;
-    n = f.t < m.s ? m.w : f.t < m.s + m.a + 5 ? m.p : m.cr ? "crouch" : f.air ? "jump" : "idle";
-    k = f.t < m.s + m.a ? 0.65 : 0.28;
-  } else n = { walk: "idle", jump: f.flying && Math.abs(f.vx) > 1.2 ? "fly" : "jump", hit: "hit", fall: "fall", down: "fall", crouch: "crouch", block: "block", win: "win" }[f.st] || "idle";
+  let n = "idle", k = .2, damp = .62;
+  const m = f.st == "atk" ? f.mv : null, v = f.pv || (f.pv = Array(9).fill(0));
+  if (m) {
+    const act = f.t >= m.s && f.t < m.s + m.a + 5; n = f.t < m.s ? m.w : act ? m.p : m.cr ? "crouch" : f.air ? "drop" : "idle";
+    // Bare-handed taps alternate fists instead of repeating one jab
+    if (n == "jab" && m.rk == 1 && !m.hv && !m.sh && STRIKE3[f.ch]) n = STRIKE3[f.ch];
+    k = f.t < m.s + m.a ? .55 : .17; damp = f.t < m.s + m.a ? .42 : .66;
+  } else if (f.st == "jump") n = f.flying && Math.abs(f.vx) > 1.2 ? "fly" : f.vy < -4 ? "rise" : f.vy > 3.5 ? "drop" : "jump";
+  else if (f.st == "hit") { n = f.big ? "reel" : f.low ? "gut" : "hit"; k = f.t < 4 ? .6 : .2; }
+  else n = { walk: "idle", fall: "fall", down: "fall", crouch: "crouch", block: "block", win: "win" }[f.st] || "idle";
   if ((f.st == "walk" || f.st == "crouch") && f.ix * f.dir < 0) {
     const d = opp(f);
     if (d.st == "atk" && Math.abs(d.x - f.x) < 160) n = f.st == "crouch" ? "crouch" : "block";
   }
-  const q = [...P[n == "idle" && f.c.stance || n]];
+  if (n == "block") { k = .5; damp = .4; }
+  let q = [...(P[n == "idle" && f.c.stance || n] || P.idle)];
+  if (n == "idle" || n == "crouch" || n == "win" || f.st == "jump") q = breathe(q, T + f.side * 31, n == "crouch" ? .6 : 1);
   if (f.st == "walk") {
-    const s = Math.sin(T * 0.2 * f.dir * Math.sign(f.vx || 1));
-    q[5] = s * 0.6 + 0.1;
-    q[6] = s * 0.5 - 0.35;
-    q[7] = -s * 0.6 + 0.1;
-    q[8] = -s * 0.5 - 0.35;
+    // A real step: the swinging leg bends at the knee, the planted leg straightens, shoulders counter
+    const ph = (f.step = (f.step || 0) + .062 * Math.min(5, Math.abs(f.vx)) * Math.sign(f.vx || 1) * f.dir), s = Math.sin(ph), c = Math.cos(ph);
+    q[0] += .05 + Math.abs(f.vx) * .012 * Math.sign(f.vx * f.dir); q[5] = .1 + s * .62; q[6] = q[5] - .14 - Math.max(0, c) * .95; q[7] = .1 - s * .62; q[8] = q[7] - .14 - Math.max(0, -c) * .95;
+    q[1] -= s * .2; q[2] -= s * .12; q[3] += s * .22; q[4] += s * .14; k = .34; damp = .5;
   }
-  if (f.st == "atk" && f.mv.multi && !f.mv.ray && f.mv.sup != "beam" && f.t > f.mv.s) {
-    const s = (T >> 2) % 2;
-    if (s) {
-      q[1] = -0.5;
-      q[2] = 1.4;
-      q[3] = 1.5;
-      q[4] = 1.5;
-    }
+  if (f.st == "fall") { const w = Math.sin(T * .22) * .3; q[1] += w; q[3] -= w; q[5] += w * .8; q[7] -= w * .8; }
+  if (m && m.multi && !m.ray && m.sup != "beam" && f.t > m.s) {
+    const s = (T >> 2) % 3;
+    if (s) q = [...P[s == 1 ? "cross" : "hook"]];
+    k = .72; damp = .3;
   }
-  if (f.st == "atk" && f.mv.multi) k = 0.8;
-  for (let i = 0; i < 9; i++) f.p[i] = lerp(f.p[i], q[i], k);
+  // The first frames of a strike overshoot, which reads as weight behind the blow
+  const over = m && f.t >= m.s && f.t < m.s + 3 ? .16 : 0;
+  for (let i = 0; i < 9; i++) { const to = q[i] + (q[i] - f.p[i]) * over; v[i] = v[i] * damp + (to - f.p[i]) * k; f.p[i] += clamp(v[i], -1.5, 1.5); }
+  // Cloth and hair trail behind the body and swing past it
+  const push = f.vx + (m && f.t >= m.s && f.t < m.s + m.a ? f.dir * 5 : 0); f.wv = (f.wv || 0) * .84 + (push - (f.wnd || 0)) * .09; f.wnd = clamp((f.wnd || 0) + f.wv, -9, 9);
+  // Squash and stretch: long on the way up, short on landing
+  const want = f.air ? clamp(Math.abs(f.vy) * .007, 0, .08) : m && f.t < m.s && m.d > 60 ? -.03 : 0; if (f.wasAir && !f.air && f.st != "down") f.sqv = -.05; f.wasAir = f.air; f.sqv = (f.sqv || 0) * .7 + (want - (f.sq || 0)) * .26; f.sq = clamp((f.sq || 0) + f.sqv, -.13, .12);
   const r = f.st == "down" ? -1.5 : f.st == "fall" ? clamp(-0.5 - f.vy * 0.09, -1.5, -0.2) : 0;
   f.rot = f.flip > 0 ? -(26 - f.flip) / 26 * TAU : lerp(f.flip === 0 && Math.abs(f.rot) > 3 ? 0 : f.rot, r, 0.25);
 }
@@ -603,7 +632,8 @@ function fight2() {
 }
 function cams2() {
   const a = A(0), b = A(1);
-  cam = lerp(cam, clamp((a.x + b.x) / 2 - VW / 2, 0, SW - VW), 0.12);
+  cam = lerp(cam, clamp((a.x + b.x) / 2 - VW / 2 + (a.vx + b.vx) * 3, 0, SW - VW), 0.1);
+  camY = lerp(camY, clamp(-Math.min(a.y, b.y) * .24 - 8, 0, 34), .1);
 }
 function done2() {
   if (mode == "demo") {

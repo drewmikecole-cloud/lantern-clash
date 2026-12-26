@@ -2,8 +2,9 @@
 function shade2(h, k) {
   const id = h + k;
   if (shadeC[id]) return shadeC[id];
-  const n = parseInt(h.slice(1), 16), f = (c) => clamp(Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k), 0, 255);
-  return shadeC[id] = "rgb(".concat(f(n >> 16), ",").concat(f(n >> 8 & 255), ",").concat(f(n & 255), ")");
+  // Shadows lean toward violet and highlights toward warm light, the way printed comics are colored
+  const n = parseInt(h.slice(1), 16), v = [n >> 16, n >> 8 & 255, n & 255], to = k < 0 ? [26, 6, 48] : [255, 248, 226], q = Math.abs(k);
+  return shadeC[id] = "#" + v.map((c, i) => clamp(Math.round(k < 0 ? lerp(c * (1 - q), to[i], q * .22) : lerp(c, to[i], q)), 0, 255).toString(16).padStart(2, "0")).join("");
 }
 function layer2(w, fn) {
   const c = document.createElement("canvas");

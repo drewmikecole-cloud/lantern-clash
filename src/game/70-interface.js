@@ -25,7 +25,7 @@ function quit2() {
   S.ok();
 }
 function blit2() {
-  G.imageSmoothingEnabled = false;
+  G.imageSmoothingEnabled = true;
   G.drawImage(wb, 0, 0, wb.width / PX, wb.height / PX);
 }
 function hud2() {
@@ -35,17 +35,11 @@ function hud2() {
     G.save();
     G.translate(s ? -HM : HM, TM);
     hudSide(s, t, f, n, bw);
-    if (t.combo > 1 && teams[1 - s].cT > 0) {
-      const x = s ? VW - 14 : 14, al = s ? "right" : "left";
-      tx2(t.combo + " hits", x, 112, 27, "#ffe04a", al, 4);
-      sm(t.cD + " damage", x, 131, 15, "#fff1d0", al);
-    }
+    comboText(s, t, teams[1 - s].cT > 0);
     G.restore();
   }
   clock();
-  panel(VW / 2 - 15, 57 + TM, 30, 22, "#1b4f86", 3);
-  G.fillStyle = "#5aa4d8";
-  G.fillRect(VW / 2 - 15, 57 + TM, 30, 2);
+  panel(VW / 2 - 15, 58 + TM, 30, 20, "#2a4ab0", 2.5);
   G.fillStyle = "#e8f6ff";
   G.fillRect(VW / 2 - 6, 62 + TM, 4, 12);
   G.fillRect(VW / 2 + 2, 62 + TM, 4, 12);
@@ -53,9 +47,9 @@ function hud2() {
     paused = true;
     pcur = 0;
   });
+  drawShouts();
   if (msgT > 0) {
-    const z = Math.min(msg.length > 14 ? 26 : 46, VW / (msg.length * 0.82));
-    tx2(msg, VW / 2, 172, z, "#fff1d0", "center", 6);
+    bigCall(msg);
   }
   if (zoom) {
     const c = { ...zoom.f.c, glow: superGlow(zoom.f) }, s = zoom.f.side, k = clamp((46 - zoom.t) / 8, 0, 1) * clamp(zoom.t / 6, 0, 1);
@@ -181,79 +175,115 @@ function choose2(p, i) {
   T = 0;
 }
 // ---------- Arcade cabinet interface ----------
-const HFONT = '"Press Start 2P",monospace', BODY = '"Jersey 10",monospace';
+const HFONT = '"Kanit Heavy",Impact,sans-serif', BODY = '"Kanit",system-ui,sans-serif', COMIC = '"Bangers","Kanit Heavy",Impact,sans-serif';
 const px5 = (v) => Math.round(v * 2) / 2;
-// Pixel lettering, always capitals, with a square-cornered outline
+const linG = (x0, y0, x1, y1, cs) => { const g = G.createLinearGradient(x0, y0, x1, y1); cs.forEach((c, i) => g.addColorStop(i / (cs.length - 1), c)); return g; };
+// Bold capitals with an ink edge, a drop shadow and a metal shine
 const tx2 = (s, x, y, z, c, al = "left", o = 3, font = "head", max) => {
-  s = String(s).toUpperCase(); const head = font == "head"; let q = head ? Math.max(8, Math.round(z * .72 / 4) * 4) : Math.round(z * 1.42);
-  const set2 = () => { G.font = "400 " + q + "px " + (head ? HFONT : BODY); return G.measureText(s).width; };
-  let w = set2(); while (max && w > max && q > (head ? 8 : 13)) { q -= head ? 4 : 1; w = set2(); }
+  s = String(s).toUpperCase(); const head = font != "body", fam = font == "comic" ? COMIC : head ? HFONT : BODY; let q = head ? z * (font == "comic" ? 1.18 : 1) : z * .96;
+  const set2 = () => { G.font = (head ? "900 italic " : "600 ") + q + "px " + fam; return G.measureText(s).width; };
+  let w = set2(); while (max && w > max && q > (head ? z * .55 : 8.5)) { q -= .5; w = set2(); }
   // Very long names are cut rather than squeezed until unreadable
-  if (max && w > max * 1.5) { s = s.slice(0, 120); while (s.length > 3 && w > max * 1.2) { s = s.slice(0, -1); w = G.measureText(s + "..").width; } s += ".."; w = G.measureText(s).width; }
-  if (max && w > max) w = max; G.textAlign = "left"; G.textBaseline = "alphabetic";
-  const lx = px5(al == "center" ? x - w / 2 : al == "right" ? x - w : x), ly = px5(y), e = head ? Math.max(1, q / 8) * (o > 3 ? 1.5 : 1) : 1;
-  if (o) { G.fillStyle = OUT; for (const [a, b] of [[-e, 0], [e, 0], [0, -e], [0, e], [-e, -e], [e, -e], [-e, e], [e, e], [e, e * 2], [0, e * 2]]) G.fillText(s, lx + a, ly + b, max); }
-  G.fillStyle = c; G.fillText(s, lx, ly, max);
+  if (max && w > max * 1.25) { s = s.slice(0, 120); while (s.length > 3 && w > max * 1.05) { s = s.slice(0, -1); w = G.measureText(s + "..").width; } s += ".."; w = G.measureText(s).width; }
+  if (max && w > max) w = max; G.textAlign = "left"; G.textBaseline = "alphabetic"; G.lineJoin = "round";
+  const lx = al == "center" ? x - w / 2 : al == "right" ? x - w : x;
+  if (o) { G.strokeStyle = OUT; G.lineWidth = head ? Math.max(2.4, q * .2) : 2.6; if (head && q > 13) { G.fillStyle = OUT; G.strokeText(s, lx + q * .05, y + q * .1, max); } G.strokeText(s, lx, y, max); }
+  G.fillStyle = head && q > 12 && c[0] == "#" && c.length == 7 ? linG(0, y - q * .78, 0, y + q * .06, [shade2(c, .75), shade2(c, .25), c, shade2(c, -.22)]) : c; G.fillText(s, lx, y, max);
 };
-const bands = (y0, y1, cs) => { const g = G.createLinearGradient(0, y0, 0, y1); cs.forEach((c, i) => { g.addColorStop(i / cs.length, c); g.addColorStop(Math.min(1, (i + .999) / cs.length), c); }); return g; };
-// Notched panel with a light top edge and dark bottom edge
+const bands = (y0, y1, cs) => linG(0, y0, 0, y1, cs);
+const plate = (x, y, w, h, sk) => { G.beginPath(); G.moveTo(x + sk, y); G.lineTo(x + w, y); G.lineTo(x + w - sk, y + h); G.lineTo(x, y + h); G.closePath(); };
+// Rounded panel: ink edge, enamel gradient, bright rim
 const panel = (x, y, w, h, c, o = 3) => {
-  x = px5(x); y = px5(y); w = px5(w); h = px5(h); const n = Math.min(3, h / 4);
-  if (o) { G.fillStyle = OUT; G.fillRect(x - o + n, y - o, w + 2 * o - 2 * n, h + 2 * o); G.fillRect(x - o, y - o + n, w + 2 * o, h + 2 * o - 2 * n); }
-  G.fillStyle = c; G.fillRect(x + (o ? 0 : 0), y, w, h);
+  const r = Math.min(5, h / 4), rr = (e) => { G.beginPath(); G.roundRect ? G.roundRect(x - e, y - e, w + 2 * e, h + 2 * e, Math.max(0, r + e * .6)) : G.rect(x - e, y - e, w + 2 * e, h + 2 * e); };
+  if (o) { rr(o); G.fillStyle = OUT; G.fill(); }
+  rr(0); G.fillStyle = c[0] == "#" && c.length == 7 && h > 12 ? linG(0, y, 0, y + h, [shade2(c, .2), c, shade2(c, -.3)]) : c; G.fill();
 };
 const box2 = (x, y, w, h, c, o = 3) => panel(x, y, w, h, c, o);
+// Slanted arcade button; the chosen one burns orange and catches the light
 const item2 = (t, x, y, w, on, fn, h = 34) => {
-  const c = on ? "#f0602a" : "#1b4f86", l = x - w / 2; panel(l, y, w, h, c, 3);
-  G.fillStyle = on ? "#ffc06a" : "#5aa4d8"; G.fillRect(l, y, w, 2); G.fillRect(l, y, 2, h); G.fillStyle = on ? "#8f2412" : "#0c2748"; G.fillRect(l, y + h - 3, w, 3); G.fillRect(l + w - 2, y, 2, h);
-  if (!on) { G.fillStyle = tile(); G.globalAlpha *= .35; G.fillRect(l + 2, y + 2, w - 4, h - 5); G.globalAlpha /= .35; }
-  tx2(t, x, y + h / 2 + 5, 16, on ? "#fff6d0" : "#d6f0ff", "center", 2, "head", w - 12); reg(l, y, w, h, fn);
+  const l = x - w / 2, sk = Math.min(11, h * .3), z = Math.min(17, h * .5);
+  G.save(); plate(l - 3, y - 3, w + 6, h + 7, sk); G.fillStyle = OUT; G.fill(); plate(l, y, w, h, sk); G.fillStyle = linG(0, y, 0, y + h, on ? ["#ffd84a", "#ff8a1f", "#e03a1a", "#8a1420"] : ["#4a8af0", "#2456c0", "#143a8c", "#0c1f5a"]); G.fill();
+  G.save(); G.clip(); G.fillStyle = tile(); G.globalAlpha *= .5; G.fillRect(l, y + h * .5, w, h * .5); G.globalAlpha /= .5; G.fillStyle = "rgba(255,255,255,.28)"; plate(l + 2, y + 1.6, w - 4, h * .3, sk * .3); G.fill();
+  if (on && !calm) { const q = (T * 5) % (w + 160) - 80; G.fillStyle = "rgba(255,255,255,.35)"; G.beginPath(); G.moveTo(l + q, y); G.lineTo(l + q + 22, y); G.lineTo(l + q + 6, y + h); G.lineTo(l + q - 16, y + h); G.fill(); } G.restore();
+  plate(l, y, w, h, sk); G.strokeStyle = on ? "#fff0a0" : "#7ac0ff"; G.lineWidth = 1.5; G.stroke(); G.restore();
+  tx2(t, x, y + h / 2 + z * .36, z, on ? "#fffbe0" : "#e4f2ff", "center", 2, "head", w - 2 * sk - 6); reg(l, y, w, h, fn);
 };
+// Printed dot texture
 let tileP = null;
-const tile = () => tileP || (tileP = (() => { const c = document.createElement("canvas"); c.width = c.height = 48; const g = c.getContext("2d"); let sd = 91; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647; for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) { g.fillStyle = ["#1d5f94", "#2874a8", "#174f80", "#3a90c0", "#123f6a"][rn() * rn() * 5 | 0]; g.fillRect(x * 2, y * 2, 2, 2); } return G.createPattern(c, "repeat"); })());
-const shape = (p, c, edge, lw = 2) => { G.beginPath(); for (let i = 0; i < p.length; i += 2) G.lineTo(p[i], p[i + 1]); G.closePath(); G.fillStyle = c; G.fill(); if (edge) { G.lineJoin = "miter"; G.strokeStyle = edge; G.lineWidth = lw; G.stroke(); } };
+const tile = () => tileP || (tileP = (() => { const c = document.createElement("canvas"); c.width = c.height = 6; const g = c.getContext("2d"); g.fillStyle = "rgba(6,4,40,.5)"; for (const [x, y] of [[1.5, 1.5], [4.5, 4.5]]) { g.beginPath(); g.arc(x, y, 1.1, 0, TAU); g.fill(); } return G.createPattern(c, "repeat"); })());
+const shape = (p, c, edge, lw = 2) => { G.beginPath(); for (let i = 0; i < p.length; i += 2) G.lineTo(p[i], p[i + 1]); G.closePath(); G.fillStyle = c; G.fill(); if (edge) { G.lineJoin = "round"; G.strokeStyle = edge; G.lineWidth = lw; G.stroke(); } };
+const CHROME = ["#ffffff", "#c8d8f0", "#6a7aa8", "#e8f2ff", "#8a9ac8"];
+// A slanted gauge that drains toward the outside. All drawn for the left side; the right is mirrored.
+const gauge = (x, y, w, h, v, red, fill, sk = h * .7) => {
+  plate(x - 4, y - 4, w + 8, h + 8, sk + 1); G.fillStyle = OUT; G.fill(); plate(x - 2.4, y - 2.4, w + 4.8, h + 4.8, sk + .6); G.fillStyle = linG(0, y - 3, 0, y + h + 3, CHROME); G.fill(); plate(x, y, w, h, sk); G.fillStyle = linG(0, y, 0, y + h, ["#0a0626", "#241250"]); G.fill();
+  G.save(); G.clip(); const end = x + w, r = w * clamp(red, 0, 1), q = w * clamp(v, 0, 1); G.fillStyle = linG(0, y, 0, y + h, ["#ff8a7a", "#e8201c", "#8a0a18"]); G.fillRect(end - r, y, r, h); G.fillStyle = fill; G.fillRect(end - q, y, q, h);
+  G.fillStyle = "rgba(255,255,255,.5)"; G.fillRect(end - q, y + h * .1, q, h * .2); G.fillStyle = "rgba(40,0,40,.26)"; G.fillRect(end - q, y + h * .68, q, h * .32); if (q > 2 && q < w - 1) { G.fillStyle = "#ffffff"; G.fillRect(end - q, y, 1.6, h); } G.restore();
+};
+const facePlate = (id, x, y, s, out, flip) => {
+  const p = [x, y + s * .16, x + s * .16, y, x + s, y, x + s, y + s * .84, x + s * .84, y + s, x, y + s]; G.save(); shape(p, OUT, OUT, 7); shape(p, OUT, "#ffffff", 4); G.strokeStyle = linG(x, y, x + s, y + s, ["#ffe88a", "#f0a02a", "#fff4b0", "#b8601a"]); G.lineWidth = 3; G.stroke(); G.clip(); G.imageSmoothingEnabled = true; if (flip) { G.translate(2 * x + s, 0); G.scale(-1, 1); } G.drawImage(port2(id, 132, 132), x, y, s, s); if (out) { G.fillStyle = "rgba(20,10,40,.72)"; G.fillRect(x, y, s, s); } G.restore();
+};
 const hudSide = (s, t, f, n, bw) => {
-  const x0 = 58, W1 = bw - x0 + 6, end = x0 + W1, low = f.hp / f.c.hp < .25;
-  G.save(); if (s) { G.translate(VW, 0); G.scale(-1, 1); }
-  // Tiled backing with slanted ribs
-  shape([3, 5, 66, 5, 96, 35, 96, 57, 3, 57], OUT); shape([5, 7, 65, 7, 93, 35, 93, 55, 5, 55], tile(), "#8fdcf4", 1.5);
-  for (let i = 0; i < 3; i++) shape([102 + i * 13, 24, 108 + i * 13, 24, 120 + i * 13, 48, 114 + i * 13, 48], tile(), OUT, 2);
-  G.imageSmoothingEnabled = false; G.drawImage(port2(f.id, 92, 92), 7, 9, 46, 44); G.imageSmoothingEnabled = true; G.strokeStyle = "#8fdcf4"; G.lineWidth = 1.5; G.strokeRect(7, 9, 46, 44);
-  // Health empties toward the timer
-  const bar = (y, h, hp, red, full, edge, cs) => {
-    G.fillStyle = OUT; G.fillRect(x0 - 3, y - 3, W1 + 6, h + 6); G.fillStyle = edge; G.fillRect(x0 - 2, y - 2, W1 + 4, h + 4); G.fillStyle = "#13294a"; G.fillRect(x0, y, W1, h); G.globalAlpha = .4; G.fillStyle = tile(); G.fillRect(x0, y, W1, h); G.globalAlpha = 1;
-    const r = px5(W1 * clamp(red / full, 0, 1)), v = px5(W1 * clamp(hp / full, 0, 1)); G.fillStyle = "#e02c22"; G.fillRect(end - r, y, r, h); G.fillStyle = bands(y, y + h, cs); G.fillRect(end - v, y, v, h);
-  };
-  if (n) bar(17, 7, n.hp, n.red, n.c.hp, "#3a2a10", n.hp > 0 ? ["#d0aa44", "#a8862c", "#866a20"] : ["#555", "#444"]);
-  bar(30, 13, f.hp, f.red, f.c.hp, "#f4f6ff", f.fl ? ["#ffffff"] : low && T % 20 < 10 ? ["#ffb08a", "#ff5a2a", "#c83412"] : ["#fffcb0", "#fff04a", "#f4d82a", "#d8a818"]);
+  const slim = VW < 500, ps = slim ? 40 : 50, x0 = ps + 13, W1 = bw - x0 + 6, low1 = f.hp / f.c.hp < .25, X = (x) => s ? VW - x : x, al = s ? "right" : "left";
+  // Bars shake for a moment when hurt
+  const j = f.st == "hit" && f.t < 8 && !calm ? Math.sin(f.t * 3) * 2 : 0;
+  G.save(); if (s) { G.translate(VW, 0); G.scale(-1, 1); } G.translate(0, j);
+  const pct = f.hp / f.c.hp, main = f.fl ? "#ffffff" : low1 ? linG(x0, 0, x0 + W1, 0, T % 16 < 8 ? ["#ff3a2a", "#ffb03a"] : ["#ff8a5a", "#ffe04a"]) : linG(x0, 0, x0 + W1, 0, ["#ffe22a", "#c8f02a", "#3ae04a", "#1ac87a"]);
+  gauge(x0, 14, W1, 14, pct, f.red / f.c.hp, main);
+  // Name strip
+  const nw = Math.min(W1 * .78, 190); plate(x0 - 6, 32.5, nw, 14, 9); G.fillStyle = OUT; G.fill(); plate(x0 - 4, 33.5, nw - 5, 12, 8); G.fillStyle = linG(x0, 0, x0 + nw, 0, s ? ["#c81e5a", "#7a1a8a", "#2a0e5a"] : ["#1e6ad8", "#5a2ab8", "#2a0e5a"]); G.fill(); G.save(); G.clip(); G.fillStyle = "rgba(255,255,255,.22)"; for (let i = 0; i < 4; i++) { plate(x0 + nw - 58 + i * 12, 33, 7, 13, 5); G.fill(); } G.restore();
+  facePlate(f.id, 7, 7, ps, false, false);
+  // The rest of the team
+  const rest = t.m.filter((q) => q != f); rest.forEach((q, i) => { const y = 51 + i * 15, z = 12.5, dead = q.hp <= 0; facePlate(q.id, x0 - 5, y, z, dead); gauge(x0 + 14, y + 4, W1 * .42, 5, q.hp / q.c.hp, q.red / q.c.hp, dead ? "#555" : linG(x0, 0, x0 + W1 * .4, 0, ["#ffb03a", "#ff6ac0", "#a05aff"]), 4); });
   G.restore();
-  const tx = s ? VW - x0 - 5 : x0 + 5, al = s ? "right" : "left";
-  if (n) tx2(short(n.c.n) + (t.m.length > 2 ? "  +" + (t.m.filter((q) => q != f && q != n && q.hp > 0).length) : ""), tx, 15, 9, n.hp > 0 ? "#62b888" : "#7a7f88", al, 2, "head", W1 - 12);
-  // One marker per round needed; filled ones are won
-  if (need > 1) for (let i = 0; i < need; i++) { const x = s ? VW - x0 - 8 - i * 12 : x0 + 2 + i * 12; G.fillStyle = OUT; G.fillRect(x - 1, 63, 10, 10); G.fillStyle = i < wins[s] ? "#ffe04a" : "#3a5378"; G.fillRect(x + 1, 65, 6, 6); } tx2(f.c.n, tx, 54, 16, "#7dff5a", al, 3, "head", W1 - 12);
-  // Super meter
-  const mw = TL ? W1 * .6 : VW * .3, my = TL ? 61 : 335 - TM - BM, m0 = TL ? x0 : 12, h = TL ? 7 : 11, ful = t.mt >= 300, mm = px5(mw * (ful ? 1 : t.mt % 100 / 100)), X = (x, w) => s ? VW - x - w : x;
-  G.fillStyle = OUT; G.fillRect(X(m0, mw) - 3, my - 3, mw + 6, h + 6); G.fillStyle = "#9fc4e8"; G.fillRect(X(m0, mw) - 1.5, my - 1.5, mw + 3, h + 3); G.fillStyle = "#101c3a"; G.fillRect(X(m0, mw), my, mw, h);
-  G.fillStyle = ful && T % 12 < 6 ? "#ffffff" : bands(my, my + h, ful ? ["#ffc0e0", "#ff5fa8", "#c42a78"] : ["#b8fff0", "#3ad8d0", "#1a8aa8"]); G.fillRect(X(m0, mm), my, mm, h); G.fillStyle = "#101c3a66"; for (let i = 6; i < mw; i += 6) G.fillRect(X(m0 + i, 1), my, 1, h);
-  tx2(String(t.mt / 100 | 0), s ? VW - m0 - 7 - mw : m0 + 7 + mw, my + h + (TL ? 1 : 2), 20, t.mt >= 100 ? "#ffe04a" : "#8fb0c8", s ? "right" : "left", 3);
+  tx2(f.c.n, X(x0 + 5), 43.6 + j, 12, "#ffffff", al, 2, "head", nw - 34);
+  rest.forEach((q, i) => sm(short(q.c.n, 16), X(x0 + 24 + W1 * .42), 60.5 + i * 15, 9, q.hp > 0 ? "#ffe0f4" : "#8a86a0", al, W1 * .5));
+  // Lit lanterns for rounds won
+  if (need > 1) for (let i = 0; i < need; i++) { const x = X(VW / 2 - HM - 42 - i * 14), y = 40, on = i < wins[s]; if (on) bloom(G, x, y, 13, "#ffb03a", .9); G.fillStyle = OUT; G.beginPath(); G.ellipse(x, y, 6, 7, 0, 0, TAU); G.fill(); G.fillStyle = on ? "#ffd84a" : "#3a2a5a"; G.beginPath(); G.ellipse(x, y, 4.4, 5.4, 0, 0, TAU); G.fill(); if (on) { G.fillStyle = "#ffffff"; G.fillRect(x - 2, y - 3, 1.8, 3); } }
+  // Super gauge with its level gem
+  const ful = t.mt >= 300, lv = t.mt / 100 | 0, mw = TL ? Math.min(150, W1 * .6) : VW * .29, my = TL ? 54 + rest.length * 15 : 336 - TM - BM, h = TL ? 8 : 11, m0 = TL ? x0 + 16 : 34, gx = m0 - 13, gy = my + h / 2, gr = TL ? 11 : 16;
+  G.save(); if (s) { G.translate(VW, 0); G.scale(-1, 1); } gauge(m0, my, mw, h, 0, 0, "#000"); plate(m0, my, mw, h, h * .7); G.save(); G.clip(); const mm = mw * (ful ? 1 : t.mt % 100 / 100); if (lv && !ful) { G.fillStyle = linG(0, my, 0, my + h, ["#8a6aff", "#4a2ac8", "#241080"]); G.fillRect(m0, my, mw, h); } G.fillStyle = ful ? linG(m0 - (T * 3 % 80), 0, m0 + mw, 0, ["#ff3a8a", "#ffe04a", "#ff5a2a", "#ff3ac8", "#ffe04a"]) : linG(m0, 0, m0 + mw, 0, ["#1a6af0", "#3ad8ff", "#c8ffff"]); G.fillRect(m0, my, mm, h); G.fillStyle = "rgba(255,255,255,.45)"; G.fillRect(m0, my + h * .12, mm, h * .2); G.restore();
+  if (lv) bloom(G, gx, gy, gr * 1.9, ful ? "#ff5a8a" : "#5a8aff", .5 + .2 * Math.sin(T * .12)); shape([gx, gy - gr, gx + gr * .9, gy - gr * .35, gx + gr * .9, gy + gr * .35, gx, gy + gr, gx - gr * .9, gy + gr * .35, gx - gr * .9, gy - gr * .35], linG(gx, gy - gr, gx, gy + gr, lv ? ful ? ["#ffe88a", "#ff4a7a", "#7a0a4a"] : ["#a8d8ff", "#3a5af0", "#160a6a"] : ["#6a6a8a", "#2a2a4a", "#12122a"]), OUT, 5); G.strokeStyle = linG(gx, gy - gr, gx, gy + gr, CHROME); G.lineWidth = 2.2; G.stroke(); G.restore();
+  tx2(ful ? "Max" : String(lv), X(gx), gy + gr * (ful ? .3 : .42), ful ? gr * .82 : gr * 1.2, lv ? "#ffffff" : "#b8b8d8", "center", 2);
 };
+// The match clock hangs in a gold lantern
 const clock = () => {
-  G.save(); G.translate(px5(VW / 2), TM);
-  for (const d of [-1, 1]) for (let i = 0; i < 3; i++) shape([d * (30 + i * 9), 4, d * (36 + i * 9), 4, d * (46 + i * 9), 13, d * (40 + i * 9), 13], tile(), OUT, 1.5);
-  const p = [-20, 2, 20, 2, 32, 14, 32, 34, 20, 47, -20, 47, -32, 34, -32, 14]; shape(p, OUT, OUT, 5); shape(p, tile(), "#8fdcf4", 2); shape(p.map((v) => v * .8 + 0).map((v, i) => i % 2 ? v + 5 : v), "#0d2a4c", "#123f6a", 2); G.restore();
-  if (mode == "train") return tx2("Train", VW / 2, 30 + TM, 11, "#ffe9a0", "center", 2);
-  const s = String(Math.max(0, timer)).padStart(2, "0"), y = 37 + TM, x = px5(VW / 2 - 23.5); G.font = "400 24px " + HFONT; G.textAlign = "left"; G.fillStyle = OUT; for (const [a, b] of [[-3, 0], [3, 0], [0, -3], [0, 3], [3, 3], [-3, 3], [-3, -3], [3, -3]]) G.fillText(s, x + a, y + b);
-  G.fillStyle = timer < 11 ? bands(y - 24, y, ["#fff", "#ffb08a", "#ff5a2a", "#d02a1a"]) : bands(y - 24, y, ["#ffffff", "#ffe0f0", "#ffb0d8", "#f07ab8", "#d85a9c"]); G.fillText(s, x, y);
+  G.save(); G.translate(VW / 2, TM); const hurry = mode != "train" && timer < 11; bloom(G, 0, 27, 46, hurry ? "#ff3a2a" : "#ffb03a", .5 + (hurry ? .3 * Math.sin(T * .3) : 0));
+  const gold = linG(0, 0, 0, 54, ["#fff4b0", "#f0b03a", "#a85a14", "#ffd86a", "#8a3a10"]), body = [-19, 6, 19, 6, 31, 18, 31, 36, 19, 48, -19, 48, -31, 36, -31, 18];
+  shape([-10, -2, 10, -2, 13, 7, -13, 7], gold, OUT, 2); shape([-12, 47, 12, 47, 8, 54, -8, 54], gold, OUT, 2); shape(body, OUT, OUT, 9); shape(body, gold, OUT, 1.6); shape(body.map((v, i) => i % 2 ? 27 + (v - 27) * .8 : v * .84), linG(0, 10, 0, 46, hurry ? ["#5a0a1a", "#c81e2a", "#5a0a1a"] : ["#1c0a3a", "#4a1a7a", "#1c0a3a"]), OUT, 2); G.save(); G.clip(); G.fillStyle = tile(); G.fillRect(-32, 28, 64, 22); G.fillStyle = "rgba(255,255,255,.16)"; G.beginPath(); G.ellipse(0, 10, 28, 12, 0, 0, TAU); G.fill(); G.restore(); G.restore();
+  if (mode == "train") return tx2("Train", VW / 2 - 1, 32 + TM, 15, "#ffe04a", "center", 2);
+  const k = hurry && T % 60 < 8 ? 1.16 : 1; tx2(String(Math.max(0, timer)).padStart(2, "0"), VW / 2 - 1, 37.5 + TM, 29 * k, hurry ? "#ff6a4a" : "#ff5ab0", "center", 3);
 };
-// Logo built from real pixels
+// Combo counter: slams in on every hit, then names the streak
+const CHEER = [[3, "Nice!", "#5affc8"], [6, "Fierce!", "#ffe04a"], [10, "Savage!", "#ff8a2a"], [15, "Unreal!", "#ff4a8a"], [22, "Legendary!", "#c86aff"]];
+const comboPop = [{ n: 0, t: 0, show: 0, d: 0 }, { n: 0, t: 0, show: 0, d: 0 }];
+const comboText = (s, t, hot) => {
+  const c = comboPop[s]; if (hot && t.combo > 1) { if (c.n != t.combo) { c.n = t.combo; c.t = 0; } c.show = 34; c.d = t.cD; } else if (c.show) c.show--; if (!c.show) { c.n = 0; return; } if (!paused) c.t++;
+  const x = s ? VW - 18 : 18, k = c.t < 7 ? 1 + (7 - c.t) * .09 : 1, a = Math.min(1, c.show / 10), y = 128, z = 40 * k, cheer = CHEER.filter((q) => c.n >= q[0]).pop();
+  G.save(); G.globalAlpha *= a; G.translate(x, y); G.rotate(s ? .06 : -.06); const al = s ? "right" : "left", col = cheer ? cheer[2] : "#ffe04a";
+  G.save(); G.scale(s ? -1 : 1, 1); G.globalAlpha *= .85; pg(G, [-18, -34, 128 * k, -40, 104 * k, 18, -18, 22], "#1a0a3a", 0); pg(G, [-18, -34, 128 * k, -40, 124 * k, -31, -18, -26], col, 0); G.restore();
+  tx2(String(c.n), s ? -52 : 0, 8, z, col, al, 4, "comic"); tx2("hits", s ? 0 : 14 + z * .46 * String(c.n).length, 6, 21, "#ffffff", al, 3, "comic"); if (cheer) tx2(cheer[1], 0, 30, 17, cheer[2], al, 3, "comic"); sm(c.d + " damage", 0, cheer ? 43 : 31, 11, "#fff1d0", al); G.restore();
+};
+// Big fight calls: punch in, hold, and burst out
+let callKey = "", callAt = 0;
+const bigCall = (s) => {
+  if (callKey != s) { callKey = s; callAt = T; } const t = T - callAt, k = t < 8 ? 2.4 - t / 8 * 1.45 : t < 13 ? .95 + (t - 8) * .01 : 1, z = Math.min(s.length > 14 ? 34 : 62, VW / (s.length * .56)) * k, a = Math.min(1, t / 4, msgT / 6);
+  G.save(); G.globalAlpha *= a; G.translate(VW / 2, 176); G.rotate(-.045); const w = VW * .7 * Math.min(1, t / 6); G.save(); G.globalAlpha *= .8; pg(G, [-w, -z * .52, w, -z * .72, w * .9, z * .42, -w, z * .56], "#14082e", 0); pg(G, [-w, -z * .52, w, -z * .72, w, -z * .66, -w, -z * .45], "#ff8a1f", 0); pg(G, [-w, z * .5, w * .9, z * .36, w * .9, z * .42, -w, z * .57], "#ffe04a", 0); G.restore(); tx2(s, 0, z * .3, z, /ko|k\.o|lose|defeat/i.test(s) ? "#ff4a3a" : "#ffd83a", "center", 6, "comic", VW - 24); G.restore();
+};
+// Short comic shouts that pop up over the action
+const shouts = [];
+const shout = (s, x, y, c = "#ffe04a", z = 24) => { if (shouts.length > 5) shouts.shift(); shouts.push({ s, x, y, c, z, t: 0, a: (R() - .5) * .3 }); };
+const drawShouts = () => { for (const p of shouts) { if (!paused) p.t++; const k = p.t < 6 ? 1.7 - p.t * .12 : 1, x = clamp(p.x - cam, 40, VW - 40), y = clamp(p.y + FL + camY - p.t * .5, 90, 300); G.save(); G.globalAlpha *= clamp((40 - p.t) / 10, 0, 1); G.translate(x, y); G.rotate(p.a); G.scale(k, k); const n = 11, pts = []; const w = p.z * .33 * p.s.length + 14; for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n, r = i % 2 ? .78 : 1.12 + (i % 4 ? .1 : 0); pts.push(Math.cos(a) * w * r, -p.z * .3 + Math.sin(a) * p.z * r); } pg(G, pts.map((v) => v * 1.08), OUT, 0); pg(G, pts, "#ffffff", 0); tx2(p.s, 0, 0, p.z, p.c, "center", 3, "comic"); G.restore(); } while (shouts.length && shouts[0].t > 40) shouts.shift(); };
+// Screens change behind a diagonal ink wipe
+let wipeT = 0, wipeS = "title";
+const wipe = () => { if (scene != wipeS) { if (!(["title", "menu", "setup", "select"].includes(scene) && ["title", "menu", "setup", "select"].includes(wipeS))) wipeT = 20; wipeS = scene; } if (wipeT <= 0 || calm) return; wipeT--; const k = ease(1 - wipeT / 20), n = 7; G.save(); for (let i = 0; i < n; i++) { const y = i * VH / n, h = VH / n + 1, x = (VW + 260) * clamp(k * 1.5 - i * .07, 0, 1) - 60; G.fillStyle = i % 2 ? "#ff8a1f" : "#14082e"; plate(x, y, VW + 320, h, 24); G.fill(); G.fillStyle = "#ffe04a"; plate(x - 8, y, 10, h, 5); G.fill(); } G.restore(); };
+// Logo: stacked comic letters with a deep red side and a molten face
 const logoC = {};
 const pixelLogo = (s, x, y, z, al = "center") => {
-  s = s.toUpperCase(); const k = Math.max(1, Math.round(z / 19 * 2) / 2), w = s.length * 16 + 14, h = 32; let c = logoC[s];
-  if (!c) {
-    c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"), m = document.createElement("canvas"); m.width = w; m.height = h; const q = m.getContext("2d"); q.font = "16px " + HFONT; q.fillText(s, 5, 22);
-    const inkd = (col) => { const v = document.createElement("canvas"); v.width = w; v.height = h; const u = v.getContext("2d"); u.drawImage(m, 0, 0); u.globalCompositeOperation = "source-in"; u.fillStyle = col; u.fillRect(0, 0, w, h); return v; };
-    const D1 = inkd("#1a0610"), E = inkd("#8a1420"), R1 = inkd("#ff5a1f"); for (let a = -4; a <= 4; a++) for (let b = -4; b <= 7; b++) if (Math.abs(a) + Math.abs(b) < 8) g.drawImage(D1, a, b); for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) g.drawImage(R1, a, b); for (let b = 5; b > 0; b--) g.drawImage(E, 0, b);
-    q.globalCompositeOperation = "source-in"; ["#fffbe0", "#fff2a0", "#ffe04a", "#ffc02a", "#ff961f", "#f86a1a", "#e8431f", "#c4242a"].forEach((v, i) => 0); const r = q.createLinearGradient(0, 6, 0, 22); ["#fffbe0", "#fff2a0", "#ffe04a", "#ffc02a", "#ff961f", "#f86a1a", "#e8431f", "#c4242a"].forEach((v, i) => { r.addColorStop(i / 8, v); r.addColorStop((i + .99) / 8, v); }); q.fillStyle = r; q.fillRect(0, 0, w, h); g.drawImage(m, 0, 0); if (document.fonts.check("16px " + HFONT)) logoC[s] = c;
+  s = s.toUpperCase(); let L = logoC[s];
+  if (!L) {
+    const c = document.createElement("canvas"), q = 96, g = c.getContext("2d"), f = q + "px " + COMIC; g.font = f; const w = g.measureText(s).width; c.width = w + 60; c.height = q * 1.5; g.font = f; g.lineJoin = "round"; const X = 24, Y = q * 1.02;
+    g.strokeStyle = "#16061e"; g.lineWidth = 26; for (let i = 0; i < 10; i += 3) g.strokeText(s, X + i * .5, Y + i); g.strokeStyle = "#ffe8a0"; g.lineWidth = 14; g.strokeText(s, X, Y); g.strokeStyle = "#c81e1a"; g.lineWidth = 9; g.strokeText(s, X, Y); g.fillStyle = "#7a0a1a"; for (let i = 8; i > 0; i--) g.fillText(s, X + i * .4, Y + i);
+    const r = g.createLinearGradient(0, Y - q * .74, 0, Y); ["#fffdf0", "#fff08a", "#ffc82a", "#ff8a1a", "#e83a1a"].forEach((v, i) => r.addColorStop(i / 4, v)); g.fillStyle = r; g.fillText(s, X, Y); L = { c, w: c.width, h: c.height, q, X, Y }; if (document.fonts.check(f)) logoC[s] = L;
   }
-  G.save(); G.imageSmoothingEnabled = false; const W1 = w * k; G.drawImage(c, px5(al == "center" ? x - W1 / 2 : x - 5 * k), px5(y - 22 * k), W1, h * k); G.restore();
+  const k = z * 1.22 / L.q, W1 = L.w * k; G.save(); G.imageSmoothingEnabled = true; G.drawImage(L.c, al == "center" ? x - W1 / 2 : x - L.X * k * .7, y - L.Y * k, W1, L.h * k); G.restore();
 };
