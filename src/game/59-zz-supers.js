@@ -3,6 +3,23 @@
 const sst = (f, c) => ({ id: "", sup: true, c1: superTint(f) || c, c2: "#ffffff", trail: "none", portal: "swirl", ward: "bubble", ring: "spiral", rune: "waves", spark: "shard", impact: "burst", glow: 1 });
 
 const SUPERFX = {
+  // Web slam: pelt them with webs, haul them into the air, and slam them down twice
+  webslam: (f) => { shake = 4; place(f, "sweb", 122, { st: sst(f, (f.c.custom || {}).wc || "#f0f4ff"), step: (e, o) => {
+    const t = e.t, q = e.f;
+    if (e.v && (e.v != o || o.hp <= 0)) { e.life = t; return; }
+    for (let i = 0; i < 4; i++) if (t == 11 + i * 8) {
+      if (rhit(e, o, 18, { rk: 5, kb: i % 2 ? 1 : 4, st: 30 }) === true) { e.v = o; o.webbed = 170; burst2(o.x, o.y - 70, "#ffffff", 16); if (i % 2 == 0 && !o.air) { o.air = true; o.vy = -4; set(o, "fall"); } }
+    }
+    if (t == 40) { if (!e.v) { e.life = t + 6; return; } e.cx = o.x; e.cy = o.y; }
+    if (t < 40 || t > 98) return;
+    const ahead = (x) => clamp((x - q.x) * e.dir < 90 ? q.x + e.dir * 90 : x, 30, SW - 30);
+    // [time, x, height] stops the rival is dragged through
+    const P = [[40, e.cx, e.cy], [56, ahead(e.cx - e.dir * 30), -128], [66, ahead(e.cx + e.dir * 120), 0], [72, ahead(e.cx + e.dir * 120), 0], [88, ahead(e.cx), -134], [98, ahead(e.cx - e.dir * 130), 0]];
+    const i = Math.max(1, P.findIndex((p) => p[0] >= t)), a = P[i - 1], b = P[i], k = clamp((t - a[0]) / (b[0] - a[0]), 0, 1), z = b[2] == 0 ? k * k : 1 - (1 - k) * (1 - k);
+    if (t < 98) { if (o.st != "fall") set(o, "fall"); o.air = true; o.x = lerp(a[1], b[1], k); o.y = Math.min(-1, lerp(a[2], b[2], z)); o.vx = 0; o.vy = 0; o.webbed = Math.max(o.webbed, 40); }
+    if (t == 66) { e.hitX = [o.x]; shake = 13; burst2(o.x, -6, "#d8c8a8", 40); spark2(o.x, 0, 22, "#ffffff", 7); rhit(e, o, 56, { rk: 5, kb: 0, st: 30 }); }
+    if (t == 98) { o.x = b[1]; o.y = -2; (e.hitX || (e.hitX = []))[1] = o.x; shake = 18; burst2(o.x, -6, "#d8c8a8", 70); burst2(o.x, -20, "#ffffff", 50); rhit(e, o, 112, { rk: 5, kb: 4, la: -8, st: 30 }); }
+  } }); },
   // The whole deck: cards spiral up around the thrower, then pour into the rival
   fulldeck: (f) => { const k = (f.c.custom || {}).card || "#e83a9a"; shake = 6; place(f, "sdeck", 118, { st: sst(f, k), step: (e, o) => {
     if (e.t < 44) shake = Math.max(shake, 2);
@@ -82,7 +99,18 @@ const deckStorm = (g, e) => {
   if (t > 82 && t < 98) { const k = (t - 82) / 16; cglow(g, tx, ty, 90, c, .9); card(tx, ty - (1 - k) * 120, t * .35, 2 + k * 2, 1); }
   blastAt(g, tx, ty, t - 98, c, 120); blastAt(g, tx, ty, t - 102, "#ffd04a", 80);
 };
+const webSlam = (g, e) => {
+  const f = A(e.side), o = A(1 - e.side), c = e.st.c1, t = e.t, hx = f.x + f.dir * 40, hy = FL + f.y - 82, tx = o.x, ty = FL + o.y - 70;
+  bloom(g, hx, hy, 30, c, .7);
+  // Volleys of webbing
+  for (let i = 0; i < 4; i++) { const k = (t - 5 - i * 8) / 6, dy = (i - 1.5) * 22; if (k > 0 && k <= 1) { const x = lerp(hx, tx, k), y = lerp(hy, ty + dy, k); webStrand(g, hx, hy, x, y, c, t * 6, .8); webNet(g, x, y, 14, c, t * .4); } else if (k > 1 && k < 2.4 && e.v) webNet(g, tx, ty + dy, 30 * Math.min(1.3, k), c, i, 8, 3); }
+  if (!e.v || t < 38) return;
+  // Both ropes hold while they are swung about, and a net is left where they hit
+  if (t <= 100) { webStrand(g, hx, hy, tx, ty, c, t * 2, 1.25); webStrand(g, hx, hy - 6, tx, ty - 26, c, t * 2 + 5, .8); webNet(g, tx, ty, 34, c, t * .05, 8, 3); }
+  for (const [at, big] of [[66, 0], [98, 1]]) { const age = t - at; if (age < 0 || age > 24) continue; g.save(); g.globalAlpha *= 1 - age / 24; g.translate(e.hitX?.[big] ?? tx, FL); g.scale(1, .3); webNet(g, 0, 0, (60 + big * 50) * Math.min(1, .4 + age / 8), c, .2, 10, 4); g.restore(); blastAt(g, tx, FL - 20, age, c, 60 + big * 60); }
+};
 Object.assign(GFX, {
+  sweb: webSlam,
   sdeck: deckStorm,
   sabyss: deepOne,
   squake: (g, e) => {

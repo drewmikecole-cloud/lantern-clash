@@ -197,7 +197,13 @@ const moveFx = (g, f) => {
   const y = f.y + FL, x = f.x;
   if (f.trail) for (const p of f.trail) flame(g, p.x, p.y + FL + 14, 4 + p.t * .25, 10 + p.t * .7, { c1: moveColor(f, AIRS, "blaze"), c2: "#ffd23a" }, p.x);
   const k = airOf(f), c = k && moveColor(f, AIRS, k);
-  if (f.web) { line(g, [f.web.x, f.web.y + FL, x + f.dir * 14, y - 92], "#160d14", 4); line(g, [f.web.x, f.web.y + FL, x + f.dir * 14, y - 92], f.web.c || c, 2); for (const s of [-1, 0, 1]) line(g, [f.web.x, f.web.y + FL, f.web.x + s * 26, f.web.y + FL - 16], f.web.c || c, 1.5); }
+  if (f.web) {
+    // The rope is pinned by a spider net just under the health bars, so the hold can be seen
+    const wc = f.web.c || c || "#f0f4ff", hx = x + f.dir * 14, hy = y - 92, top = Math.max(f.web.y + FL, 72), k = clamp((hy - top) / Math.max(1, hy - (f.web.y + FL)), 0, 1), ax = lerp(hx, f.web.x, k);
+    for (const [dx, dy] of [[-44, -30], [-14, -46], [22, -44], [48, -24]]) webStrand(g, ax, top, ax + dx, top + dy, wc, 0, .5);
+    webStrand(g, ax, top, hx, hy, wc, f.t * .5); webNet(g, ax, top, 24, wc, .3);
+    g.fillStyle = "#ffffff"; g.beginPath(); g.arc(hx, hy, 3.4, 0, TAU); g.fill();
+  }
   if (f.board) { bloom(g, x, y + 8, 46, c, .7); pg(g, [x - 46, y - 1, x + 38, y - 1, x + 52, y - 7, x + 40, y + 8, x - 36, y + 8], c, 2); pg(g, [x - 30, y + 1, x + 30, y + 1, x + 24, y + 4, x - 24, y + 4], "#ffffff", 0); }
   if (f.flying && k == "rocket") for (const q of [-9, 9]) { g.save(); g.translate(x + q, y - 8); g.scale(1, -1); flame(g, 0, 0, 8, 44, { c1: c, c2: "#ffe88a" }, q); g.restore(); }
   if (f.flying && (k == "flight" || k == "energy" || k == "levitate")) { if (k == "levitate") for (let n = 0; n < 3; n++) ringAt(g, x, y + 10 + n * 9 + Math.sin(T * .1 + n) * 3, 30 - n * 6, 6, c, 2); else if (k == "energy") { bloom(g, x, y - 60, 76, c, .55); ringAt(g, x, y + 4, 34, 9, c, 3, T * .2, T * .2 + 4.6); } else for (let n = 0; n < 3; n++) line(g, [x - f.vx * 4 - 22 + n * 20, y - 96 + n * 26, x - f.vx * 11 - 22 + n * 20, y - 96 + n * 26 - f.vy * 6], c, 2); }

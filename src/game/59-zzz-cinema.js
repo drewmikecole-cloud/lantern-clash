@@ -18,9 +18,9 @@ const titan = (g, x, y, d, c, up) => {
   g.restore();
 };
 const bigWeapon = (g, e, x, y, a, z) => {
-  const d0 = e.f.c.custom || {}, own = d0.wp && !["none", "relic", "claws", "arms", "rings", "cards"].includes(d0.wp) && !(WEAPONS[d0.wp] || [])[5];
+  const d0 = e.f.c.custom || {}, own = d0.wp && !["none", "relic", "claws", "arms", "rings", "cards", "onecard"].includes(d0.wp) && !(WEAPONS[d0.wp] || [])[5];
   g.save(); g.translate(x, y); g.rotate(a); g.scale(z, z); cglow(g, 0, 0, 30, e.st.c1, .7);
-  if (d0.wp == "cards") drawCard(g, d0.card, 1.2); else if (own) drawWeapon(g, d0, e.t, e.f);
+  if (d0.wp == "cards" || d0.wp == "onecard") drawCard(g, d0.card, 1.2); else if (own) drawWeapon(g, d0, e.t, e.f);
   else { pg(g, [-3, 4, 3, 4, 4, 32, 0, 40, -4, 32], "#dfe8f4", 1.6); pg(g, [-10, 0, 10, 0, 10, 5, -10, 5], e.st.c1, 1.4); pg(g, [-2.4, -12, 2.4, -12, 2.4, 0, -2.4, 0], "#4a3020", 1.4); }
   g.restore();
 };
