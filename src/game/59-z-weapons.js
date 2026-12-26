@@ -40,6 +40,13 @@ const lob = (f, k, life, o, more, land) => gmake(f, k, life, { x: f.x + f.dir * 
 // name, text, startup, recovery, cooldown, go
 const GADGETS = {
   cards: ["Charged cards", "Three playing cards that burst on contact.", 8, 18, 60, (f) => { for (const vy of [-1.6, 0, 1.6]) gshot(f, "gcard", { mark: (f.c.custom || {}).card, vx: f.dir * 10, vy, r: 9, d: 22, on: (o, p) => boom(f, p.x, p.y, 8, 34, o) }); }],
+  cardbomb: ["Charged ace", "A quick string of cards, then a big ace that sticks to the rival and explodes.", 8, 22, 210, (f) => gmake(f, "gace", 150, { x: f.x + f.dir * 40, y: -78, mark: (f.c.custom || {}).card || "#e83a9a", step: (e, o) => {
+    if (e.t < 17 && e.t % 4 == 1) gshot(e.f, "gcard", { mark: e.mark, vx: e.dir * 12, y: e.f.y - 70 - (e.t % 8) * 4, vy: 0, r: 8, d: 12 });
+    if (e.t < 18) { e.x = e.f.x + e.dir * 40; return; }
+    if (!e.stuck) { e.x += e.dir * 11; if (Math.abs(o.x - e.x) < 34 && o.y > -110) { if (rhit(e, o, 18, { kb: 0, st: 14 }) === true) e.stuck = e.t; else e.life = e.t; } else if (e.x < 14 || e.x > SW - 14) { boom(e.f, e.x, e.y, 0, 60); e.life = e.t; } return; }
+    e.x = o.x; e.y = o.y - 72;
+    if (e.t - e.stuck >= 40) { boom(e.f, e.x, e.y, 110, 90, o); shake = 14; burst2(e.x, e.y, e.mark, 60); e.life = e.t; }
+  } })],
   curve: ["Curved blades", "Two hooked blades, one high and one low.", 9, 20, 75, (f) => { gshot(f, "gcurve", { vx: f.dir * 11, y: f.y - 104, r: 12, d: 38 }); gshot(f, "gcurve", { vx: f.dir * 9, y: f.y - 46, r: 12, d: 38 }); }],
   knives: ["Throwing knives", "Three fast knives. Little damage each.", 6, 16, 45, (f) => { for (let i = 0; i < 3; i++) gshot(f, "gknife", { x: f.x + f.dir * (40 - i * 26), y: f.y - 70 - i * 16, vx: f.dir * 16, r: 7, d: 19 }); }],
   boomerang: ["Boomerang", "Flies out and comes back. It can hit both ways.", 10, 18, 120, (f) => gmake(f, "gboomer", 90, { x: f.x + f.dir * 40, y: -80, step: (e, o) => { e.x += e.dir * (13 - e.t * .3); if (e.t == 44) e.hit = 0; if (!e.hit && Math.abs(e.x - o.x) < 36 && o.y > -140) e.hit = rhit(e, o, 46); if (e.t > 50 && Math.abs(e.x - e.f.x) < 40) e.life = e.t; } })],
@@ -104,6 +111,14 @@ const gadShot = (g, p, d) => {
   else { g.rotate(Math.atan2(p.vy, p.vx)); const c = p.mark || st.c1; if (s == "gknife") { pg(g, [-6, -3.4, 12, -2, 18, 0, 12, 3, -6, 3.4], "#cfd8e6", 1.2); pg(g, [-14, -2.6, -6, -2.6, -6, 2.6, -14, 2.6], st.c1, 1); return; } line(g, [-26, 0, 8, 0], "#160d14", 5); line(g, [-26, 0, 8, 0], "#c8955a", 2.4); orb3(g, 12, 0, 6, c); bloom(g, 12, 0, 20, c, .8); for (const q of [-1, 1]) pg(g, [-28, 0, -20, q * 7, -14, 0], c, 1); }
 };
 const GFX = {
+  gace: (g, e, x, y) => {
+    if (e.t < 18) return;
+    const k = e.mark, left = e.stuck ? clamp(1 - (e.t - e.stuck) / 40, 0, 1) : 1, hot = 1 - left;
+    bloom(g, x, y, 34 + hot * 60 + Math.sin(e.t * (.4 + hot * 1.4)) * 8, k, .7 + hot * .3);
+    if (e.stuck) for (let i = 0; i < 3; i++) ringAt(g, x, y, 18 + (left * 60 + i * 14), 18 + (left * 60 + i * 14), i == 1 ? "#ffffff" : k, 2);
+    g.translate(x, y); g.rotate(e.stuck ? Math.sin(e.t * 1.6) * hot * .4 : e.t * .5 * e.dir); drawCard(g, k, 1.8 + hot * .6);
+    if (hot > .5 && e.t % 4 < 2) { g.globalAlpha = .7; pg(g, [-16, -24, 16, -24, 16, 24, -16, 24], "#ffffff", 0); }
+  },
   gboom: (g, e, x, y) => { const q = e.t / e.life; bloom(g, x, y, e.r * (.7 + q), "#ffb03a", 1 - q); ringAt(g, x, y, e.r * (.3 + q), e.r * (.3 + q), e.st.c1, 8 * (1 - q) + 1); for (let i = 0; i < 9; i++) { const a = i * .7; g.save(); g.globalAlpha = 1 - q; orb3(g, x + Math.cos(a) * e.r * q * .8, y + Math.sin(a) * e.r * q * .6 - q * 24, 6 + q * 10, i % 2 ? "#5a4a50" : e.st.c1); g.restore(); } },
   gboomer: (g, e, x, y) => { g.translate(x, y); g.rotate(e.t * .6 * e.dir); trailOf(g, e.st, 1, 0, e.t); pg(g, [-22, -14, -12, -18, 4, -2, 20, 10, 16, 20, -4, 8], e.st.c1, 2); pg(g, [-16, -13, -12, -14, 2, 0, -1, 2], "#ffffff", 0); },
   gnade: (g, e, x, y) => { g.translate(x, y); g.rotate(e.t * .3); orb3(g, 0, 0, 11, "#4a6a40"); pg(g, [-4, -16, 4, -16, 4, -9, -4, -9], "#cfd8e6", 1); if (e.t % 10 < 5) bloom(g, 0, -16, 14, e.st.c1, 1); },

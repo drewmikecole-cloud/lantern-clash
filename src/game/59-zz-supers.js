@@ -3,6 +3,12 @@
 const sst = (f, c) => ({ id: "", sup: true, c1: superTint(f) || c, c2: "#ffffff", trail: "none", portal: "swirl", ward: "bubble", ring: "spiral", rune: "waves", spark: "shard", impact: "burst", glow: 1 });
 
 const SUPERFX = {
+  // The whole deck: cards spiral up around the thrower, then pour into the rival
+  fulldeck: (f) => { const k = (f.c.custom || {}).card || "#e83a9a"; shake = 6; place(f, "sdeck", 118, { st: sst(f, k), step: (e, o) => {
+    if (e.t < 44) shake = Math.max(shake, 2);
+    if (e.t >= 56 && e.t <= 84 && e.t % 7 == 0) { rhit(e, o, 32, { rk: 5, kb: .4, st: 20 }); burst2(o.x, o.y - 70, e.st.c1, 20); shake = 7; }
+    if (e.t == 98) { burst2(o.x, o.y - 70, e.st.c1, 90); burst2(o.x, o.y - 70, "#ffffff", 50); shake = 16; rhit(e, o, 110, { rk: 5, kb: 10, la: -11, st: 30 }); }
+  } }); },
   quake: (f) => place(f, "squake", 92, { st: sst(f, "#c8904a"), x: f.x, step: (e, o) => {
     if (e.t < 70) shake = Math.max(shake, 4);
     // Three slabs are torn out of the floor, one after another, and thrown in an arc
@@ -54,7 +60,30 @@ const deepOne = (g, e) => {
   // Tentacles lash out at the rival in time with each hit
   for (const [at, dy, bend] of [[40, -30, -5], [56, -96, 4], [72, -10, -6], [90, -60, 3]]) { const k = 1 - Math.abs(e.t - at) / 13; if (k > 0) tentacle(g, x + d * 40, FL - 40 - (at % 7) * 8, lerp(x + d * 40, o.x, Math.min(1, k * 1.25)), lerp(FL - 80, o.y + FL + dy - 30, Math.min(1, k * 1.25)), at == 90 ? 30 : 20, e.t, bend); }
 };
+const deckStorm = (g, e) => {
+  const f = A(e.side), o = A(1 - e.side), c = e.st.c1, x = f.x, y = FL + f.y, t = e.t, tx = o.x, ty = FL + o.y - 70;
+  const card = (cx, cy, a, z, al) => { g.save(); g.globalAlpha *= al; g.translate(cx, cy); g.rotate(a); drawCard(g, c, z); g.restore(); };
+  // The charge around the thrower: a pillar of light, floor rings and crackling sparks
+  const on = Math.min(1, t / 10, Math.max(0, 70 - t) / 14);
+  if (on > 0) {
+    g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = on * .55; g.fillStyle = c; g.fillRect(x - 34, -60, 68, y + 60); g.fillStyle = "#ffffff"; g.fillRect(x - 10, -60, 20, y + 60); g.restore();
+    bloom(g, x, y - 70, 150 * on, c, .8);
+    for (let i = 0; i < 3; i++) { const q = (t * .04 + i / 3) % 1; ringAt(g, x, y, 30 + q * 90, 8 + q * 22, i == 1 ? "#ffffff" : c, 4 * (1 - q) + 1); }
+    for (let i = 0; i < 5; i++) { const a = i * 1.3 + t * .9; bolt(g, x + Math.cos(a) * 24, y - 20 - (i * 29) % 110, x + Math.cos(a) * 72, y - 40 - (i * 37 + t * 5) % 130, c, 2, 16); }
+  }
+  // 52 cards: they spiral up, then leave one after another
+  for (let i = 0; i < 52; i++) {
+    const go = 44 + i * .75, a = i * .74 + t * .17, r = 42 + (i % 4) * 13, h = (i * 3 + t * 1.6) % 150, sx = x + Math.cos(a) * r, sy = y - 8 - h + Math.sin(a) * 9;
+    if (t < go) { if (t > i * .4) card(sx, sy, a * 2, .5 + (Math.sin(a) + 1) * .16, Math.sin(a) < 0 ? .65 : 1); continue; }
+    const k = (t - go) / 14; if (k >= 1) { blastAt(g, tx + Math.sin(i * 7) * 30, ty + Math.cos(i * 5) * 40, t - go - 14, c, 22); continue; }
+    const px = lerp(sx, tx + Math.sin(i * 7) * 30, k), py = lerp(sy, ty + Math.cos(i * 5) * 40, k) - Math.sin(k * Math.PI) * ((i % 7) * 20 - 40);
+    line(g, [lerp(px, sx, .16), lerp(py, sy, .16), px, py], c, 2); card(px, py, t * .6 + i, .75, 1);
+  }
+  if (t > 82 && t < 98) { const k = (t - 82) / 16; cglow(g, tx, ty, 90, c, .9); card(tx, ty - (1 - k) * 120, t * .35, 2 + k * 2, 1); }
+  blastAt(g, tx, ty, t - 98, c, 120); blastAt(g, tx, ty, t - 102, "#ffd04a", 80);
+};
 Object.assign(GFX, {
+  sdeck: deckStorm,
   sabyss: deepOne,
   squake: (g, e) => {
     const x = e.x, a = Math.min(1, (e.life - e.t) / 16); g.globalAlpha = a;
