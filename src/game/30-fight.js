@@ -81,8 +81,12 @@ function superM2(f) {
 }
 function shoot2(f, o) {
   const n = o.fan ? o.n : 1;
+  let at = null;
+  if (o.from) { if (o.from == "eyes") { const [a, b] = eyesOf(f); at = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; } else at = [15 * f.c.s, -82 * f.c.s]; spark2(f.x + f.dir * at[0], f.y + at[1], 7, o.c || f.c.glow, 3); }
   for (let i = 0; i < n; i++) fire({ s: f.side, x: f.x + f.dir * 44, y: f.y - (o.low ? o.kind == "tide" ? 34 : 18 : 82 * Math.min(f.c.s, 1.15) * 0.95), vx: o.vx * f.dir, vy: (o.vy || 0) + (o.fan ? (i - (n - 1) / 2) * o.fan : 0), g: o.g || 0, r: o.r, d: o.d, l: o.life, k: o.kind, tint: o.tint || "", c: o.c || f.c.glow, c2: f.c.b, t: 0, el: o.el, own: f.c.custom });
   if (f.c.custom && f.air) for (const p of pr.slice(-n)) { const e = opp(f), far = Math.abs(e.x - p.x) / Math.abs(p.vx) || 1; p.vy = clamp((e.y - 70 - p.y) / far, -6, 6); }
+  // High blasts angle down to meet the rival
+  if (at) for (const p of pr.slice(-n)) { const e = opp(f), x = f.x + f.dir * at[0], y = f.y + at[1], far = Math.abs(e.x - x) / Math.abs(p.vx) || 1; p.x = x; p.y = y; p.vy = clamp((e.y - 62 * e.c.s - y) / Math.max(6, far), -7, 7); }
   S.proj();
 }
 function hurt2(a, v, m, x, y, isP) {
