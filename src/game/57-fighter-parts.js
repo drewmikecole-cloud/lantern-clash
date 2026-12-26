@@ -235,6 +235,15 @@ const coatCollar = (g, L, S, N) => {
   pg(g, [S * .92, -N - 3 - up * .7, S * .56, -N - 5, S * .34, -N * .62, S * .82, -N * .72], shade22(tr), 1.6);
 };
 
+// Where a fighter's two eyes are right now, as [forward, up-from-floor] pairs. Follows the drawn head.
+const eyesOf = (f) => {
+  const c = f.c, L = c.look, p = f.p;
+  if (!L) return [[14 * c.s, -112 * c.s], [22 * c.s, -112 * c.s]];
+  const s = 1.1 * L.tall, T0 = 29 * L.leg, leg = (u, l) => Math.cos(u) * T0 + Math.cos(l) * T0, br = f.air ? 0 : Math.sin(T * .09);
+  const hy = -Math.max(leg(p[5], p[6]), leg(p[7], p[8]), f.air ? 46 : 0) - 5 + br * .8 - (c.hover ? c.hover + Math.sin(T * .07) * 3 : 0);
+  const x0 = Math.sin(p[0]) * 36 + 3, y0 = hy - Math.cos(p[0]) * 36 - 1 + br, a = p[0] * .3, k = 1.16 * L.head;
+  return [3, 10.6].map((ex) => [s * (x0 + k * (Math.cos(a) * ex + Math.sin(a) * 12.4)), s * (y0 + k * (Math.sin(a) * ex - Math.cos(a) * 12.4))]);
+};
 const drawCustom = (g, c, p, t, f) => {
   const L = c.look, C = L.col, d0 = c.custom, [m, wide] = BUILD[L.build], s = 1.1 * L.tall, T = 29 * L.leg, A = 21, N = 36, wl = wide * .5 + .5;
   g.save(); g.scale(s, s);

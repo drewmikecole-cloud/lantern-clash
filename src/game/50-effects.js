@@ -89,10 +89,17 @@ const shot2 = (p) => {
   if (!paused && R() < .5) emit(p.x - d * r * .5, p.y + (R() - .5) * r, -p.vx * .1, -R(), 12, 16, p.c, 3);
 };
 const beamFx = (f, m) => {
-  const g = W, o = beamOrig(f), [bx, by] = beamAt(f), y = FL + f.y + by - f.y, x = f.x + f.dir * bx, age = f.t - m.s, k = Math.min(1, age / 6, (m.a - age) / 7), h = (52 + Math.sin(T * .9) * 6) * k, lead = o == "eyes" ? [.14, .13] : [.5, .3], drop = (u) => (FL - 82 - y) * Math.min(1, u / 190), d = f.dir, len = 700, GL = superTint(f) || f.c.glow; if (k <= 0) return;
+  const g = W, o = beamOrig(f), [bx, by] = beamAt(f), lift = o == "eyes" ? 30 : 0, y = FL + f.y + by, x = f.x + f.dir * (bx + lift), age = f.t - m.s, k = Math.min(1, age / 6, (m.a - age) / 7), h = (52 + Math.sin(T * .9) * 6) * k, lead = o == "eyes" ? [.07, .12] : [.5, .3], drop = (u) => (FL - 82 - y) * Math.min(1, u / 190), d = f.dir, len = 700, GL = superTint(f) || f.c.glow; if (k <= 0) return;
   bloom(g, x + d * 90, y, 190, GL, .9); const wavy = (s, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y); for (let i = 0; i <= 28; i++) g.lineTo(x + d * i * len / 28, y + drop(i * len / 28) - h * s * (.5 + .13 * Math.sin(i * 1.7 - T * .9)) * Math.min(1, lead[0] + i * lead[1])); for (let i = 28; i >= 0; i--) g.lineTo(x + d * i * len / 28, y + drop(i * len / 28) + h * s * (.5 + .13 * Math.sin(i * 1.9 - T * .8 + 2)) * Math.min(1, lead[0] + i * lead[1])); g.fill(); };
   wavy(1.5, shade2(GL, -.55)); wavy(1.15, GL); wavy(.44, "#ffffff"); g.save(); g.globalCompositeOperation = "lighter"; g.strokeStyle = GL; g.lineWidth = 3.4; for (const ph of [0, Math.PI]) { g.beginPath(); for (let i = 0; i <= 60; i++) g.lineTo(x + d * i * 11, y + drop(i * 11) + Math.sin(i * .42 - T * .5 + ph) * h * .95 * Math.min(1, lead[0] + i * lead[1] * .4)); g.stroke(); } bolt(g, x, y, x + d * 260, y + drop(260) + (R() - .5) * 60, GL, 2, 34); g.restore();
-  if (o == "eyes") for (const q of [-5, 4]) { orb3(g, x + q, y, 5 * k + 1, GL); orb3(g, x + q, y, 2.6 * k, "#ffffff"); } else { orb3(g, x, y, h * (o == "chest" ? .44 : .62), GL); orb3(g, x, y, h * (o == "chest" ? .26 : .36), "#ffffff"); } for (let i = 0; i < 2; i++) emit(x + d * R() * 400, y - FL + (R() - .5) * h, d * 6, (R() - .5) * 5, 14, 18, GL, 4);
+  if (o != "eyes") { orb3(g, x, y, h * (o == "chest" ? .44 : .62), GL); orb3(g, x, y, h * (o == "chest" ? .26 : .36), "#ffffff"); } for (let i = 0; i < 2; i++) emit(x + d * R() * 400, y - FL + (R() - .5) * h, d * 6, (R() - .5) * 5, 14, 18, GL, 4);
+};
+const eyeBeam = (f, m) => {
+  const g = W, age = f.t - m.s, k = Math.min(1, age / 6, (m.a - age) / 7), GL = superTint(f) || f.c.glow; if (k <= 0) return;
+  const [bx, by] = beamAt(f), x = f.x + f.dir * (bx + 44), y = FL + f.y + by + (FL - 82 - (FL + f.y + by)) * 14 / 190;
+  g.save(); g.lineCap = "round";
+  for (const [ex, ey] of eyesOf(f)) { const px = f.x + f.dir * ex, py = FL + f.y + ey; for (const [w, v] of [[7, GL], [2.6, "#ffffff"]]) { g.strokeStyle = v; g.lineWidth = w * k; g.beginPath(); g.moveTo(px, py); g.lineTo(x, y); g.stroke(); } bloom(g, px, py, 12, GL, k); g.fillStyle = "#ffffff"; g.fillRect(px - 2, py - 1.5, 4, 3); }
+  g.restore();
 };
 const slash = (f, m) => {
   const gc = m.col || f.c.glow, g = W, k = clamp((f.t - m.s + 1) / (m.a + 2), 0, 1), r = m.re * 1.08; let y = -82, a0 = -1.25, a1 = .75; if (m.la) { y = -70; a0 = 1; a1 = -1.7; } else if (m.y1 < 50) { y = -24; a0 = -.55; a1 = .5; }
@@ -132,6 +139,7 @@ const world2 = () => {
     }
   }
   for (const f of fl) if (!f.gone && f.st == "atk" && f.mv.ray && f.t >= f.mv.s && f.t < f.mv.s + f.mv.a) rayFx(f, f.mv);
+  for (const f of fl) if (!f.gone && f.st == "atk" && f.mv.sup == "beam" && beamOrig(f) == "eyes" && f.t >= f.mv.s && f.t < f.mv.s + f.mv.a) eyeBeam(f, f.mv);
   for (const p of pr) shot2(p);
   engineFx(g);
   magicFx(g);

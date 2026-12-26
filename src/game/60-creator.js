@@ -254,10 +254,19 @@ const reachOk = (f, o, m, dx) => !m.ray || Math.abs(o.y - f.y) < Math.max(34, dx
 const rayFx = (f, m) => {
   const g = W, o = opp(f), ch = m.ray == "chest", ice = m.ray == "ice", x = f.x + f.dir * (ch ? 14 : 18) * f.c.s, y = f.y + FL - (ch ? 78 : 112) * f.c.s, k = Math.min(1, (f.t - m.s + 1) / 4, (m.a - (f.t - m.s)) / 5), c = m.col || f.c.glow, dx = (o.x - f.x) * f.dir;
   if (k <= 0) return; const dy = o.y + FL - 74 - y, a = dx > 20 && reachOk(f, o, m, dx) && dx < m.re ? Math.atan2(dy, dx) : 0, len = ice ? 185 : Math.min(620, a && !ch ? Math.hypot(dx, dy) + 14 : 620);
+  if (!ice && !ch) {
+    // One thin beam out of each eye, meeting at the target
+    const E = eyesOf(f).map(([ex, ey]) => [f.x + f.dir * ex, f.y + FL + ey]), mx = (E[0][0] + E[1][0]) / 2, my = (E[0][1] + E[1][1]) / 2;
+    const end = [mx + f.dir * Math.cos(a) * len, my + Math.sin(a) * len];
+    g.save(); g.lineCap = "round";
+    for (const [w, v, al] of [[7, c, .4], [3.6, c, 1], [1.4, "#fff", 1]]) { g.globalAlpha = al * k; g.strokeStyle = v; g.lineWidth = w; for (const [ex, ey] of E) { g.beginPath(); g.moveTo(ex, ey); g.lineTo(end[0], end[1]); g.stroke(); } }
+    g.globalAlpha = 1; for (const [ex, ey] of E) { bloom(g, ex, ey, 11, c, k); g.fillStyle = "#fff"; g.fillRect(ex - 1.5, ey - 1.5, 3, 3); } bloom(g, end[0], end[1], 40, c, .9);
+    if (T % 2) emit(end[0], end[1] - FL, -f.dir * R() * 4, -R() * 5, 12, 14, c, 4, .2);
+    return g.restore();
+  }
   g.save(); g.translate(x, y); g.scale(f.dir, 1); g.rotate(a);
   if (ice) { g.globalCompositeOperation = "lighter"; for (let i = 0; i < 26; i++) { const p = (i / 26 + T * .045) % 1, r = 5 + p * 17; g.globalAlpha = (1 - p) * .7 * k; g.fillStyle = i % 3 ? m.tint || "#8fe4ff" : "#fff"; g.save(); g.translate(p * len, Math.sin(i * 7.1) * p * 44); g.rotate(i + T * .1); g.fillRect(-r / 2, -r / 2, r, r); g.restore(); } }
   else if (ch) { bloom(g, 60, 0, 150, c, .9 * k); for (const [z, v] of [[62, shade2(c, -.5)], [44, c], [20, "#fff"]]) { g.fillStyle = v; g.beginPath(); g.moveTo(0, -6); for (let i = 1; i <= 24; i++) g.lineTo(i * 28, -z * k * (.5 + .1 * Math.sin(i * 1.8 - T))); for (let i = 24; i > 0; i--) g.lineTo(i * 28, z * k * (.5 + .1 * Math.sin(i * 1.6 - T + 1))); g.lineTo(0, 6); g.fill(); } orb3(g, 0, 0, 17 * k, c); orb3(g, 0, 0, 9 * k, "#ffffff"); }
-  else { bloom(g, 0, 0, 40, c, 1); for (const q of [-3.4, 2.6]) for (const [z, v, al] of [[11, c, .45], [5.4, c, 1], [2, "#fff", 1]]) { g.globalAlpha = al * k; g.fillStyle = v; g.fillRect(0, q - z / 2, len, z); } g.globalAlpha = 1; bloom(g, len, 0, 40, c, .9); if (T % 2) emit(x + f.dir * Math.cos(a) * len, y - FL + Math.sin(a) * len, -f.dir * R() * 4, -R() * 5, 12, 14, c, 4, .2); }
   g.restore();
 };
 const newShots = (g, p, d) => {

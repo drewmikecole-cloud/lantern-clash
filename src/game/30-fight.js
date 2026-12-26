@@ -68,7 +68,7 @@ const superTint = (f) => ((f.c.custom || {}).pcol || {}).super || "";
 const superGlow = (f) => superTint(f) || f.c.glow;
 const beamOrig = (f) => (f.c.su.k == "beam" && (f.c.custom || {}).orig) || "hands";
 // Where the mega beam leaves the body: [forward, height above the floor line]
-const beamAt = (f) => { const o = beamOrig(f), s = f.c.s; return o == "eyes" ? [19 * s, -116 * s] : o == "chest" ? [15 * s, -82 * s] : [46, -88]; };
+const beamAt = (f) => { const o = beamOrig(f), s = f.c.s; if (o == "eyes") { const [a, b] = eyesOf(f); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; } return o == "chest" ? [15 * s, -82 * s] : [46, -88]; };
 function superM2(f) {
   const t = teams[f.side];
   t.mt -= 100;
