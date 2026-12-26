@@ -105,7 +105,8 @@ const MOUTHS = { neutral: ["MMMM"], smile: ["M...M", ".MMM."], grin: ["MTTTM", "
 const FRAMES = { domino: [["FFFFFFFF", "FF....FF", "FF....FF", "FFF..FFF", ".FFFFFF."], ["FFFFFF", "F...FF", "F...FF", "FF.FFF", ".FFFF."]], visor: [["FFFFFFFF", "FHHHHHHH", "FGGGGGGG", "FFFFFFFF"], ["FFFFFF", "HHHHHF", "GGGGGF", "FFFFFF"]], round: [[".FFFF.", "F....F", "F....F", "F....F", ".FFFF."], [".FFF.", "F...F", "F...F", "F...F", ".FFF."]], square: [["FFFFFF", "F....F", "F....F", "FFFFFF"], ["FFFFF", "F...F", "F...F", "FFFFF"]], shades: [["FFFFFF", "FGHGGF", "FGGGGF", ".FFFF."], ["FFFFF", "FGHGF", "FGGGF", ".FFF."]] };
 // Bit-flipped skin marks which pixels are face, so nothing is ever painted over a fist or sleeve
 const faceTone = (c) => { const [r, g, b] = c[0] == "#" ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).map(Number); return "rgb(" + r + "," + g + "," + (b ^ 1) + ")"; };
-const drawHead = (g, L, t, w, f) => {
+const neckOf = (g, L) => tube(g, -2, 7, 5, 0, -3, 4.6, shade22(L.hat == "mask" || L.hat == "open" ? L.col.hat : L.col.skin), 0);
+const drawHead = (g, L, t, w, f, noNeck) => {
   const C = L.col, do_ = HAIRDO[L.hair] || HAIRDO.short, cover = COVERS[L.hat], base = faceTone(C.skin), dark = faceTone(shade2(C.skin, -.34)), line = ink(C.skin), blink = f.st == "hit" || f.st == "down" || f.st == "fall" || (t + 40) % 210 < 7;
   const jx = 6 + L.jaw * 4.6, bx = -2.6 - L.jaw * 3.4, cy = 1.8 + L.len * 2.4, my = L.len * 1;
   if (L.hat == "halo") { const y = -44 + Math.sin(t * .08) * 1.5; for (const [c, q] of [[shade2(C.hat, -.6), 6], [C.hat, 3]]) { g.strokeStyle = c; g.lineWidth = q; g.beginPath(); g.ellipse(1, y, 14, 4.4, 0, 0, TAU); g.stroke(); } }
@@ -113,7 +114,7 @@ const drawHead = (g, L, t, w, f) => {
   const sealed = SEALED[L.hat];
   if (do_.back && !sealed && !(cover && (L.hair == "spiky" || L.hair == "bun")) && L.hat != "hood") do_.back(g, C.hair, t, w, C.skin);
   // Neck, ear, face
-  tube(g, -2, 7, 5, 0, -3, 4.6, shade22(L.hat == "mask" || L.hat == "open" ? C.hat : C.skin), 0);
+  if (!noNeck) neckOf(g, L);
   const face = [-10, -21, -7, -24, 9, -24, 13, -20, 14, -14, 13.4, -8, jx + 1.6, -.6 + my, 5.6, cy, 1.6, cy, bx, -1.8 + my * .6, -8.4, -9];
   g.save(); pg(g, face, base); g.clip(); pg(g, [-12, -24, -3, -24, -4.4, -9, 2.4, cy + 1, -12, 4], dark, 0); pg(g, [-10, -25, 15, -25, 15, -18.6, -10, -17], dark, 0); g.restore();
   pg(g, [-6, -13.6, -9.6, -14, -10.4, -10, -8, -6.6, -5.4, -8], C.skin, 1.2);
@@ -183,11 +184,11 @@ const cuff = (g, x, y, dx, dy, r, c) => { const l = Math.hypot(dx, dy) || 1, ox 
 const BUILD = { slim: [.82, .9], athletic: [1, 1], strong: [1.2, 1.16], heavy: [1.34, 1.3] };
 // ---------- Outer layer: coats and jackets over the shirt and any armor ----------
 // [hem drop below the hip as a share of the way to the floor, has sleeves]
-const COATS = { duster: [.94, 1], trench: [.8, 1], fur: [.66, 1], blazer: [.24, 1], biker: [0, 1], bomber: [0, 1], vest: [0, 0] };
+const COATS = { duster: [.66, 1], trench: [.56, 1], fur: [.46, 1], blazer: [.24, 1], biker: [0, 1], bomber: [0, 1], vest: [0, 0] };
 const coatBack = (g, L, hy, B, wind, t) => {
   const [drop] = COATS[L.coat]; if (!drop) return;
   const C = L.col, y = hy * (1 - drop), w = Math.max(wind, -3), q = Math.sin(t * .1) * 3, x = -B - 10 - w * 1.8 * drop;
-  pg(g, [-B, hy - 8, B, hy - 8, B + 4, y - 4, 2, y - 1, -5, y - 9, -9, y + 1, x + q, y + 2 - Math.max(0, w) * .6], shade2(C.coat, -.34), 2);
+  pg(g, [-B, hy - 8, 2, hy - 8, -3, y - 9, -9, y + 1, x + q, y + 2 - Math.max(0, w) * .6], shade2(C.coat, -.34), 2);
 };
 // Panels that hang outside each leg, so the legs still read in the open front
 const coatFront = (g, L, hy, B, wind, F, K, o, T) => {
@@ -253,7 +254,7 @@ const drawCustom = (g, c, p, t, f) => {
     g.restore();
   };
   const doArm = (q, d, fr) => {
-    const r = 5.6 * wl * m, a = Math.atan2(q[4] - q[2], q[5] - q[3]), bare = D(C.skin, d), cloth = D(robe ? C.top : C.sleeve, d), lx = (k) => lerp(q[2], q[4], k), ly = (k) => lerp(q[3], q[5], k);
+    const r = 5 * wl * m, a = Math.atan2(q[4] - q[2], q[5] - q[3]), bare = D(C.skin, d), cloth = D(robe ? C.top : C.sleeve, d), lx = (k) => lerp(q[2], q[4], k), ly = (k) => lerp(q[3], q[5], k);
     tube(g, q[0], q[1], r + 1.4, q[2], q[3], r - .4, L.sleeves == "none" || L.sleeves == "short" ? bare : cloth, 2); tube(g, q[2], q[3], r, q[4], q[5], r - (m < .9 ? 1.6 : .6), L.sleeves == "long" ? cloth : bare, 2.2);
     if (L.sleeves == "short") tube(g, q[0], q[1], r + 2.4, lerp(q[0], q[2], .66), lerp(q[1], q[3], .66), r + 1.8, cloth, 1);
     if (L.sleeves == "long" && ["shirt", "suit", "jacket"].includes(L.torso)) tube(g, lx(.84), ly(.84), r - .6, lx(.96), ly(.96), r - .4, D(L.torso == "suit" ? C.top2 : shade22(C.sleeve), d), 0);
@@ -264,7 +265,7 @@ const drawCustom = (g, c, p, t, f) => {
     hand(q[4] + Math.sin(a) * 4, q[5] + Math.cos(a) * 4, a, fr, d);
     if (pads) { const z = 10.5 + m * 1.4, e = D(C.armor, d); pg(g, [q[0] - z, q[1] + 4, q[0] - z * .9, q[1] - z * .6, q[0], q[1] - z, q[0] + z * .9, q[1] - z * .4, q[0] + z, q[1] + 5, q[0], q[1] + 1], e); pg(g, [q[0] - z * .7, q[1] - z * .4, q[0], q[1] - z * .8, q[0] + z * .3, q[1] - z * .5, q[0] - z * .4, q[1]], shade2(e, .4), 0);
       if (L.armor == "spiked") for (const [sx, sy] of [[-.8, -.5], [0, -1], [.75, -.55]]) pg(g, [q[0] + sx * z - 3, q[1] + sy * z + 2, q[0] + sx * z * 1.6, q[1] + sy * z - 9, q[0] + sx * z + 3, q[1] + sy * z + 2], shade2(e, .3), 1.2);
-      if (L.armor == "lamellar") for (let i = 0; i < 3; i++) pg(g, [q[0] - z - 1, q[1] - 2 + i * 5, q[0] + z * .8, q[1] - 2 + i * 5, q[0] + z * .9, q[1] + 3 + i * 5, q[0] - z, q[1] + 3 + i * 5], i % 2 ? shade22(e) : e, 1.2); }
+      if (L.armor == "lamellar") for (let i = 0; i < 3; i++) pg(g, [q[0] - z * .8, q[1] - 1 + i * 4, q[0] + z * .5, q[1] - 1 + i * 4, q[0] + z * .6, q[1] + 3 + i * 4, q[0] - z * .7, q[1] + 3 + i * 4], i % 2 ? shade22(e) : e, 1.2); }
   };
   const leg = (q, o, d) => {
     const r = 7.6 * wl * m, kx = o + q[0], ky = hy + q[1], bx = o + q[2], by = hy + q[3], P1 = D(C.pants, d), sk = D(C.skin, d), high = L.legs == "thigh", S1 = D(high ? C.pants : C.shoes, d), bareLeg = L.legs == "shorts" || L.legs == "skirt" && !dress, u = (k) => [lerp(kx, bx, k), lerp(ky, by, k)], big = L.legs == "cargo" ? 1.6 : L.legs == "fitted" ? -.8 : 0;
@@ -283,19 +284,23 @@ const drawCustom = (g, c, p, t, f) => {
     if (L.feet == "heavy") pg(g, [bx - 2, by - 7, bx + 8, by - 5, bx + 17, by, bx + 6, by + .6], D(C.armor, d), 1.2);
     if (knees) { const e = D(C.armor, d); pg(g, [kx - 5, ky - 7, kx + 6, ky - 7, kx + 8, ky + 3, kx + 1, ky + 9, kx - 6, ky + 3], e, 1.2); pg(g, [kx - 3, ky - 5, kx + 3, ky - 5, kx, ky + 2], shade2(e, .4), 0); }
   };
-  doArm(arm(p[3], p[4], sh * .8), 1, 0); leg(K, -5 * wl, 1); leg(F, 5 * wl, 0);
+  doArm(arm(p[3], p[4], sh * 1.02), 1, 0); leg(K, -5 * wl, 1); leg(F, 5 * wl, 0);
   // Skirt or dress hem follows both thighs, so it never floats
   if (L.legs == "skirt" || dress) { const k = dress ? .86 : .66, a = [-5 * wl + K[0] * k, hy + K[1] * k], b = [5 * wl + F[0] * k, hy + F[1] * k], l = a[0] < b[0] ? a : b, r = a[0] < b[0] ? b : a, q = 9 * wl * m, col = dress ? C.top : C.pants; pg(g, [-q, hy - 5, q, hy - 5, r[0] + q * .95, r[1] + 3, (l[0] + r[0]) / 2, Math.max(l[1], r[1]) + 7, l[0] - q * .95 - wind * .3, l[1] + 3], col); pg(g, [-q * .8, hy - 3, -q * .1, hy - 3, l[0] + q * .1, l[1] + 3, l[0] - q * .7 - wind * .3, l[1] + 2], shade2(col, .3), 0); pg(g, [q * .5, hy - 3, q, hy - 3, r[0] + q * .9, r[1] + 3, r[0] + q * .2, r[1] + 5], shade2(col, -.42), 0); }
   if (coat) coatFront(g, L, hy, (m < .9 ? 8.6 : m > 1.3 ? 15.4 : m > 1.1 ? 11.8 : 10.4) * wl, wind, F, K, 5 * wl, T);
+  const headSpace = (draw) => { g.save(); g.translate(cx + 3, cy - 1 + br); g.rotate(p[0] * .3); g.scale(1.16 * L.head, 1.16 * L.head); draw(); g.restore(); };
+  headSpace(() => neckOf(g, L));
+  // Standing or walking, the front fist rides low so the chest and outfit stay visible
+  const calm = !f.st || f.st == "idle" || f.st == "walk";
   // Torso
   g.save(); g.translate(0, hy); g.rotate(p[0]);
   const S = sh + 5.5, B = (m < .9 ? 8.6 : m > 1.3 ? 15.4 : m > 1.1 ? 11.8 : 10.4) * wl, Z = C.top, Y = C.top2, bp = [-B, 4, -B * .94, -N * .3, -S, -N * .78, -S * .7, -N - 5, S * .7, -N - 5, S, -N * .74, B, -N * .3, B, 4], neckline = (dp, col) => pg(g, [-S * .3, -N - 6, S * .62, -N - 6, S * .2, -N * dp], col, 1), hem = () => { g.fillStyle = shade2(Z, -.42); g.fillRect(-S, -1.6, S * 2, 1.6); };
   if (L.torso == "hoodie" && L.hat != "hood") pg(g, [-S * .95, -N + 3, -S * .9, -N - 9, 0, -N - 10, S * .5, -N - 3, 0, -N + 6], shade22(Z));
-  g.save(); pg(g, bp, Z); g.clip(); pg(g, [S * .25, -N - 8, S + 4, -N - 8, S + 4, 8, B * .2, 8, S * .35, -N * .5], shade2(Z, -.42), 0); pg(g, [-S, -N - 6, -S * .3, -N - 6, -S * .5, -N * .6, -S, -N * .55], shade2(Z, .3), 0);
+  g.save(); pg(g, bp, Z); g.clip(); pg(g, [S * .5, -N - 8, S + 4, -N - 8, S + 4, 8, B * .5, 8, S * .6, -N * .5], shade2(Z, -.24), 0); pg(g, [-S, -N - 6, -S * .3, -N - 6, -S * .5, -N * .6, -S, -N * .55], shade2(Z, .3), 0);
   const fold = () => { g.strokeStyle = shade2(Z, -.42); g.lineWidth = 1.5; g.beginPath(); g.moveTo(-S * .7, -N * .5); g.lineTo(-S * .1, -N * .42); g.moveTo(-B * .8, -N * .2); g.lineTo(0, -N * .26); g.stroke(); };
   if (L.torso == "tank") { pg(g, [-S, -N - 8, -S * .5, -N - 8, -S * .66, -N * .66, -S - 2, -N * .6], C.skin, 1.2); pg(g, [S + 2, -N - 8, S * .8, -N - 8, S * .86, -N * .66, S + 2, -N * .6], shade22(C.skin), 1.2); neckline(.74, C.skin); hem(); }
   if (L.torso == "turtle") { pg(g, [-S * .34, -N - 9, S * .64, -N - 9, S * .56, -N * .86, -S * .24, -N * .86], Y, 1.4); g.fillStyle = shade2(Z, -.42); for (let i = 0; i < 3; i++) g.fillRect(-S * .7, -N * .62 + i * 9, S * 1.2, 1.4); hem(); }
-  if (L.torso == "plaid") { g.fillStyle = shade2(Z, -.5); for (let i = 0; i < 4; i++) g.fillRect(-S - 2, -N * .86 + i * 10, S * 2 + 4, 3); for (let i = 0; i < 5; i++) g.fillRect(-S + 2 + i * 8, -N - 8, 3, N + 16); g.fillStyle = Y; for (let i = 0; i < 4; i++) g.fillRect(-S - 2, -N * .86 + i * 10 + 4, S * 2 + 4, 1); neckline(.8, C.skin); }
+  if (L.torso == "plaid") { g.fillStyle = shade2(Z, -.34); for (let i = 0; i < 3; i++) g.fillRect(-S - 2, -N * .7 + i * 11, S * 2 + 4, 3.4); for (let i = 0; i < 3; i++) g.fillRect(-S * .62 + i * S * .56, -N - 8, 3.4, N + 16); g.fillStyle = Y; for (let i = 0; i < 3; i++) g.fillRect(-S - 2, -N * .7 + i * 11 + 4.4, S * 2 + 4, 1.4); neckline(.8, C.skin); }
   if (L.torso == "tee" || dress) { neckline(.84, C.skin); fold(); if (!dress) hem(); }
   if (L.torso == "stripe") { g.fillStyle = Y; for (let i = 0; i < 4; i++) g.fillRect(-S - 2, -N * .82 + i * 9, S * 2 + 4, 4); g.globalAlpha = .4; pg(g, [S * .25, -N - 8, S + 4, -N - 8, S + 4, 8, B * .2, 8, S * .35, -N * .5], "#120b16", 0); g.globalAlpha = 1; neckline(.86, C.skin); }
   if (L.torso == "polo" || L.torso == "shirt") { neckline(.78, C.skin); pg(g, [-S * .5, -N - 6, -S * .1, -N - 6, S * .2, -N * .72, -S * .3, -N * .8], Y, 1.2); pg(g, [S * .76, -N - 6, S * .5, -N - 6, S * .2, -N * .72, S * .62, -N * .8], Y, 1.2); g.fillStyle = shade2(Z, -.42); g.fillRect(S * .2 - .8, -N * .72, 1.6, L.torso == "polo" ? N * .22 : N); g.fillStyle = Y; for (let i = 0; i < (L.torso == "polo" ? 2 : 4); i++) g.fillRect(S * .2 + 1, -N * .64 + i * 7, 2, 2); }
@@ -326,9 +331,9 @@ const drawCustom = (g, c, p, t, f) => {
   g.restore();
   if (L.neck == "scarf") locks(g, C.neck, [[cx - 2, cy + 2, cx - 34 - wind * 1.8, cy + 2 + Math.sin(t * .13) * 7, 5.6, 7], [cx - 2, cy + 4, cx - 28 - wind * 1.6, cy + 16 + Math.sin(t * .13 + 1) * 7, 4.6, 5]]);
   // Head
-  g.save(); g.translate(cx + 3, cy - 1 + br); g.rotate(p[0] * .3); g.scale(1.16 * L.head, 1.16 * L.head); drawHead(g, L, t, wind, f); g.restore();
+  headSpace(() => drawHead(g, L, t, wind, f, true));
   if (xf) formFront(g, c, cx, cy + br, hy, t);
   if (L.neck == "scarf") pg(g, [cx - 10, cy - 2, cx + 13, cy - 3, cx + 12, cy + 6, cx - 9, cy + 7], C.neck);
-  const shd = () => { if (!d0 || d0.shield == "none" || f.noShield) return; const q = arm(p[3], p[4], sh * .8), up = f.st == "block" || f.st == "crouch" && f.ix * f.dir < 0; g.save(); if (up) g.translate(cx + 26, cy + 26); else g.translate(q[4] + 2, q[5] + 3); g.scale(.82, 1); drawShield(g, d0, up ? 25 : 19); g.restore(); };
-  if (f.st != "block") shd(); doArm(arm(p[1], p[2], -sh * .9), 0, 1); if (f.st == "block") shd(); g.restore();
+  const shd = () => { if (!d0 || d0.shield == "none" || f.noShield) return; const q = arm(p[3], p[4], sh * 1.02), up = f.st == "block" || f.st == "crouch" && f.ix * f.dir < 0; g.save(); if (up) g.translate(cx + 26, cy + 26); else g.translate(q[4] + 2, q[5] + 3); g.scale(.82, 1); drawShield(g, d0, up ? 25 : 19); g.restore(); };
+  if (f.st != "block") shd(); doArm(arm(p[1] - (calm ? .42 : 0), p[2] - (calm ? .62 : 0), -sh * 1.14), 0, 1); if (f.st == "block") shd(); g.restore();
 };
