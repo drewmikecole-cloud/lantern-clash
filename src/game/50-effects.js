@@ -112,7 +112,7 @@ const white = (v) => { if (!flashC) { flashC = document.createElement("canvas");
 const world2 = () => {
   const g = W; g.setTransform(PX, 0, 0, PX, 0, 0); g.imageSmoothingEnabled = true;
   const sx = calm ? 0 : (R() - .5) * shake * 1.3, sy = calm ? 0 : (R() - .5) * shake * 1.3; g.save(); g.translate(Math.round(sx / 1.5) * 1.5, Math.round(sy / 1.5) * 1.5);
-  const q = cam / (SW - VW || 1); g.drawImage(bgL[0], -120 * q, 0); g.drawImage(bgL[1], -220 * q, 0); const cx = Math.round(cam / 1.5) * 1.5; g.translate(-cx, 0); g.drawImage(bgL[2], 0, 0); g.drawImage(bgL[3], 0, 0);
+  cineCamera(g, Math.round(cam / 1.5) * 1.5); const q = cam / (SW - VW || 1); g.drawImage(bgL[0], -120 * q, 0); g.drawImage(bgL[1], -220 * q, 0); const cx = Math.round(cam / 1.5) * 1.5; g.translate(-cx, 0); g.drawImage(bgL[2], 0, 0); g.drawImage(bgL[3], 0, 0);
   const mc = ["#ff8a3a", "#7dffc8", "#ff4a3a"][stI], pow = [0, 1].map((s) => { const f = A(s), m = f.st == "atk" ? f.mv : null; return m && m.sup ? 1.7 : zoom && zoom.f == f ? 1.8 : fin && s == winner ? 1.5 : f.hp <= 0 ? 0 : m && m.rk == 4 ? 1.1 : teams[s].mt >= 300 ? .95 : teams[s].mt >= 100 ? .55 : .16; });
   const star = [0, 1].map(A).find((f) => f.st == "atk" && f.mv && f.mv.sup) || zoom && zoom.f || fin && A(winner);
   if (star) { g.fillStyle = "rgba(6,3,14,.74)"; g.fillRect(0, -20, SW, 400); bloom(g, star.x, FL - 80, 330, superGlow(star), .5); speed(g, star.x, FL - 80, superGlow(star), .34); g.fillStyle = superGlow(star); g.globalAlpha = .5; g.fillRect(0, FL + 3, SW, 1.5); g.globalAlpha = 1; }
@@ -129,7 +129,7 @@ const world2 = () => {
     if (f.flying) { const w = 40 * f.fuel / 330; g.fillStyle = "#120a1c"; g.fillRect(f.x - 21, f.y + FL + 9, 42, 5); g.fillStyle = f.c.glow; g.fillRect(f.x - 20, f.y + FL + 10, w, 3); }
     // Gathering energy before a special
     if (m && m.rk >= 4 && f.t < m.s) { const at = m && m.sup == "beam" && beamOrig(f) != "hands" ? beamAt(f) : [30, -78], y = f.y + FL + at[1], x = f.x + f.dir * at[0], k = f.t / m.s; bloom(g, x, y, (at[1] < -100 ? 18 : 46) * k + 12, (m && m.sup || zoom && zoom.f == f ? superGlow(f) : f.c.glow), .95); for (let i = 0; i < 6; i++) { const a = i * 1.05 + T * .1, r = 54 * (1 - (k + i * .16) % 1); g.fillStyle = "#fff"; g.fillRect(x + Math.cos(a) * r, y + Math.sin(a) * r, 3, 3); } }
-    g.save(); if (f.inv > 0 && !zoom && f.st != "atk" && T % 4 < 2) g.globalAlpha = .5; if (f.c.alpha < 1) g.globalAlpha *= f.c.alpha; if (f.fadeT > 0) g.globalAlpha = .16; if (f.hideT > 0) g.globalAlpha = 0; g.translate(f.x + (stop && f.st == "hit" ? T % 2 ? 3 : -3 : 0), f.y + FL); g.scale(f.dir, 1); f.rim = hot ? f.c.glow : ""; figure2(g, f.c, f.p, T, f);
+    g.save(); if (f.inv > 0 && !zoom && f.st != "atk" && T % 4 < 2) g.globalAlpha = .5; if (f.c.alpha < 1) g.globalAlpha *= f.c.alpha; if (f.fadeT > 0) g.globalAlpha = .16; if (f.hideT > 0) g.globalAlpha = 0; g.translate(f.x + (stop && f.st == "hit" ? T % 2 ? 3 : -3 : 0), f.y + FL); if (fin && f.shr < 1) { g.translate(0, -55); g.scale(f.shr, f.shr); g.translate(0, 55); } g.scale(f.dir, 1); f.rim = hot ? f.c.glow : ""; figure2(g, f.c, f.p, T, f);
     if (f.fl > 0) { g.globalCompositeOperation = "lighter"; g.globalAlpha = calm ? .15 : .42; g.imageSmoothingEnabled = false; g.drawImage(white(sprite(f.c, f.p, T, f)), -AX / UP, -AY / UP, SPW / UP, SPH / UP); g.imageSmoothingEnabled = true; } g.restore();
     if (pw > .9) { flames(g, f.x, f.y + FL, 34, 90, (m && m.sup || zoom && zoom.f == f ? superGlow(f) : f.c.glow), pw * .35, false, f.c.fx); if (T % 7 < 3) { g.save(); g.globalCompositeOperation = "lighter"; const a = R() * TAU; bolt(g, f.x + Math.cos(a) * 34, f.y + FL - 60 + Math.sin(a) * 50, f.x + Math.cos(a + 1) * 44, f.y + FL - 60 + Math.sin(a + 1) * 60, (m && m.sup || zoom && zoom.f == f ? superGlow(f) : f.c.glow), 1.4, 16); g.restore(); } }
     if (m && !m.sh && !m.ray && !m.sky && !SUPERFX[m.sup] && m.sup != "beam" && m.sup != "rain" && f.t >= m.s && f.t < m.s + m.a + 3) {
@@ -149,7 +149,7 @@ const world2 = () => {
     if (p.k == "b") { const r = p.r * (1.5 - k * .6), y = p.y + FL; if (!low()) bloom(g, p.x, y, r * 1.9, p.c, k); g.save(); g.translate(p.x, y); if (p.r >= 28) { g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = k; g.strokeStyle = p.c; g.lineWidth = 7 * k + 1; g.beginPath(); g.ellipse(0, 0, r * (2.2 - k * 1.4), r * (1.7 - k * 1.1), 0, 0, TAU); g.stroke(); g.restore(); } g.rotate(p.a);
       for (const [z, c] of [[1, p.c], [.62, "#fff"]]) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i * TAU / 16, w = (i % 2 ? .24 : i % 4 ? .7 : 1.25) * r * z * Math.min(1, k * 1.8); g.lineTo(Math.cos(a) * w, Math.sin(a) * w); } g.fill(); } g.restore(); }
     else { const z = p.r * Math.min(1, k * 2) * 1.25, l = Math.min(3, Math.hypot(p.vx, p.vy) * .4); g.globalCompositeOperation = "lighter"; g.strokeStyle = p.c; g.lineWidth = z; g.beginPath(); g.moveTo(p.x, p.y + FL); g.lineTo(p.x - p.vx * l, p.y + FL - p.vy * l); g.stroke(); g.fillStyle = "#fff"; g.fillRect(p.x - z / 4, p.y + FL - z / 4, z / 2, z / 2); g.globalCompositeOperation = "source-over"; }
-  } g.restore(); g.restore();
+  } g.restore(); finDraw(g); g.restore();
   if (flash > 0) { if (!calm) { g.fillStyle = "rgba(255,250,235," + flash / 12 + ")"; g.fillRect(0, 0, VW, VH); } flash--; }
 };
 // Blazing logo lettering

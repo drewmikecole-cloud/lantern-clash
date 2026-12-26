@@ -237,7 +237,7 @@ const SC = {
     if (lag) return;
     world2();
     blit2();
-    hud2();
+    if (fin) finOverlay(); else { if (zoom) cineBars(clamp((46 - zoom.t) / 8, 0, 1) * clamp(zoom.t / 6, 0, 1), 22); hud2(); }
     if (mode == "demo") {
       tx2("Demo", VW / 2, 318, 18, "#fff1d0", "center");
       regs = [];

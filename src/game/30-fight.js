@@ -471,12 +471,12 @@ function fight2() {
       teams[1 - winner].in = mk();
       buf[1 - winner] = {};
       if (pt < 170 && l.st == "down" && mode != "demo") {
-        msg = "Big finish? Press Special";
+        msg = "Finality! Press Special or Super";
         msgT = 2;
         const b2 = buf[winner];
         const auto = mode != "vs" && winner == 1;
         if (b2.s > 0 || b2.u > 0 || auto && pt > 90) {
-          fin = { t: 0 };
+          fin = { t: 0, k: finType(w.c) };
           set(w, "win");
           w.vx = 0;
           l.air = false;
@@ -490,30 +490,12 @@ function fight2() {
     } else {
       fin.t++;
       w.vx = 0;
-      l.st = "fall";
-      l.air = true;
-      if (fin.t < 70) {
-        l.y = lerp(l.y, -190, 0.06);
-        l.vy = 0;
-        l.rotK = (l.rotK || 0) + 0.25;
-        l.rot = l.rotK;
-        l.x = lerp(l.x, cam + VW / 2, 0.05);
-        if (fin.t % 3 == 0) spark2(l.x, l.y - 50, 2, w.c.glow, 3);
-      }
-      if (fin.t == 70) {
-        l.gone = 1;
-        shake = 14;
-        S.ko();
-        for (let i = 0; i < 6; i++) {
-          burst2(l.x + (R() - 0.5) * 90, l.y - 50 + (R() - 0.5) * 70, [w.c.a, w.c.c, w.c.glow][i % 3], 40 + i * 9);
-          spark2(l.x, l.y - 50, 24, [w.c.c, w.c.glow, "#fff1d0"][i % 3], 9);
-        }
-        say2(w.c.fin, 130);
-      }
+      finStep(w, l);
+      pose2(l);
       pose2(w);
       w.t++;
       T;
-      if (fin.t > 200) return done2();
+      if (fin.t > FEND) return done2();
       cams2();
       return;
     }
