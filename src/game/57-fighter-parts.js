@@ -441,7 +441,7 @@ const bodyOf = (g, c, p, t, f) => {
     if (front && d0 && ringOn(d0)) { const k = d0.rc1 || (RINGS[d0.ring] || RINGS.determination).c1, hi = d0.rc2 || (RINGS[d0.ring] || RINGS.determination).c2, q = d0.rstyle; g.fillStyle = k; g.fillRect(-z * .95, z * .05, z * 1.9, q == "twin" ? 1.8 : 3); if (q == "twin") g.fillRect(-z * .95, z * .5, z * 1.9, 1.8); g.fillStyle = hi; if (q == "signet") g.fillRect(z * .05, -z * .15, 5, 5); else if (q == "gem") pg(g, [z * .35, -z * .55, z * .75, z * .1, z * .35, z * .7, -z * .05, z * .1], hi, 1); else g.fillRect(z * .2, z * .1, 2.4, 2.4); }
     if (front == main && d0 && d0.wp == "relic") drawRelic(g, d0, z, t, f.st == "atk");
     if (d0 && d0.wp == "rings" && f.ro != "rings") drawRings(g, d0, z, t, f.st == "atk");
-    if (d0 && d0.wp == "claws" && (front == main || d0.wq == 2)) drawClaws(g, d0, z);
+    if (d0 && d0.wp == "claws") drawClaws(g, d0, z);
     g.restore();
   };
   const doArm = (q, d, fr) => {
