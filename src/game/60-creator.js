@@ -196,7 +196,7 @@ const drawWeapon = (g, d, t, f) => {
     for (const [q, c] of [[3.6, "#160d14"], [1.7, m]]) for (let i = -1; i < 2; i++) { g.strokeStyle = c; g.lineWidth = q; g.lineCap = "round"; g.beginPath(); g.moveTo(i * 2, 2); g.quadraticCurveTo(i * 9 + Math.sin(t * .1 + i) * 6, L2 * .6, i * 5 + Math.sin(t * .13 + i * 2) * 9, L2 + i * 4); g.stroke(); }
     return;
   }
-  if (w == "shieldw") { if (!f.ro) { g.save(); g.translate(3, 4); g.rotate(f.st == "atk" ? -.3 : 0); g.scale(.85, 1); drawShield(g, shieldDef({ c: { custom: d } }), 21); g.restore(); } return; }
+  if (w == "shieldw") { if (f.ro != "shield") { g.save(); g.translate(3, 4); g.rotate(f.st == "atk" ? -.3 : 0); g.scale(.85, 1); drawShield(g, shieldDef({ c: { custom: d } }), f.st == "atk" ? 25 : 21); g.restore(); } return; }
   if (w == "onecard") { g.save(); g.translate(1, 9); g.rotate(.15); drawCard(g, d.card, 1.05); g.restore(); bloom(g, 0, 10, f.st == "atk" ? 26 : 13, d.card, f.st == "atk" ? .9 : .45); return; }
   if (w == "cards") { for (const [a, x] of [[-.45, -5], [0, 0], [.45, 5]]) { g.save(); g.translate(x, 9 - Math.abs(x) * .3); g.rotate(a); drawCard(g, d.card, .85); g.restore(); } if (f.st == "atk") bloom(g, 0, 10, 26, d.card, .8); return; }
   if (!len) {
@@ -263,7 +263,22 @@ const ringLash = (g, f, d) => {
     if (near && Math.abs(u - .5) < .1) { bloom(g, x, y, 30, "#ffffff", .75); ringAt(g, x, y, 19, 19, c, 3); }
   }
 };
+// The shield sweeps through the air, leaving copies of itself and a wake in its colors
+const shieldSwing = (g, f) => {
+  const m = f.mv; if (!m.sw || m.sh || m.sup) return;
+  const t = f.t - m.s + 3, span = m.a + 6; if (t < 0 || t > span + 4) return;
+  const d = shieldDef(f), big = m.sw == 3, [a0, a1] = big ? [-2.5, 1.15] : m.sw == 2 ? [1.4, -1.35] : [-2.1, .75];
+  const x = f.x + f.dir * 16, y = FL + f.y - 80 * f.c.s, r = big ? 88 : 66, head = clamp(t / (m.a + 2), 0, 1), fade = clamp(1 - (t - m.a - 2) / 7, 0, 1);
+  const at = (k, q = 1) => { const a = lerp(a0, a1, k); return [x + f.dir * Math.cos(a) * r * q, y + Math.sin(a) * r * q * .92]; };
+  const tail = Math.max(0, head - .8), band = (q0, q1, col) => { const pts = []; for (let i = 0; i <= 10; i++) pts.push(...at(lerp(tail, head, i / 10), q1)); for (let i = 10; i >= 0; i--) pts.push(...at(lerp(tail, head, i / 10), lerp(q1, q0, i / 10))); pg(g, pts, col, 0); };
+  g.save(); g.globalAlpha *= fade * .7; band(.62, 1.22, d.s1); band(.92, 1.16, d.s2); band(1.14, 1.24, "#ffffff"); g.restore();
+  for (let i = 2; i >= 1; i--) { g.save(); g.globalAlpha *= fade * (.5 - i * .15); g.translate(...at(Math.max(0, head - i * .17))); drawShield(g, d, big ? 24 : 18); g.restore(); }
+  const [hx, hy] = at(head);
+  g.save(); g.globalAlpha *= fade; bloom(g, hx, hy, big ? 46 : 30, d.s2, .8); g.translate(hx, hy); g.rotate(lerp(a0, a1, head) * f.dir * .4); g.scale(.85, 1); drawShield(g, d, big ? 30 : 22); g.restore();
+  if (big && head == 1) { const k = clamp((t - m.a - 2) / 10, 0, 1); ringAt(g, hx, FL + 2, 20 + k * 90, 8 + k * 16, d.s2, 5 * (1 - k) + 1); for (let i = -2; i <= 2; i++) line(g, [hx + i * 14, FL - 4, hx + i * (22 + k * 40), FL - 16 - (2 - Math.abs(i)) * 14 * k], "#ffffff", 3 * (1 - k)); }
+};
 const drawArc = (g, f) => {
+  if (armed(f, f.c.custom)?.wp == "shieldw") return shieldSwing(g, f);
   if (armed(f, f.c.custom)?.wp == "rings") return ringLash(g, f, armed(f, f.c.custom));
   if (armed(f, f.c.custom)?.wp == "webline") return webLash(g, f);
   const A = weaponArc(f); if (!A) return; const { c, e, fade, head, tail, q } = A, N = 12, pts = [], t = f.t * 3, at = (i) => lerp(tail, head, i / N);
@@ -360,7 +375,7 @@ const tune = (f, m) => {
     if (W0[5] == 7) { if (m == M.H || m == M.FH || m == M.AH) n = { ...m, s: 7, a: 6, r: 14, re: 0, w: "cast", p: "cast", keep: 1, sh: { vx: 14, vy: 0, r: 10, d: 34, life: 55, kind: "web", n: 1, el: "web", c: d.wc } }; }
     else if (d.wp == "webline") n = { ...m, re: m.re + W0[1], d: m.d * W0[2], r: m.r + 2, y0: m.y0 - 6, y1: m.y1 + 10, el: "web", col: d.wc, p: m == M.L || m == M.H || m == M.FH ? "swing" : m.p };
     // Throwing shield: Light bashes with it, Heavy throws it
-    else if (W0[5] == 11) n = m == M.H || m == M.FH || m == M.AH ? { ...m, s: 8, a: 2, r: 16, d: 0, re: 0, w: "cast", p: "cast", keep: 1, bfx: throwShield } : { ...m, re: m.re + 10, d: m.d * 1.2, kb: (m.kb || 4) + 3 };
+    else if (W0[5] == 11) n = m == M.H || m == M.FH || m == M.AH ? { ...m, s: 8, a: 2, r: 16, d: 0, re: 0, w: "hvW", p: "cast", keep: 1, bfx: throwShield } : magic.some((e) => e.away == "shield" && e.f == f) ? m : m == M.L ? f.ch == 3 ? { ...m, s: 11, a: 7, r: 20, go: 6, re: m.re + 66, d: m.d * 2, y0: 0, y1: m.y1 + 40, kb: 11, la: -10, w: "upW", p: "asmash", sw: 3 } : { ...m, s: 5, a: 6, re: m.re + 42, d: m.d * 1.25, kb: 1, go: 4, y1: m.y1 + 20, w: f.ch == 2 ? "low" : "hvW", p: f.ch == 2 ? "up" : "swing", sw: f.ch == 2 ? 2 : 1 } : { ...m, re: m.re + 16, d: m.d * 1.2, kb: (m.kb || 4) + 3 };
     else if (d.wp == "rings") n = { ...m, re: m.re + 70, d: m.d * W0[2], y0: m.y0 - 10, y1: m.y1 + 18, el: "", col: d.wc, p: m == M.L || m == M.H || m == M.FH ? "swing" : m.p };
     // Blasters, arm blasts and spell hands: every Light or Heavy press fires exactly one bolt
     else if (W0[5] == 8) { const big = m == M.H || m == M.FH || m == M.AH; if (big || m == M.L || m == M.CL || m == M.AL) n = { ...m, s: big ? 8 : 3, a: big ? 5 : 3, r: big ? 18 : 10, re: 0, w: "cast", p: "cast", keep: 1, sh: { vx: big ? 15 : 17, vy: 0, r: big ? 11 : 7, d: big ? 50 : 24, life: 60, kind: d.wp == "spellbolt" ? "sbolt" : d.wp == "armblast" ? el == "fire" ? "fireball" : el == "water" ? "water" : "blast" : "laser", n: 1, low: m == M.CL, el, c: d.laser } };
@@ -380,7 +395,7 @@ const tune = (f, m) => {
   // A second blade recovers faster and hits a little harder
   if (base && d.wq == 2 && PAIRED[d.wp]) n = { ...n, r: Math.max(4, n.r - 3), d: n.d * 1.08 };
   if (base && d.wp != "none") n = { ...n, s: Math.max(2, n.s), r: Math.max(4, n.r) };
-  if (m == M.L && f.ch == 3 && (W0 || [])[5] != 6) n = finisher(f, n);
+  if (m == M.L && f.ch == 3 && (W0 || [])[5] != 6 && d.wp != "shieldw") n = finisher(f, n);
   if (c.fast) n = { ...n, s: Math.max(2, Math.round(n.s * .65)), r: Math.round(n.r * .65) };
   if (hv) n = { ...n, hv: 1 };
   return n;

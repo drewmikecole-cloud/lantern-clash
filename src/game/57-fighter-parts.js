@@ -390,7 +390,7 @@ const drawCustom = (g, c, p, t, f) => {
     if (L.hands == "gaunt") pg(g, [-z, -z * 1.3, z, -z * 1.3, z * .9, -z * .4, -z * .9, -z * .4], D(C.armor, d), 1.2); if (L.hands == "bare" || L.hands == "wraps") { g.fillStyle = ink(C.skin); for (const k of [-.25, .3]) g.fillRect(z * k, z * .35, 1.4, z * .5); }
     if (front && d0 && ringOn(d0)) { const k = d0.rc1 || (RINGS[d0.ring] || RINGS.determination).c1, hi = d0.rc2 || (RINGS[d0.ring] || RINGS.determination).c2, q = d0.rstyle; g.fillStyle = k; g.fillRect(-z * .95, z * .05, z * 1.9, q == "twin" ? 1.8 : 3); if (q == "twin") g.fillRect(-z * .95, z * .5, z * 1.9, 1.8); g.fillStyle = hi; if (q == "signet") g.fillRect(z * .05, -z * .15, 5, 5); else if (q == "gem") pg(g, [z * .35, -z * .55, z * .75, z * .1, z * .35, z * .7, -z * .05, z * .1], hi, 1); else g.fillRect(z * .2, z * .1, 2.4, 2.4); }
     if (front == main && d0 && d0.wp == "relic") drawRelic(g, d0, z, t, f.st == "atk");
-    if (d0 && d0.wp == "rings" && !f.ro) drawRings(g, d0, z, t, f.st == "atk");
+    if (d0 && d0.wp == "rings" && f.ro != "rings") drawRings(g, d0, z, t, f.st == "atk");
     if (d0 && d0.wp == "claws" && (front == main || d0.wq == 2)) drawClaws(g, d0, z);
     g.restore();
   };
@@ -430,7 +430,8 @@ const drawCustom = (g, c, p, t, f) => {
   };
   const headSpace = (draw) => { g.save(); g.translate(cx + 3, cy - 1 + br); g.rotate(p[0] * .3); g.scale(1.16 * L.head, 1.16 * L.head); draw(); g.restore(); };
   headSpace(() => hairBack(g, L, t, wind));
-  const held = d0 && d0.shield != "none" && !f.noShield, up = held && (f.st == "block" || f.st == "crouch" && f.ix * f.dir < 0), bk = up ? [.6, 1.9] : [p[3], p[4]], swap = lefty && f.st == "atk" && f.mv && !f.mv.sup && !f.mv.sh, calm2 = !f.st || f.st == "idle" || f.st == "walk";
+  // One shield only: none on the arm while it is out, or while it is the weapon in the other hand
+  const own = c.custom, held = d0 && d0.shield != "none" && !f.noShield && f.ro != "shield" && d0.wp != "shieldw" && own?.wp != "shieldw", up = held && (f.st == "block" || f.st == "crouch" && f.ix * f.dir < 0), bk = up ? [.6, 1.9] : [p[3], p[4]], swap = lefty && f.st == "atk" && f.mv && !f.mv.sup && !f.mv.sh, calm2 = !f.st || f.st == "idle" || f.st == "walk";
   // A left-handed attack swings the far arm instead
   const bp2 = up && lefty ? [.25, 1.45] : swap ? [p[1], p[2]] : bk, fp2 = up ? (lefty ? [.6, 1.9] : [.25, 1.45]) : swap ? [p[3], p[4]] : [p[1] - (calm2 ? .42 : 0), p[2] - (calm2 ? .62 : 0)];
   const bq = arm(bp2[0], bp2[1], sh * 1.02), fq = arm(fp2[0], fp2[1], -sh * 1.14), sq = lefty ? fq : bq, sa = lefty ? fp2 : bp2;

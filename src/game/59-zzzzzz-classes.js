@@ -13,7 +13,7 @@ const flyShield = (g, d, x, y, t, r = 20, trail) => {
   if (trail) { g.save(); g.globalAlpha *= .5; line(g, [trail[0], trail[1], x, y], d.s2, r * .9); line(g, [trail[0], trail[1], x, y], d.s1, r * .45); g.restore(); }
   g.save(); g.translate(x, y); g.rotate(t * .5); g.scale(1, .55 + Math.abs(Math.sin(t * .35)) * .45); drawShield(g, d, r); g.restore();
 };
-const shMake = (f, k, life, more = {}) => place(f, k, life, { st: sst(f, shieldDef(f).s1), d: shieldDef(f), away: k != "kbash" && k != "kwall", ...more });
+const shMake = (f, k, life, more = {}) => place(f, k, life, { st: sst(f, shieldDef(f).s1), d: shieldDef(f), away: "shield", ...more });
 // Throw it out and catch it again. Hits once going and once coming back.
 const throwShield = (f) => {
   if (magic.some((e) => e.k == "kthrow" && e.side == f.side)) return;
