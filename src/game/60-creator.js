@@ -19,11 +19,11 @@ const STYLES = {
   swift: { n: "Swift", t: "Very fast with less health.", spd: 3.8, hp: 900, dmg: .95, stance: "stSwift" }
 };
 const AURAS = { flames: "Flames", bolt: "Lightning", ice: "Frost", water: "Water", stars: "Star dust", shadow: "Shadow", rainbow: "Rainbow", rune: "Rune magic", cosmic: "Cosmic", holy: "Halo light", petals: "Petal storm", sonar: "Echo waves", bats: "Bats", none: "None" };
-const OPTS = { borig: ["hands", "chest", "eyes"], swing: ["auto", "on", "off"], hand: ["right", "left"], style: Object.keys(STYLES), fx: Object.keys(AURAS), wp: Object.keys(WEAPONS), el: Object.keys(ELEM), shield: ["none", "round", "kite", "tower", "hex"], em: ["none", "bolt", "star", "cross", "flame", "eye"], su: Object.keys(SUPERS), orig: ["hands", "chest", "eyes"], sfin: Object.keys(FINISHES), school: Object.keys(SCHOOLS), ring: Object.keys(RINGS), air: Object.keys(AIRS), dash: Object.keys(DASHES), wmat: Object.keys(WMATS), wshape: Object.keys(WSHAPES), gtrail: Object.keys(GTRAILS), ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1]])) };
+const OPTS = { wph: ["same", ...Object.keys(WEAPONS)], borig: ["hands", "chest", "eyes"], swing: ["auto", "on", "off"], hand: ["right", "left"], style: Object.keys(STYLES), fx: Object.keys(AURAS), wp: Object.keys(WEAPONS), el: Object.keys(ELEM), shield: ["none", "round", "kite", "tower", "hex"], em: ["none", "bolt", "star", "cross", "flame", "eye"], su: Object.keys(SUPERS), orig: ["hands", "chest", "eyes"], sfin: Object.keys(FINISHES), school: Object.keys(SCHOOLS), ring: Object.keys(RINGS), air: Object.keys(AIRS), dash: Object.keys(DASHES), wmat: Object.keys(WMATS), wshape: Object.keys(WSHAPES), gtrail: Object.keys(GTRAILS), ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1]])) };
 // Effects the player can recolor: [key, label, normal color]
 const PCOLORS = [["hawk", "Hawk form", "#9a6432"], ["bear", "Bear form and attacks", "#6e4a2c"], ["wolf", "Wolf form and pack", "#8a93a8"], ["eblast", "Energy blast", ""], ["lblast", "Laser blast", "#ff3040"], ["sblast", "Spell bolt", "#b060ff"], ["tblast", "Triple blast", ""], ["laser", "Laser vision", "#ff2a2a"], ["chest", "Chest blast", ""], ["fists", "Fist blasts", ""], ["fire", "Fireball", "#ff7a1f"], ["ice", "Ice breath", "#a8f0ff"], ["bolt", "Lightning strike", "#5ad0ff"], ["water", "Water blast", "#2f9bff"], ["tide", "Tidal wave", "#2f9bff"], ["super", "Super move", ""], ["weapon", "Weapon shots and glow", ""]];
 // A saved fighter: look (appearance only) and moves (combat only). Neither affects the other.
-const NEWMOVES = () => ({ borig: "hands", laser: "#ff3040", swing: "auto", hand: "right", style: "balanced", pw: ["laser", "fists", "chest"], su: "beam", orig: "hands", sfin: "burst", fx: "flames", glow: "#38c8ff", wp: "none", el: "plain", wc: "#cfd8e6", shield: "none", s1: "#b3272f", s2: "#f0e6c8", em: "bolt", sz: 1, school: "arcane", mc1: "", mc2: "", glowAmt: 1, ring: "determination", rc1: "", rc2: "", rglow: 1, ecol: {}, eglow: 1, pcol: {}, fc: {}, fc2: {}, ffx: {}, wmat: "steel", wshape: "standard", gc: "", card: "#e83a9a", gtrail: "spark", air: "none", dash: "none", mvc: "", wq: 1, bc: "#30d0ff", ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1][0]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1][0]])) });
+const NEWMOVES = () => ({ wph: "same", borig: "hands", laser: "#ff3040", swing: "auto", hand: "right", style: "balanced", pw: ["laser", "fists", "chest"], su: "beam", orig: "hands", sfin: "burst", fx: "flames", glow: "#38c8ff", wp: "none", el: "plain", wc: "#cfd8e6", shield: "none", s1: "#b3272f", s2: "#f0e6c8", em: "bolt", sz: 1, school: "arcane", mc1: "", mc2: "", glowAmt: 1, ring: "determination", rc1: "", rc2: "", rglow: 1, ecol: {}, eglow: 1, pcol: {}, fc: {}, fc2: {}, ffx: {}, wmat: "steel", wshape: "standard", gc: "", card: "#e83a9a", gtrail: "spark", air: "none", dash: "none", mvc: "", wq: 1, bc: "#30d0ff", ...Object.fromEntries(Object.entries(RLOOK).map(([k, v]) => [k, v[1][0]])), ...Object.fromEntries(Object.entries(MLOOK).map(([k, v]) => [k, v[1][0]])) });
 const NEWC = () => ({ v: 2, name: "New hero", look: NEWLOOK(), moves: NEWMOVES() });
 const HEX = /^#[0-9a-f]{6}$/i;
 // Fighters made with the first creator are converted: same colors, powers and gear, new art
@@ -95,8 +95,11 @@ const mapSlot = (m, i, k) => {
 const slotPick = (act, i, air) => (air && act[4 + i]) || act[i] || (act.length < 8 && act[i % act.length]) || act.find(Boolean) || "ball";
 // Every input and what it does, for the creator and the in-fight list
 const buttonList = (m) => {
-  const s = slotsOf(m), w = WEAPONS[m.wp], gun = m.wp != "none" && w[5], nm = (i) => s[i] ? ABILITIES[s[i]].n : "Also " + ABILITIES[slotPick(s, i % 4, i > 3)].n;
-  return [["Light", gun > 8 ? "Punch" : gun == 8 ? "Blast" : gun == 6 ? "Throw a card" : m.wp == "none" || gun ? "Punch" : w[0] + " swing"], ["Heavy", gun == 9 ? "Shrink, then punch" : gun == 10 ? "Giant punch" : gun == 8 ? "Big blast" : gun == 7 ? "Web shot" : gun && gun != 6 ? w[0] + " shot" : m.wp == "none" || gun ? "Heavy hit" : w[0] + " heavy swing"],
+  const s = slotsOf(m), nm = (i) => s[i] ? ABILITIES[s[i]].n : "Also " + ABILITIES[slotPick(s, i % 4, i > 3)].n;
+  const hk = heavyWp(m), split = hk != m.wp, kind = (k) => [WEAPONS[k], k != "none" && WEAPONS[k][5]];
+  const light = ([w, gun], k) => gun > 8 ? "Punch" : gun == 8 ? "Blast" : gun == 6 ? "Throw a card" : k == "none" || gun ? "Punch" : w[0] + " swing";
+  const heavy = ([w, gun], k) => gun == 9 ? "Shrink, then punch" : gun == 10 ? "Giant punch" : gun == 8 ? "Big blast" : gun == 7 ? "Web shot" : gun == 6 && split ? "Throw a card" : gun && gun != 6 ? w[0] + " shot" : k == "none" || gun ? "Heavy hit" : w[0] + " heavy swing";
+  return [["Light", light(kind(m.wp), m.wp)], ["Heavy", heavy(kind(hk), hk)],
     ["Down + Heavy", "Launcher"], ...SLOT.map((n, i) => [n, nm(i), i]), ["Super", SUPERS[m.su]], ["Tag", "Swap partner"], ["Light + Heavy", "Throw"], ["Hold away", "Block"]];
 };
 // Size and reach are the same for every custom fighter, whatever they look like
@@ -239,14 +242,14 @@ const drawWeapon = (g, d, t, f) => {
 };
 // The streak a weapon leaves through the air, dressed in its element. Drawn over the fighters.
 const weaponArc = (f) => {
-  const m = f.mv, d = f.c.custom, W0 = d && WEAPONS[d.wp]; if (!W0 || d.wp == "none" || W0[5] || m.sh || m.sup || !m.a || f.t < m.s || f.t >= m.s + m.a + 6) return;
+  const m = f.mv, d = armed(f, f.c.custom), W0 = d && WEAPONS[d.wp]; if (!W0 || d.wp == "none" || W0[5] || m.sh || m.sup || !m.a || f.t < m.s || f.t >= m.s + m.a + 6) return;
   const p = Math.min(1, (f.t - m.s + 1) / (m.a + 1)), fade = f.t < m.s + m.a ? 1 : 1 - (f.t - m.s - m.a) / 6, up = m.w == "upW", e = d.el;
   const c = ELEM[e][1] || m.col || d.wc, a0 = up ? 1.25 : -1.7, a1 = up ? -1.45 : 1, head = lerp(a0, a1, p), tail = lerp(a0, a1, Math.max(0, p - .85)), r = Math.max(56, m.re * .82);
   const x = f.x + f.dir * 14, y = FL + f.y - 78 * f.c.s, q = (a, k) => [x + f.dir * Math.cos(a) * r * k, y + Math.sin(a) * r * k * .92];
   return { c, e, fade, head, tail, q };
 };
 const drawArc = (g, f) => {
-  if (f.c.custom?.wp == "webline") return webLash(g, f);
+  if (armed(f, f.c.custom)?.wp == "webline") return webLash(g, f);
   const A = weaponArc(f); if (!A) return; const { c, e, fade, head, tail, q } = A, N = 12, pts = [], t = f.t * 3, at = (i) => lerp(tail, head, i / N);
   for (let i = 0; i <= N; i++) pts.push(...q(at(i), 1.06)); for (let i = N; i >= 0; i--) pts.push(...q(at(i), 1.06 - .36 * (i / N)));
   g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = .75 * fade; pg(g, pts, c, 0);
@@ -323,9 +326,15 @@ P.fly = [.8, 1.75, 1.65, -.8, -.6, -.55, -.95, -.95, -1.3];
 P.chest = [-.3, -.85, -.5, -1.2, -.9, .75, 0, -.5, -.6];
 P.eyes = [.28, -.5, .4, -.9, -.2, .8, 0, -.5, -.7];
 P.swing = [.45, 1.35, 1.2, -1, -.2, .95, .05, -.8, -.8];
+// Heavy attacks may carry a different weapon from Light
+const heavyWp = (d) => d.wph && d.wph != "same" ? d.wph : d.wp;
+// The weapon in the fighter's hands right now: it swaps for the length of a Heavy attack
+const armed = (f, d) => d && heavyWp(d) != d.wp && (f.hw || f.st == "atk" && f.mv && f.mv.hv) ? { ...d, wp: heavyWp(d) } : d;
 // Turn the standard moves into this fighter's own
 const tune = (f, m) => {
-  const c = f.c, d = c.custom; if (!d || c.beast) return m;
+  const c = f.c; let d = c.custom; if (!d || c.beast) return m;
+  const heavy = m == M.H || m == M.FH || m == M.AH || m == M.CH, split = heavyWp(d) != d.wp, hv = split && (heavy || c.tiny && (WEAPONS[heavyWp(d)] || [])[5] == 9);
+  if (hv) d = { ...d, wp: heavyWp(d) };
   const base = m == M.L || m == M.H || m == M.FH || m == M.CL || m == M.CH || m == M.AL || m == M.AH, W0 = WEAPONS[d.wp]; let n = m;
   if (c.kick && (m == M.H || m == M.FH)) n = { ...m, re: m.re + 14, y0: 30, w: "kickW", p: "kick" };
   if (c.jab && (m == M.L || m == M.CL || m == M.AL)) n = { ...m, s: 3, r: 6, re: m.re - 5, d: m.d * 1.1 };
@@ -343,6 +352,8 @@ const tune = (f, m) => {
     // Giant fist: Heavy makes you huge as the punch lands
     else if (W0[5] == 10) { if (m == M.H || m == M.FH || m == M.AH) n = { ...m, s: m.s + 3, r: m.r + 4, d: m.d * 1.7, re: m.re + 30, y0: 20, y1: m.y1 + 60, kb: (m.kb || 4) + 3, form: GIANTFIST }; }
     // Cards are thrown with Light; every third throw in a row fans out. Heavy still hits by hand.
+    // Cards picked for Heavy are thrown with Heavy, one harder card at a time
+    else if (W0[5] == 6 && hv) { if (heavy) n = { ...m, s: 6, a: 4, r: 15, re: 0, w: "cast", p: "jab", keep: 1, sh: { vx: 14, vy: m == M.AH ? 5 : 0, r: 10, d: 46, life: 60, kind: "card", n: 1, low: m == M.CH, el, c: d.card } }; }
     else if (W0[5] == 6) { if (m == M.L || m == M.CL || m == M.AL) { const fan = d.wp == "cards" && (f.thrown = (f.thrown || 0) + 1) % 3 == 0; n = { ...m, s: 4, a: 4, r: fan ? 16 : 10, re: 0, w: "cast", p: "jab", keep: 1, sh: { vx: 13, vy: m == M.AL ? 5 : 0, r: 9, d: fan ? 22 : 30, life: 60, kind: "card", n: fan ? 3 : 1, fan: fan ? 1.7 : 0, low: m == M.CL, el, c: d.card } }; } }
     else if (W0[5]) { if (m == M.H || m == M.FH || m == M.AH) { const q = W0[5]; n = { ...m, s: 7, a: q == 1 ? 6 : 14, r: 14, re: 0, w: "cast", p: "cast", keep: 1, sh: q == 5 ? { vx: 9, vy: 0, r: 18, d: 78, life: 80, kind: "blast", n: 1, gap: 4, el, c: d.bc } : q == 4 ? { vx: 14, vy: 0, r: 8, d: 72, life: 70, kind: "arrow", n: 1, gap: 4, el, c: col } : { vx: q == 3 ? 15 : 12, vy: 0, r: 7, d: q == 3 ? 34 : q == 2 ? 36 : 62, life: 60, kind: "bullet", n: q == 1 ? 1 : q, gap: 4, el, c: col } }; if (q == 4) n.s = 11; } }
     else n = { ...m, re: m.re + W0[1], d: m.d * W0[2], s: m.s + (m.d > 40 ? W0[3] : W0[3] >> 1), r: m.r + (m.d > 40 ? W0[4] : W0[4] >> 1), y0: m.y0 - 6, y1: m.y1 + 14, el, col, p: m == M.L || m == M.H || m == M.FH ? "swing" : m.p, w: m == M.H || m == M.FH ? "upW" : m.w };
@@ -352,6 +363,7 @@ const tune = (f, m) => {
   if (base && d.wp != "none") n = { ...n, s: Math.max(2, n.s), r: Math.max(4, n.r) };
   if (m == M.L && f.ch == 3 && (W0 || [])[5] != 6) n = finisher(f, n);
   if (c.fast) n = { ...n, s: Math.max(2, Math.round(n.s * .65)), r: Math.round(n.r * .65) };
+  if (hv) n = { ...n, hv: 1 };
   return n;
 };
 const power = (f, i) => {

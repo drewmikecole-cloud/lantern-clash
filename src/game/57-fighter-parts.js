@@ -362,7 +362,7 @@ const eyesOf = (f) => {
 };
 const drawCustom = (g, c, p, t, f) => {
   mirrored = f.dir < 0;
-  const L = c.look, C = L.col, d0 = c.custom, [m, wide] = BUILD[L.build], s = 1.1 * L.tall, T = 29 * L.leg, A = 21, N = 36, wl = wide * .5 + .5;
+  const L = c.look, C = L.col, d0 = armed(f, c.custom), [m, wide] = BUILD[L.build], s = 1.1 * L.tall, T = 29 * L.leg, A = 21, N = 36, wl = wide * .5 + .5;
   g.save(); g.scale(s, s);
   // Skeleton: the same joints and pose angles as the roster
   const lg = (u, l) => [Math.sin(u) * T, Math.cos(u) * T, Math.sin(u) * T + Math.sin(l) * T, Math.cos(u) * T + Math.cos(l) * T], F = lg(p[5], p[6]), K = lg(p[7], p[8]);
