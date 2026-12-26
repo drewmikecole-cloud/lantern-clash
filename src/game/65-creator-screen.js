@@ -18,7 +18,7 @@ const Ed = (() => {
     c.skin = any(SWATCH.skin); c.hair = R() < .75 ? any(SWATCH.hair) : tint(.5, .9, .35, .6); c.brow = mixHex(c.hair, "#17131c", .4); c.beard = c.hair; c.eye = any(SWATCH.eye); c.lips = mixHex(c.skin, "#a02a34", .5); const a = tint(.35, .8, .25, .5), b = tint(.4, .9, .4, .65), n = any(["#22283c", "#2a2f48", "#3a3028", "#e8e4d8"]); c.top = a; c.sleeve = R() < .7 ? a : b; c.top2 = any(["#f0e8d8", b]); c.pants = R() < .6 ? n : tint(.3, .6, .2, .4); for (const k of ["hands", "shoes", "neck", "back", "hat"]) c[k] = R() < .7 ? b : a; c.belt = any(["#ffc83a", "#3a2a20", b]); c.armor = any(["#9aa8bc", "#e0aa3c", "#5a6478"]);
   }) || draw();
   // ----- animated preview: the real fight poses -----
-  const cyc = (n, t) => P[n[(t / 26 | 0) % n.length]], ANIM = [["Outfit", () => ["relax"]], ["Idle", (t) => ["idle"]], ["Walk", null], ["Jump", () => ["crouch", "jump", "jump", "crouch"]], ["Crouch", () => ["crouch"]], ["Block", () => ["block"]], ["Punch", () => ["jabW", "jab", "hvW", "hv"]], ["Kick", () => ["kickW", "kick", "idle"]], ["Grab", () => ["jabW", "hv", "cast"]], ["Special", () => ["castW", "cast", "chest", "cast"]], ["Hit", () => ["hit", "hit", "idle"]], ["Knockdown", () => ["fall"]], ["Victory", () => ["win"]]];
+  const cyc = (n, t) => P[n[(t / 26 | 0) % n.length]], ANIM = [["Stand", () => ["relax"]], ["Idle", (t) => ["idle"]], ["Walk", null], ["Jump", () => ["crouch", "jump", "jump", "crouch"]], ["Crouch", () => ["crouch"]], ["Block", () => ["block"]], ["Punch", () => ["jabW", "jab", "hvW", "hv"]], ["Kick", () => ["kickW", "kick", "idle"]], ["Grab", () => ["jabW", "hv", "cast"]], ["Special", () => ["castW", "cast", "chest", "cast"]], ["Hit", () => ["hit", "hit", "idle"]], ["Knockdown", () => ["fall"]], ["Victory", () => ["win"]]];
   let pose = [...P.idle], py = 0, rot = 0;
   const loop = () => {
     if (!editing) return; requestAnimationFrame(loop);
@@ -91,7 +91,7 @@ const Ed = (() => {
     },
     outfits: () => {
       const d = D(), fits = d.fits || [{ n: "Outfit 1" }], worn = d.wear || 0;
-      return [el("p", {}, "Each outfit keeps its own look. Changes you make on the other Look tabs go to the outfit that is on. Moves stay the same."),
+      return [el("p", {}, "Each outfit keeps its own look and moves. Changes you make go to the outfit that is on."),
         el("div", { className: "cards" }, fits.map((q, i) => btn([q.n, el("small", {}, i == worn ? "Wearing now" : "Tap to wear")], () => { if (i == worn) return; change(() => wearFit(D(), i)); draw(); }, { id: "fit-" + i, "aria-pressed": i == worn }))),
         el("div", { className: "crow" }, btn("Add new outfit", () => { change(() => addFit(D())); say3("Copied. Changes to looks and moves now stay on this outfit."); draw(); }, { id: "fit-add", className: "go", disabled: fits.length >= MAXFITS }), d.fits && fits.length > 1 ? btn("Delete this outfit", () => { change(() => dropFit(D())); say3("Deleted. Undo brings it back."); draw(); }, { id: "fit-drop" }) : null),
         d.fits ? el("h3", {}, "Name of this outfit") : null, d.fits ? el("input", { type: "text", id: "fit-name", value: d.fits[worn].n, "aria-label": "Outfit name", autocomplete: "off", maxLength: 18, oninput: (e) => change(() => { D().fits[D().wear].n = e.target.value.trim() || "Outfit"; }, "fit-name") }) : null];
@@ -206,7 +206,14 @@ const Ed = (() => {
   };
   // ----- drawing the screen -----
   const tools = () => {
-    const f = document.activeElement?.id; $("ctools").replaceChildren(btn(ANIM[act][0] + " \u25b8", () => { act = (act + 1) % ANIM.length; tools(); }, { id: "t-anim", "aria-label": "Preview move: " + ANIM[act][0] }), btn("Undo", undo, { id: "t-undo", disabled: !past.length }), btn("Redo", redo, { id: "t-redo", disabled: !next.length }), ...(mode == "fighters" ? [] : [btn("Random", random, { id: "t-rand" })]), ...(photo ? [btn("Photo", () => { compare = !compare; showRef(); tools(); }, { id: "t-cmp", "aria-pressed": compare, "aria-label": "Compare with photo" })] : []), btn("Test", test, { id: "t-test" })); if (f && f.startsWith("t-")) $(f)?.focus({ preventScroll: true });
+    const f = document.activeElement?.id, fits = D().fits || [], many = fits.length > 1;
+    // Flip through this fighter's outfits from any tab; with only one, offer to make another
+    const outfit = btn(many ? "Outfit " + ((D().wear || 0) + 1) + "/" + fits.length + " \u25b8" : "+ Outfit", () => {
+      if (many) { change(() => wearFit(D(), ((D().wear || 0) + 1) % D().fits.length)); say3("Wearing " + D().fits[D().wear].n); }
+      else { change(() => addFit(D())); say3("Outfit added. Change its look and moves on the other tabs."); }
+      refresh();
+    }, { id: "t-fit", "aria-label": many ? "Next outfit. Wearing " + fits[D().wear || 0].n : "Add an outfit" });
+    $("ctools").replaceChildren(outfit, btn(ANIM[act][0] + " \u25b8", () => { act = (act + 1) % ANIM.length; tools(); }, { id: "t-anim", "aria-label": "Preview move: " + ANIM[act][0] }), btn("Undo", undo, { id: "t-undo", disabled: !past.length }), btn("Redo", redo, { id: "t-redo", disabled: !next.length }), ...(mode == "fighters" ? [] : [btn("Random", random, { id: "t-rand" })]), ...(photo ? [btn("Photo", () => { compare = !compare; showRef(); tools(); }, { id: "t-cmp", "aria-pressed": compare, "aria-label": "Compare with photo" })] : []), btn("Test", test, { id: "t-test" })); if (f && f.startsWith("t-")) $(f)?.focus({ preventScroll: true });
   };
   const refresh = () => { const y = pane.scrollTop; draw(); pane.scrollTop = y; };
   const draw = (top) => {
