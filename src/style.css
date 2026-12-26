@@ -54,6 +54,7 @@ body.touch #pad{display:block}
 #cr .sw{width:34px;min-height:34px;height:34px;padding:0;margin:2px;box-shadow:0 0 0 2px #1a0610}#cr .sw[aria-pressed=true]{box-shadow:0 0 0 2px #1a0610,0 0 0 5px #ffe04a}
 #cr input[type=color]{width:52px;height:36px;margin:2px 4px;padding:2px;border:3px solid #8fdcf4;background:#0a1630}
 #cr input[type=text]{width:100%;max-width:290px;height:44px;padding:0 10px;border:3px solid #8fdcf4;background:#0a1630;color:#fff;font:400 22px "Jersey 10",monospace;text-transform:uppercase;user-select:text;-webkit-user-select:text}
+.csl .meas{flex:none;width:112px;font-size:18px;color:#ffd23a;white-space:nowrap}.szchart{display:block;width:100%;max-width:330px;image-rendering:pixelated;border:2px solid #3a4880}
 .csl{display:flex;align-items:center;gap:10px;margin:4px 0;font-size:20px}.csl span{width:120px;flex:none}.csl input{flex:1;max-width:260px;height:36px;accent-color:#f0602a;touch-action:pan-y}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px}#cr .cards button{white-space:normal;text-align:left;padding:7px 11px}.cards small{display:block;margin-top:3px;font-size:18px}
 .cfound{margin:4px 0;padding:0;list-style:none;font-size:20px}.cfound li{padding:2px 0}.cfound .no{color:#ffc06a}

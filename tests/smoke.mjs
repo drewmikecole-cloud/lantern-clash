@@ -89,6 +89,15 @@ try {
     await page.setInputFiles("#cfile", process.env.PHOTO);
     await page.waitForFunction(() => /ready/i.test(document.getElementById("cmsg").textContent), null, { timeout: 60000 }); step("photo becomes a fighter");
   }
+  // Whole move sets go from one outfit to another, undo works, and the size readout follows the slider
+  const mine = () => page.evaluate(() => JSON.parse(localStorage.getItem("lanternclash.custom.v1")).map((d) => ({ su: d.moves.su, pw: d.moves.pw.join() })));
+  await page.click("#h-fighters"); await page.click("#n-symbiote"); await page.click("#h-moves"); await page.click("#b-copy"); await page.click("#cm-copy");
+  await page.click("#h-fighters"); await page.click("#n-hero"); await page.click("#t-fit"); await page.click("#h-moves"); await page.click("#b-copy"); await page.click("#cm-paste");
+  let all = await mine(); assert.equal(all.at(-1).su, "frenzy"); assert.equal(all.at(-1).pw, all.at(-2).pw);
+  await page.click("#t-undo"); all = await mine(); assert.notEqual(all.at(-1).su, "frenzy"); step("move sets copy, paste and undo");
+  await page.click("#h-look"); await page.click("#b-body");
+  const size = await page.evaluate(() => { const r = document.getElementById("r-tall"), read = (v) => { r.value = v; r.dispatchEvent(new Event("input")); return document.getElementById("meas-tall").textContent; }; return [read(.8), read(1.22)]; });
+  assert.match(size[0], /^4'\d+" . \d+ cm$/); assert.match(size[1], /^7'\d+" . \d+ cm$/); step("height shows in feet and cm");
   await page.click("#cdone"); assert.equal(await page.evaluate(() => LC.editing), false); step("creator closes");
 
   await ctx.setOffline(true); await page.reload(); await page.waitForTimeout(300);

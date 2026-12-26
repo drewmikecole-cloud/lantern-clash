@@ -177,28 +177,35 @@ const drawHead = (g, L, t, w, f, noNeck) => {
   const bald = L.hair == "bald", dome = () => { const up = L.form == "alien" ? 5 : 0; blob(g, [[-8, -9], [-12.4 - up * .5, -17], [-10.6 - up * .6, -26 - up * .5], [-2, -31 - up], [7, -30 - up * .8], [13, -24.6], [14, -17], [6, -14]]); };
   if (bald && !sealed) { g.save(); dome(); g.fillStyle = shade2(C.skin, -.34); g.fill(); g.strokeStyle = line; g.lineWidth = 1.6; g.stroke(); g.clip(); g.translate(1.6, -1.2); dome(); g.fillStyle = base; g.fill(); finish(g, C.skin, -16, -34, 32, 26); brush(g, -7, -22, -5, -28, 3, -29, 1.7, shade2(C.skin, .36)); g.restore(); }
   g.save(); blob(g, facePts); g.fillStyle = base; g.fill(); if (!bald) { g.strokeStyle = line; g.lineWidth = 1.6; g.stroke(); } else { g.strokeStyle = line; g.lineWidth = 1.5; g.beginPath(); g.moveTo(14, -15); g.lineTo(13.4, -8); g.lineTo(jx + 1.6, -.6 + my); g.quadraticCurveTo(7, cy + 1, 5.6, cy); g.lineTo(1.6, cy); g.lineTo(bx, -1.8 + my * .6); g.lineTo(-8.4, -9); g.stroke(); } g.clip(); facePlanes(g, C.skin, jx, cy, my); finish(g, C.skin, -12, -26, 28, 30); if (bald) { g.fillStyle = base; g.fillRect(-12, -26, 30, 5); finish(g, C.skin, -12, -26, 28, 30); } else { g.fillStyle = shade2(C.skin, -.3); g.fillRect(-12, -26, 30, 6.2); } g.restore();
+  // Moves, sizes and tilts one feature about its own middle
+  const posd = (k, cx2, cy2, fn, size = "Z") => { const x = L[k + "X"] || 0, y = L[k + "Y"] || 0, z = L[k + size] ?? 1, r = L[k + "R"] || 0, wd = L[k + "W"] ?? 1; if (!x && !y && z == 1 && !r && wd == 1) return fn(); g.save(); g.translate(cx2 + x, cy2 + y); g.rotate(r * Math.PI / 180); g.scale(z * wd, z); g.translate(-cx2, -cy2); fn(); g.restore(); };
+  posd("ear", -8, -10, () => {
   if (L.earz == "human") { pg(g, [-6, -13.6, -9.6, -14, -10.4, -10, -8, -6.6, -5.4, -8], C.skin, 1.2); curve(g, -6.4, -12, -9, -11.4, -7, -8.4, shade2(C.skin, -.45), .9); } 
   if (L.ears == "stud") { g.fillStyle = C.ears; g.fillRect(-9.6, -7.4, 2.6, 2.6); }
   if (L.ears == "hoop") { g.strokeStyle = C.ears; g.lineWidth = 1.7; g.beginPath(); g.arc(-8, -3.6, 3, 0, TAU); g.stroke(); }
+  }, "S");
   // Facial hair follows the jaw line
   const bc = C.beard, fuzz = faceTone(mixHex(C.skin, bc, .42)), b = L.beard, tones = [base, dark];
+  posd("beard", 5, -2, () => {
   if (b == "stubble") { pg(g, [-7.6, -9, -4, -7, 2, -5.6, 12.6, -7, jx + 1, -.8 + my, 5.4, cy - .4, 1.8, cy - .4, bx + .6, -2 + my * .6], fuzz, 0); tones.push(fuzz); }
   if (b == "burns" || b == "short" || b == "full" || b == "long") pg(g, [-8.4, -15, -5, -15, -3.6, -4, bx + 1, -1 + my, -8.6, -8], bc, 1);
   if (b == "short" || b == "full" || b == "long") {
     const q = b == "short" ? 1.6 : 4.6; if (b == "long") locks(g, bc, [[0, cy, -2, cy + 15, 4.4], [4, cy, 4 + Math.sin(t * .08), cy + 19, 5], [8, cy - 1, 9, cy + 14, 4.4]]);
     pg(g, [-7, -9, -4, -5.4, 1.4, -5, 4, -6.6, 11, -7, 13, -5.4, jx + 1.6 + q * .5, .4 + my, 6 + q * .3, cy + q, 1, cy + q, bx - q * .4, .4 + my * .6], bc); pg(g, [-5.6, -6.6, -2, -3, 3, -2, 1, cy, bx + 1.4, -1], shade2(bc, .28), 0); tones.push(bc, shade2(bc, .28));
   }
+  });
   const mood = moodOf(f), solidEye = C.eye2.toLowerCase() == C.eye.toLowerCase(), helmet = L.hat == "helm" || L.hat == "knight" || L.hat == "biker", lensed = L.hat == "mask" || L.hat == "merc";
   // Eyes, brows, nose, mouth, marks and glasses. Bare faces get them under the hair; masks get them on top.
   const features = () => {
-    const bigM = !helmet && BIGMOUTHS[L.mouth], mouth = () => { if (L.feat == "snout" && !lensed) return; if (MOUTH2[L.mouth]) { if (!helmet) MOUTH2[L.mouth](g, C, my); } else if (bigM) bigM(g, { lips: C.lips, teeth: C.teeth || "#fff4dc", tongue: C.tongue || "#d02a40" }, my, t); else if (!helmet) inkMouth(g, L.mouth, C, my, mood, t); };
+    const bigM = !helmet && BIGMOUTHS[L.mouth], mouth = () => posd("mouth", 6.6, -2.4 + my, () => { if (L.feat == "snout" && !lensed) return; if (MOUTH2[L.mouth]) { if (!helmet) MOUTH2[L.mouth](g, C, my); } else if (bigM) bigM(g, { lips: C.lips, teeth: C.teeth || "#fff4dc", tongue: C.tongue || "#d02a40" }, my, t); else if (!helmet) inkMouth(g, L.mouth, C, my, mood, t); });
     if (HATS2[L.hat] && sealed) return;
     if (lensed) { if (bigM) mouth(); return; }
     if (L.hat == "eared") return mouth();
-    if (L.feat == "ridges" && !sealed) FEATS.ridges(g, L, my);
+    if (L.feat == "ridges" && !sealed) posd("feat", 6, -19, () => FEATS.ridges(g, L, my));
     const P0 = 1.29, pal = { x: C.mark, z: mixHex(C.skin, C.mark, .55), y: C.mark2, r: mixHex(C.skin, "#8a1018", .72), s: shade2(C.skin, .28), b: mixHex(C.skin, "#a8383a", .42), K: "#120b16", S: shade2(C.skin, -.34), R: C.lips, Q: bc, F: C.glasses, H: mixHex(C.glasses, "#ffffff", .6), G: L.glasses == "shades" ? shade2(C.glasses, -.3) : C.glasses };
     const put = (x, y, rows, dy = 0, dx = 0) => stampMap(g, x + dx * P0, y + dy * P0, rows, pal);
     const mk = (x, y, map, dx = 0, dy = 0) => put(x, y, map.split("|"), dy, dx), k = L.marks;
+    posd("mark", 5, -11, () => {
     if (k == "cracked") {
       mk(.6, -14, "..z.z.z.z.z..|.z.z.z.z.z.z.|z...........z|.z...........|z...........z|.z...........|z............|.z.........z.|z...........z|.z.z.....z.z.|..z.z.z.z.z..|...z.z.z.z...|.z...z...z...", -5, -4); mk(9, -14, ".z.z.z.z.z..|z.z.z.z.z.z.|.........z.z|..........z.|...........z|..........z.|..........z.|.........z.z|..........z.|.z.......z..|..z.z.z.z...|....z...z...", -4, -3); mk(5.2, -22, ".r..r|..rr.|..rr.|.r..r", 0, 0);
       mk(.6, -14, "..x..x..x..x|.xxxxxxxxx..|xxxxxxxxxxx.|xxx......xxx|xx........xx|xx........xx|xxy......xxx|.xxyyxyyxxx.|x.xxyxxxxx.x|.x.x.xx.x.x.|x..x..x..x..|...x..x.....", -4, -3);
@@ -215,16 +222,18 @@ const drawHead = (g, L, t, w, f, noNeck) => {
     if (k == "freckles") { g.fillStyle = pal.S; for (const [x, y] of [[-.6, -8], [1.6, -7], [3.6, -8.2], [9.4, -7.6], [11.4, -8.4], [5.6, -6.8]]) { g.beginPath(); g.arc(x, y, .55, 0, TAU); g.fill(); } }
     if (k == "mole") { g.fillStyle = "#120b16"; g.beginPath(); g.arc(11.4, -4.2, .8, 0, TAU); g.fill(); }
     if (k == "paint") { brush(g, -.6, -9.4, 3, -7.4, 6.4, -9, 1.9, C.lips); brush(g, 9, -9, 11.6, -7.4, 13.6, -9.2, 1.7, C.lips); }
-    if (!sealed || HELMS[L.hat]) { if (L.nose == "flat") for (const x of [8.6, 11]) { g.fillStyle = ink(C.skin); g.beginPath(); g.ellipse(x, -5.6 + my * .4, .7, 1.1, .3, 0, TAU); g.fill(); } else if (L.nose != "none" && L.feat != "snout") inkNose(g, L.nose, C.skin, my); }
+    });
+    if (!sealed || HELMS[L.hat]) posd("nose", 9, -8 + my * .4, () => { if (L.nose == "flat") for (const x of [8.6, 11]) { g.fillStyle = ink(C.skin); g.beginPath(); g.ellipse(x, -5.6 + my * .4, .7, 1.1, .3, 0, TAU); g.fill(); } else if (L.nose != "none" && L.feat != "snout") inkNose(g, L.nose, C.skin, my); });
     mouth();
-    const my2 = my * .9;
+    const my2 = my * .9; posd("beard", 5, -2, () => {
     if (b == "moustache" || b == "goatee") for (const [x1, s2] of [[2, -1], [11, 1]]) brush(g, 6.8, -5 + my2, 6.8 + s2 * 2.6, -5.4 + my2, x1, -2.8 + my2, 1.3, bc);
     if (b == "thick") for (const [x1, s2] of [[-.4, -1], [13, 1]]) brush(g, 7, -5.4 + my2, 7 + s2 * 3.8, -6.2 + my2, x1, -1.4 + my2, 2.8, bc);
     if (b == "goatee") { curve(g, 2.4, -3 + my2, 1.8, .4 + my2, 4.4, 1.6 + my2, bc, 1.7); curve(g, 10.8, -3 + my2, 11, .4 + my2, 8.6, 1.6 + my2, bc, 1.7); g.fillStyle = bc; blob(g, [[3.4, .2 + my2], [6.6, -.4 + my2], [9.6, .2 + my2], [8.4, cy + .8], [6, cy + 1.8], [3.8, cy + .8]]); g.fill(); }
-    const slim2 = L.eyes == "wide" ? .5 : 0; eyesDraw(g, L, blink, solidEye, slim2, t); if (FEATS[L.feat] && L.feat != "ridges" && !sealed) FEATS[L.feat](g, L, my, t); if (HALVES[L.half] && !sealed) { g.save(); g.translate(6, cy + L.masky); g.scale(lerp(1, L.maskz, .5), L.maskz); g.translate(-6, -cy); HALVES[L.half](g, L, my, cy, t, w); g.restore(); }
-    if (!sealed) inkBrow(g, L.brows, C.brow, mood);
-    if (k == "scar") { brush(g, 2, -19, 2.4, -12, 5, -6, 1.1, pal.r); brush(g, 1.6, -18.6, 2, -12, 4.6, -6.2, .4, pal.s); }
-    const gz = L.glassz != 1 && L.glasses != "none"; if (gz) { g.save(); g.translate(7, -12); g.scale(lerp(1, L.glassz, .6), L.glassz); g.translate(-7, 12); }
+    });
+    const slim2 = L.eyes == "wide" ? .5 : 0; eyesDraw(g, L, blink, solidEye, slim2, t); if (FEATS[L.feat] && L.feat != "ridges" && !sealed) posd("feat", 7, -10, () => FEATS[L.feat](g, L, my, t)); if (HALVES[L.half] && !sealed) { g.save(); g.translate(6 + L.maskx, cy + L.masky); g.scale(lerp(1, L.maskz, .5), L.maskz); g.translate(-6, -cy); HALVES[L.half](g, L, my, cy, t, w); g.restore(); }
+    if (!sealed) posd("brow", 10, -15.6, () => inkBrow(g, L.brows, C.brow, mood));
+    if (k == "scar") posd("mark", 3.4, -12, () => { brush(g, 2, -19, 2.4, -12, 5, -6, 1.1, pal.r); brush(g, 1.6, -18.6, 2, -12, 4.6, -6.2, .4, pal.s); });
+    const gz = (L.glassz != 1 || L.glassX || L.glassY) && L.glasses != "none"; if (gz) { g.save(); g.translate(7 + L.glassX, -12 + L.glassY); g.scale(lerp(1, L.glassz, .6), L.glassz); g.translate(-7, 12); }
     if (L.glasses == "domino") { g.fillStyle = C.glasses; g.beginPath(); for (const e of [[[-4, -15.6], [2, -16.6], [7.4, -14.2], [11, -16.2], [16, -16.4], [15, -10], [11.4, -8.2], [8, -10.4], [3.4, -7.6], [-2, -8.6]]]) { const n = e.length; g.moveTo(...e[0]); for (let i = 0; i < n; i++) { const p = e[(i + n - 1) % n], a = e[i], c2 = e[(i + 1) % n], d2 = e[(i + 2) % n]; g.bezierCurveTo(a[0] + (c2[0] - p[0]) / 6, a[1] + (c2[1] - p[1]) / 6, c2[0] - (d2[0] - a[0]) / 6, c2[1] - (d2[1] - a[1]) / 6, c2[0], c2[1]); } g.closePath(); } g.ellipse(3.2, -11.7, 3.3, 1.9, .1, 0, TAU); g.ellipse(11, -11.7, 2.5, 1.8, -.1, 0, TAU); g.fill("evenodd"); g.strokeStyle = ink(C.glasses); g.lineWidth = .9; g.stroke(); brush(g, -2.4, -14.6, 1.6, -15.6, 5.6, -13.9, .5, shade2(C.glasses, .4)); }
     else if (GLASS2[L.glasses]) GLASS2[L.glasses](g, C, t, w);
     else if (L.glasses != "none" && L.glasses != "visor") {
@@ -242,7 +251,7 @@ const drawHead = (g, L, t, w, f, noNeck) => {
   // Hair, then headwear
   if (cover) { g.save(); g.beginPath(); g.rect(-60, -19, 120, 90); g.clip(); if (L.hat != "hood" && do_.front) do_.front(g, C.hair, t, w, C.skin); g.restore(); }
   else if (do_.front && !sealed) do_.front(g, C.hair, t, w, C.skin);
-  if (EARS2[L.earz] && !sealed && !(cover && L.earz == "cat") && L.hat != "hood") EARS2[L.earz](g, C.skin, L);
+  if (EARS2[L.earz] && !sealed && !(cover && L.earz == "cat") && L.hat != "hood") posd("ear", -8, -11, () => EARS2[L.earz](g, C.skin, L), "S");
   if (FEATTOP[L.feat] && !sealed) FEATTOP[L.feat](g, L, t);
   const H = C.hat, fit = (L.hatz != 1 || L.haty) && L.hat != "none"; if (fit) { g.save(); g.translate(1, -18 + L.haty); g.scale(L.hatz, L.hatz); g.translate(-1, 18); }
   if (HATS2[L.hat]) HATS2[L.hat](g, C, t, w, my, jx, cy);
@@ -395,7 +404,7 @@ const eyesOf = (f) => {
   const s = 1.1 * L.tall, T0 = LEGL * L.leg, leg = (u, l) => Math.cos(u) * T0 + Math.cos(l) * T0, br = f.air ? 0 : Math.sin(T * .09);
   const hy = -Math.max(leg(p[5], p[6]), leg(p[7], p[8]), f.air ? 46 : 0) - 5 + br * .8 - (c.hover ? c.hover + Math.sin(T * .07) * 3 : 0);
   const x0 = Math.sin(p[0]) * TORL + 3, y0 = hy - Math.cos(p[0]) * TORL - 1 + br, a = p[0] * .3, k = HEADZ * L.head;
-  return [3, 10.6].map((ex) => [s * (x0 + k * (Math.cos(a) * ex + Math.sin(a) * 12.4)), s * (y0 + k * (Math.sin(a) * ex - Math.cos(a) * 12.4))]);
+  const up = 12.4 - (L.eyeY || 0), gap = L.eyeG || 0; return [3 + (L.eyeX || 0) - gap, 10.6 + (L.eyeX || 0) + gap * .3].map((ex) => [s * (x0 + k * (Math.cos(a) * ex + Math.sin(a) * up)), s * (y0 + k * (Math.sin(a) * ex - Math.cos(a) * up))]);
 };
 const drawCustom = (g, c, p, t, f) => { const d = dressed(c.look); MATS = d.map; try { bodyOf(g, d.L == c.look ? c : { ...c, look: d.L }, p, t, f); } finally { MATS = null; } };
 const bodyOf = (g, c, p, t, f) => {
