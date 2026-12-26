@@ -13,7 +13,7 @@ const PARTS = {
   beard: [["none", "None"], ["stubble", "Stubble"], ["moustache", "Mustache"], ["thick", "Thick mustache"], ["goatee", "Goatee"], ["short", "Short beard"], ["full", "Full beard"], ["long", "Long beard"], ["burns", "Sideburns"]],
   marks: [["none", "None"], ["freckles", "Freckles"], ["mole", "Beauty mark"], ["scar", "Scar"], ["paint", "War paint"]],
   glasses: [["none", "None"], ["round", "Round"], ["square", "Square"], ["shades", "Sunglasses"], ["domino", "Hero mask"], ["visor", "Visor"]],
-  hat: [["none", "None"], ["band", "Headband"], ["cap", "Cap"], ["beanie", "Beanie"], ["hood", "Hood"], ["phones", "Headphones"], ["crown", "Crown"], ["horns", "Horns"], ["halo", "Halo"], ["cowl", "Cowl"], ["eared", "Eared cowl"], ["horned", "Horned cowl"], ["warhelm", "War helm"], ["helm", "Full helmet"], ["mask", "Blank mask"], ["open", "Open-face cowl"]],
+  hat: [["none", "None"], ["band", "Headband"], ["cap", "Cap"], ["beanie", "Beanie"], ["hood", "Hood"], ["phones", "Headphones"], ["crown", "Crown"], ["horns", "Horns"], ["halo", "Halo"], ["cowl", "Cowl"], ["eared", "Eared cowl"], ["horned", "Horned cowl"], ["warhelm", "War helm"], ["helm", "Full helmet"], ["mask", "Blank mask"], ["open", "Open-face cowl"], ["finmask", "Finned cowl"], ["winged", "Winged helmet"]],
   ears: [["none", "None"], ["stud", "Studs"], ["hoop", "Hoops"]],
   neck: [["none", "None"], ["scarf", "Scarf"], ["chain", "Chain"], ["medal", "Medal"]],
   build: [["slim", "Slim"], ["athletic", "Athletic"], ["strong", "Strong"], ["heavy", "Heavy"]],
@@ -27,11 +27,11 @@ const PARTS = {
   armor: [["none", "None"], ["pads", "Shoulders"], ["chest", "Chest plate"], ["knees", "Knees"], ["full", "Full set"], ["tactical", "Tactical vest"], ["harness", "Harness"], ["scale", "Scale mail"], ["lamellar", "Samurai plates"], ["spiked", "Spiked shoulders"]],
   back: [["none", "None"], ["cape", "Cape"], ["wings", "Wings"], ["jetpack", "Jetpack"]]
 };
-const COLORS = { skin: "Skin", hair: "Hair", brow: "Eyebrows", eye: "Iris", eye2: "Eye white", lips: "Mouth", beard: "Facial hair", glasses: "Glasses", lens: "Visor lens", hat: "Headwear", ears: "Earrings", top: "Top", top2: "Top detail", sleeve: "Sleeves", hands: "Hand wear", pants: "Pants", shoes: "Shoes", belt: "Belt", armor: "Armor", neck: "Neckwear", back: "Back", back2: "Cape lining", coat: "Coat", coat2: "Coat trim" };
+const COLORS = { skin: "Skin", hair: "Hair", brow: "Eyebrows", eye: "Iris", eye2: "Eye white", lips: "Mouth", beard: "Facial hair", glasses: "Glasses", lens: "Visor lens", hat: "Headwear", hat2: "Headwear trim", ears: "Earrings", top: "Top", top2: "Top detail", sleeve: "Sleeves", hands: "Hand wear", pants: "Pants", shoes: "Shoes", belt: "Belt", armor: "Armor", neck: "Neckwear", back: "Back", back2: "Cape lining", coat: "Coat", coat2: "Coat trim" };
 const RANGES = { jaw: [0, 1, "Jaw width"], len: [-1, 1, "Face length"], head: [.9, 1.15, "Head size"], tall: [.92, 1.08, "Height"], shoulders: [.85, 1.2, "Shoulders"], leg: [.92, 1.08, "Leg length"] };
 const SHAPES = { oval: [.5, .2], round: [.68, -.8], square: [1, .1], heart: [.12, .3], long: [.42, 1] };
 const NEWLOOK = () => ({ shape: "oval", hair: "short", brows: "angry", eyes: "sharp", nose: "straight", mouth: "neutral", beard: "none", marks: "none", glasses: "none", hat: "none", ears: "none", neck: "none", build: "athletic", torso: "jacket", sleeves: "long", hands: "gloves", legs: "trousers", feet: "boots", belt: "belt", armor: "none", back: "none", coat: "none", jaw: .5, len: .2, head: 1, tall: 1, shoulders: 1, leg: 1,
-  col: { skin: "#c98a5e", hair: "#3a2418", brow: "#2a1810", eye: "#7a4a24", eye2: "#ffffff", lips: "#8a4038", beard: "#3a2418", glasses: "#1c1c28", lens: "#ff2a2a", hat: "#c4382f", ears: "#ffd24a", top: "#28508a", top2: "#e8e4d8", sleeve: "#28508a", hands: "#c4382f", pants: "#2a2f48", shoes: "#c4382f", belt: "#ffc83a", armor: "#9aa8bc", neck: "#c4382f", back: "#c4382f", back2: "#ffc83a", coat: "#6a4428", coat2: "#c8a060" } });
+  col: { skin: "#c98a5e", hair: "#3a2418", brow: "#2a1810", eye: "#7a4a24", eye2: "#ffffff", lips: "#8a4038", beard: "#3a2418", glasses: "#1c1c28", lens: "#ff2a2a", hat: "#c4382f", hat2: "#e8e4d8", ears: "#ffd24a", top: "#28508a", top2: "#e8e4d8", sleeve: "#28508a", hands: "#c4382f", pants: "#2a2f48", shoes: "#c4382f", belt: "#ffc83a", armor: "#9aa8bc", neck: "#c4382f", back: "#c4382f", back2: "#ffc83a", coat: "#6a4428", coat2: "#c8a060" } });
 
 // ----- Hair: h.back is drawn behind the head, h.front over it. Head space: neck at 0,0, face looks right -----
 const skull = (g, c, up = 0, fr = -18) => { pg(g, [-8, -6, -12, -11, -13, -21, -9.5, -28 - up, -1, -31 - up, 7, -30.4 - up, 13, -26 - up * .6, 15.4, -19, 13.4, fr, 9, -21.6, 1, -22, -4, -20, -5.6, -14, -6, -8], c); pg(g, [-10.6, -21, -7.6, -27 - up, -.6, -29.4 - up, 4, -28 - up, -4, -24.4, -8, -19], shade2(c, .34), 0); pg(g, [-11.6, -12, -7, -15, -6, -8, -8, -7], shade2(c, -.4), 0); };
@@ -91,7 +91,9 @@ Object.assign(HAIRDO, {
 // Hats that sit over the hair hide its top; the sides and back still show
 const COVERS = { cap: 1, beanie: 1, hood: 1, warhelm: 1 };
 // These hide the hair completely; the eyes are painted onto them
-const SEALED = { cowl: 1, eared: 1, horned: 1, helm: 1, mask: 1 };
+const SEALED = { cowl: 1, eared: 1, horned: 1, helm: 1, mask: 1, finmask: 1, winged: 1 };
+// Sealed over the hair, but the nose and mouth stay out
+const HELMS = { finmask: 1, winged: 1 };
 
 // ----- Face details are placed pixel by pixel after the sprite is cleaned up, so they never blur -----
 // K line, W white, I iris, P pupil, D dark iris, S shade, H light, B brow, M mouth, T teeth, R lips, F frame, G glass
@@ -105,7 +107,7 @@ const MOUTHS = { neutral: ["MMMM"], smile: ["M...M", ".MMM."], grin: ["MTTTM", "
 const FRAMES = { domino: [["FFFFFFFF", "FF....FF", "FF....FF", "FFF..FFF", ".FFFFFF."], ["FFFFFF", "F...FF", "F...FF", "FF.FFF", ".FFFF."]], round: [[".FFFF.", "F....F", "F....F", "F....F", ".FFFF."], [".FFF.", "F...F", "F...F", "F...F", ".FFF."]], square: [["FFFFFF", "F....F", "F....F", "FFFFFF"], ["FFFFF", "F...F", "F...F", "FFFFF"]], shades: [["FFFFFF", "FGHGGF", "FGGGGF", ".FFFF."], ["FFFFF", "FGHGF", "FGGGF", ".FFF."]] };
 // Bit-flipped skin marks which pixels are face, so nothing is ever painted over a fist or sleeve
 const faceTone = (c) => { const [r, g, b] = c[0] == "#" ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).map(Number); return "rgb(" + r + "," + g + "," + (b ^ 1) + ")"; };
-const COWLS = { open: 1, mask: 1, cowl: 1, eared: 1, horned: 1 };
+const COWLS = { finmask: 1, winged: 1, open: 1, mask: 1, cowl: 1, eared: 1, horned: 1 };
 const neckOf = (g, L) => tube(g, -2, 7, 5, 0, -3, 4.6, shade22(COWLS[L.hat] ? L.col.hat : L.col.skin), 0);
 const hairBack = (g, L, t, w) => {
   const C = L.col, do_ = HAIRDO[L.hair] || HAIRDO.short, cover = COVERS[L.hat];
@@ -142,7 +144,7 @@ const drawHead = (g, L, t, w, f, noNeck) => {
     pg(g, [-11, -2, -14, -18, -9, -29, 2, -32.6, 12, -28, 15.4, -18, 14.4, -8, jx + 2.6, .4 + my, 6, cy + 1, 1, cy + 1, bx - 1, -.8 + my * .6, -8, -5], H);
     pg(g, [-11, -18, -7, -27, 1, -30.4, -3, -26, -8, -19], shade2(H, .3), 0); tones.push(H, shade2(H, .3));
     for (const [x, r] of [[2.4, 4.4], [11.8, 3.4]]) { g.fillStyle = C.eye2; g.beginPath(); g.ellipse(x, -12.4, r, 3.9, -.1, 0, TAU); g.fill(); g.strokeStyle = ink(H); g.lineWidth = 1.2; g.stroke(); }
-  } else if (sealed) {
+  } else if (sealed && !HELMS[L.hat]) {
     if (L.hat == "eared") for (const [x, d] of [[-8, -1], [7, 1]]) pg(g, [x - 5, -27, x + d * 3, -43, x + 5, -28], H);
     if (L.hat == "horned") for (const x of [-6, 9]) pg(g, [x - 4, -28, x + 1, -38, x + 4, -28], shade2(H, -.2));
     const shell = L.hat == "helm" ? [-13, 0, -15, -18, -10, -30, 2, -34, 13, -29, 16, -19, 15, -6, 12, 2 + my, 3, cy + 1.6, -7, 3] : [-9, -1, -11.4, -17, -8, -28, 2, -32, 12, -28, 15, -19, 14, -8, 7, -7, 2, -5, -1, -1, -5, 1];
@@ -154,6 +156,21 @@ const drawHead = (g, L, t, w, f, noNeck) => {
   if (L.hat == "open") {
     pg(g, [-10.6, -25.4, -12.4, -16, -10.6, -4, -6, 4, 2, 5, 3, cy + 1.4, jx + 2.4, .6 + my, 14.4, -7, 11.6, -4.6 + my, 7, -.4 + my, 1, -.6 + my, -3.6, -5, -5.4, -12, -4, -18.6, 3, -20, 14.6, -18.6, 14.6, -23, 7, -24.6, -2, -24.4], H);
     pg(g, [-10, -22, -11, -15, -10, -8, -8, -11, -8, -20], shade2(H, .3), 0); pg(g, [1, -20, 6, -17.4, 11, -20], H, 1); tones.push(H, shade2(H, .3));
+  }
+  const H2 = C.hat2;
+  if (L.hat == "finmask") {
+    pg(g, [8, -24, 13, -36, 22, -47, 20.6, -32, 16, -17], H2);
+    pg(g, [-9, 1, -13, -13, -10.6, -28, 1, -33.4, 12, -30, 15.8, -20, 15, -8, 11, -6.6, 8.6, -9.4, 4, -6, -2, -5, -5.4, 0], H); pg(g, [-10.6, -15, -8, -26, 1, -30.6, -3, -26, -7, -15], shade2(H, .3), 0);
+    pg(g, [-1, -16, 6, -18.4, 8.4, -15, 11, -18.6, 16, -19, 14.6, -10, 8.6, -10.4, 1, -9], H2, 1);
+    pg(g, [3, -17, -5, -24, -12, -38, -23, -49, -20, -31, -15, -18, -6, -10, 1, -11], H2); pg(g, [-7, -22, -17, -38, -16, -27, -9, -18], shade2(H2, .3), 0);
+    tones.push(H, shade2(H, .3), H2, shade2(H2, .3));
+  }
+  if (L.hat == "winged") {
+    pg(g, [-9, 1, -13, -13, -10.6, -28, 1, -34, 12, -30, 15.8, -20, 15.6, -17, 4, -18.6, -3, -15, -4.4, -6, -5, 0], H); pg(g, [-10.6, -18, -7.6, -28, 1, -31.6, -3, -27, -7, -18], shade2(H, .34), 0);
+    pg(g, [-12, -21.6, 0, -23.4, 16, -21.4, 16, -18, 0, -19.8, -12, -17.6], shade22(H), 1); pg(g, [-1, -33.6, 4, -34, 7, -23, 2, -23.4], H2, 1);
+    g.strokeStyle = shade22(H); g.lineWidth = 2.2; g.beginPath(); g.moveTo(-5, -3); g.lineTo(2.4, cy); g.stroke();
+    pg(g, [-6, -13, -12, -24, -26, -35, -20, -25, -27, -25, -18, -18.6, -23, -16, -11, -10], H2); pg(g, [-9, -15, -20, -28, -14, -18], shade2(H2, -.22), 0); orb3(g, -8, -13, 3.4, H2);
+    tones.push(H, shade2(H, .34), shade22(H));
   }
   if (L.glasses == "visor") pg(g, [-9.4, -17.6, 1, -19.4, 12, -19, 17.4, -17, 17.4, -10.4, 12, -8, 2, -8.6, -9.4, -10.2], faceTone(C.glasses), 1.4);
   if (L.hat == "band") { pg(g, [-13, -21.4, 0, -23, 15, -22, 15.4, -17.6, 0, -18.4, -13, -16.6], H, 1.3); pg(g, [-11, -20.6, 0, -22, 4, -22, 4, -20.6, -11, -19], shade2(H, .4), 0); locks(g, H, [[-12, -19, -32 - w, -21 + Math.sin(t * .14) * 5, 3.2, 4], [-12, -18, -27 - w, -12 + Math.sin(t * .14 + 1) * 5, 2.8, 3]]); }
@@ -174,7 +191,7 @@ const drawHead = (g, L, t, w, f, noNeck) => {
   };
   if (L.hat == "mask") { eyeQ.push({ px, turn, on: tones, pal: {} }); return visorPx(); }
   if (L.marks == "freckles") put(-1, -8.4, ["S.S...S.", ".S...S.S"]); if (L.marks == "mole") put(11, -4.6, ["K"]); if (L.marks == "paint") { put(.2, -10, ["RRRR", ".RR."]); put(9, -10, ["RRR", ".R."]); }
-  if (!sealed) put(6.4, -11.4 + my * .4, NOSES[L.nose]);
+  if (!sealed || HELMS[L.hat]) put(6.4, -11.4 + my * .4, NOSES[L.nose]);
   if (L.hat != "helm") put(b == "none" || b == "stubble" ? 3.4 : 4, -3 + my * .9, MOUTHS[L.mouth]);
   if (b == "moustache") put(3.4, -4.8 + my * .9, [".QQQQQ.", "QQ...QQ"]);
   if (b == "thick") put(2.2, -5.6 + my * .9, ["..QQQ.QQQ..", ".QQQQQQQQQ.", "QQQQQQQQQQQ", "QQQ.....QQQ", "QQ.......QQ"]);
@@ -308,7 +325,8 @@ const drawCustom = (g, c, p, t, f) => {
   };
   const headSpace = (draw) => { g.save(); g.translate(cx + 3, cy - 1 + br); g.rotate(p[0] * .3); g.scale(1.16 * L.head, 1.16 * L.head); draw(); g.restore(); };
   headSpace(() => hairBack(g, L, t, wind));
-  doArm(arm(p[3], p[4], sh * 1.02), 1, 0); leg(K, -5 * wl, 1); leg(F, 5 * wl, 0);
+  const held = d0 && d0.shield != "none" && !f.noShield, up = held && (f.st == "block" || f.st == "crouch" && f.ix * f.dir < 0), bk = up ? [.6, 1.9] : [p[3], p[4]], bq = arm(bk[0], bk[1], sh * 1.02);
+  doArm(bq, 1, 0); leg(K, -5 * wl, 1); leg(F, 5 * wl, 0);
   // Skirt or dress hem follows both thighs, so it never floats
   if (L.legs == "skirt" || dress) { const k = dress ? .86 : .66, a = [-5 * wl + K[0] * k, hy + K[1] * k], b = [5 * wl + F[0] * k, hy + F[1] * k], l = a[0] < b[0] ? a : b, r = a[0] < b[0] ? b : a, q = 9 * wl * m, col = dress ? C.top : C.pants; pg(g, [-q, hy - 5, q, hy - 5, r[0] + q * .95, r[1] + 3, (l[0] + r[0]) / 2, Math.max(l[1], r[1]) + 7, l[0] - q * .95 - wind * .3, l[1] + 3], col); pg(g, [-q * .8, hy - 3, -q * .1, hy - 3, l[0] + q * .1, l[1] + 3, l[0] - q * .7 - wind * .3, l[1] + 2], shade2(col, .3), 0); pg(g, [q * .5, hy - 3, q, hy - 3, r[0] + q * .9, r[1] + 3, r[0] + q * .2, r[1] + 5], shade2(col, -.42), 0); }
   if (coat) coatFront(g, L, hy, (m < .9 ? 8.6 : m > 1.3 ? 15.4 : m > 1.1 ? 11.8 : 10.4) * wl, wind, F, K, 5 * wl, T);
@@ -359,6 +377,12 @@ const drawCustom = (g, c, p, t, f) => {
   headSpace(() => drawHead(g, L, t, wind, f, true));
   if (xf) formFront(g, c, cx, cy + br, hy, t);
   if (L.neck == "scarf") pg(g, [cx - 10, cy - 2, cx + 13, cy - 3, cx + 12, cy + 6, cx - 9, cy + 7], C.neck);
-  const shd = () => { if (!d0 || d0.shield == "none" || f.noShield) return; const q = arm(p[3], p[4], sh * 1.02), up = f.st == "block" || f.st == "crouch" && f.ix * f.dir < 0; g.save(); if (up) g.translate(cx + 26, cy + 26); else g.translate(q[4] + 2, q[5] + 3); g.scale(.82, 1); drawShield(g, d0, up ? 25 : 19); g.restore(); };
-  if (f.st != "block") shd(); doArm(arm(p[1] - (calm ? .42 : 0), p[2] - (calm ? .62 : 0), -sh * 1.14), 0, 1); if (f.st == "block") shd(); g.restore();
+  // The shield hangs off the back hand with the fingers over its rim; raised, the forearm sits behind it
+  const shd = () => {
+    if (!held) return; if (up) { g.save(); g.translate(bq[4] - 3, bq[5] + 1); g.scale(.82, 1); drawShield(g, d0, 26); g.restore(); return; }
+    const x = bq[4] + Math.sin(bk[1]) * 4, y = bq[5] + Math.cos(bk[1]) * 4, w = d0.shield == "tower" ? .75 : d0.shield == "kite" ? .84 : 1, col = L.hands == "bare" ? C.skin : C.hands;
+    g.save(); g.translate(x + 21 * d0.sz * .82 * w - 3, y + 2); g.scale(.82, 1); drawShield(g, d0, 21); g.restore();
+    for (let i = -1; i < 2; i++) { const q = y + i * 4.4; pg(g, [x - 5, q - 2, x + 4, q - 2.2, x + 6.4, q - .2, x + 5, q + 2, x - 5, q + 2], i > 0 ? shade22(col) : col, 1.3); }
+  };
+  if (!up) shd(); doArm(up ? arm(.25, 1.45, -sh * 1.14) : arm(p[1] - (calm ? .42 : 0), p[2] - (calm ? .62 : 0), -sh * 1.14), 0, 1); if (up) shd(); g.restore();
 };

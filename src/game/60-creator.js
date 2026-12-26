@@ -192,12 +192,17 @@ const drawWeapon = (g, d, t, f) => {
 };
 const drawShield = (g, d, r = 20) => {
   const k = r * d.sz, sh = d.shield, pts = sh == "kite" ? [-.85, -.95, 0, -1.15, .85, -.95, .8, .1, 0, 1.35, -.8, .1] : sh == "tower" ? [-.75, -1.25, .75, -1.25, .85, -1, .85, 1.15, .7, 1.35, -.7, 1.35, -.85, 1.15, -.85, -1] : Array.from({ length: sh == "hex" ? 6 : 18 }, (_, i, n = sh == "hex" ? 6 : 18) => [Math.cos(i * TAU / n), Math.sin(i * TAU / n)]).flat();
-  const s = (z) => pts.map((v) => v * k * z); pg(g, s(1), d.s2, 2); pg(g, s(.78), d.s1, 1.2); g.save(); g.beginPath(); s(.72).forEach((v, i, a) => i % 2 || g.lineTo(v, a[i + 1])); g.clip(); pg(g, [-k, -k * 1.4, -k * .1, -k * 1.4, -k * .8, k * 1.4, -k, k * 1.4], shade2(d.s1, .3), 0); g.restore();
+  const s = (z, dx = 0) => pts.map((v, i) => v * k * z + (i % 2 ? 0 : dx)), clip = (z) => { g.save(); g.beginPath(); s(z).forEach((v, i, a) => i % 2 || g.lineTo(v, a[i + 1])); g.clip(); };
+  // Thick edge behind, metal rim, raised face, rivets and a glint
+  pg(g, s(1.04, -k * .17), shade2(d.s2, -.58), 2); pg(g, s(1), shade2(d.s2, -.2), 2); clip(1); pg(g, [-k * 1.2, -k * 1.5, k * .5, -k * 1.5, -k * 1.2, k * .6], shade2(d.s2, .34), 0); g.restore();
+  pg(g, s(.77), shade2(d.s1, -.5), 0); pg(g, s(.7), d.s1, 0); clip(.7); pg(g, [-k, -k * 1.5, k * .05, -k * 1.5, -k * .75, k * 1.5, -k, k * 1.5], shade2(d.s1, .28), 0); pg(g, [k, -k * .4, k, k * 1.5, -k * .5, k * 1.5], shade2(d.s1, -.28), 0); pg(g, [k * .25, -k * 1.5, k * .48, -k * 1.5, -k * .42, k * 1.5, -k * .65, k * 1.5], "rgba(255,255,255,.3)", 0); g.restore();
+  for (let i = 0; i < pts.length; i += sh == "round" ? 6 : 2) orb3(g, pts[i] * k * .875, pts[i + 1] * k * .875, k * .085, shade2(d.s2, .45));
   const e = d.em, u = k * .5, c = d.s2;
   if (e == "bolt") pg(g, [.2, -1, -.6, .15, -.05, .15, -.25, 1, .6, -.2, .08, -.2, .5, -1].map((v) => v * u), c, 1);
   if (e == "star") pg(g, Array.from({ length: 8 }, (_, i) => { const a = i * TAU / 8 - Math.PI / 2, q = i % 2 ? .36 : 1; return [Math.cos(a) * q * u, Math.sin(a) * q * u]; }).flat(), c, 1);
   if (e == "cross") pg(g, [-.25, -1, .25, -1, .25, -.25, .9, -.25, .9, .25, .25, .25, .25, 1, -.25, 1, -.25, .25, -.9, .25, -.9, -.25, -.25, -.25].map((v) => v * u), c, 1);
   if (e == "flame") pg(g, [0, -1.1, .35, -.4, .7, -.5, .65, .5, 0, 1, -.65, .5, -.6, -.2, -.25, -.1].map((v) => v * u), c, 1);
+  if (e == "none") orb3(g, 0, 0, k * .24, d.s2);
   if (e == "eye") { pg(g, [-1, 0, 0, -.6, 1, 0, 0, .6].map((v) => v * u), c, 1); orb3(g, 0, 0, u * .34, d.glow); }
 };
 P.stBoxer = [.24, .45, 2.05, 1, 1.95, .6, -.1, -.45, -.7];
