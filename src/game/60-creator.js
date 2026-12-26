@@ -168,32 +168,32 @@ const drawWeapon = (g, d, t, f) => {
   if (w == "webshot") {
     // A shooter strapped to the wrist, with the nozzle under the palm
     pg(g, [-6.4, -12, 6.4, -12, 6, -4, -6, -4], "#2a2f3e", 1.4); pg(g, [-6.4, -10, 6.4, -10, 6.4, -7.6, -6.4, -7.6], m, 0); pg(g, [-3, -4, 3, -4, 2, 4, -2, 4], "#8a93a8", 1.2); g.fillStyle = m; g.fillRect(-1.4, 3, 2.8, 3);
-    if (f.st == "atk" && f.mv && f.mv.sh && f.mv.sh.kind == "web") line(g, [0, 6, 0, 24], m, 2.4); g.restore(); return;
+    if (f.st == "atk" && f.mv && f.mv.sh && f.mv.sh.kind == "web") line(g, [0, 6, 0, 24], m, 2.4); return;
   }
   if (w == "armblast" || w == "spellbolt") {
     // No gun: a band on the wrist and the charge held in the hand
     const c = d.laser; pg(g, [-6.4, -11, 6.4, -11, 6, -5, -6, -5], w == "armblast" ? "#2a2f3e" : shade22(c), 1.4); pg(g, [-6.4, -9, 6.4, -9, 6.4, -7, -6.4, -7], c, 0);
     bloom(g, 0, 8, f.st == "atk" ? 17 : 10, c, .85); g.fillStyle = "#ffffff"; g.fillRect(-2, 6, 4, 4);
     if (w == "spellbolt") { g.strokeStyle = c; g.lineWidth = 1.8; g.beginPath(); for (let i = 0; i <= 4; i++) { const a = t * .06 + i * TAU / 4; g.lineTo(Math.cos(a) * 11, 8 + Math.sin(a) * 11); } g.stroke(); }
-    g.restore(); return;
+    return;
   }
   if (w == "shrinker" || w == "grower") {
     // A size band on the wrist: green shrinks, orange grows
     const c = w == "shrinker" ? "#8affd8" : "#ffa83a"; pg(g, [-7, -11, 7, -11, 6.4, -3, -6.4, -3], "#2a2f3e", 1.4); pg(g, [-7, -8.4, 7, -8.4, 7, -5.6, -7, -5.6], c, 0); bloom(g, 0, -7, 11, c, .75);
-    if (w == "grower") pg(g, [-7, -1, 7, -1, 8, 7, 3, 11, -6, 9], "#c8702a", 1.6); g.restore(); return;
+    if (w == "grower") pg(g, [-7, -1, 7, -1, 8, 7, 3, 11, -6, 9], "#c8702a", 1.6); return;
   }
   if (w == "blaster") {
     const c = d.laser;
     pg(g, [-5, -10, 5, -10, 6, 22, -5, 22], "#4a5268"); pg(g, [-3.4, -8, -.6, -8, -.6, 20, -3.4, 20], "#aab4cc", 0); pg(g, [5, -7, 14, -10, 15, -3, 6, 3], "#2a2f3e"); pg(g, [-4, 22, 5, 22, 4, 30, -3, 30], "#8a93a8", 1.2);
     g.fillStyle = c; for (let i = 0; i < 3; i++) g.fillRect(-1, 2 + i * 6, 6, 3.4); g.fillRect(-2, 29, 5, 4);
-    if (f.st == "atk" && f.mv && f.mv.sh && f.mv.sh.kind == "laser") bloom(g, 0, 33, 13, c, .9); g.restore(); return;
+    if (f.st == "atk" && f.mv && f.mv.sh && f.mv.sh.kind == "laser") bloom(g, 0, 33, 13, c, .9); return;
   }
   if (w == "webline") {
     const hot = f.st == "atk", L2 = hot ? 26 : 40;
     for (const [q, c] of [[3.6, "#160d14"], [1.7, m]]) for (let i = -1; i < 2; i++) { g.strokeStyle = c; g.lineWidth = q; g.lineCap = "round"; g.beginPath(); g.moveTo(i * 2, 2); g.quadraticCurveTo(i * 9 + Math.sin(t * .1 + i) * 6, L2 * .6, i * 5 + Math.sin(t * .13 + i * 2) * 9, L2 + i * 4); g.stroke(); }
-    g.restore(); return;
+    return;
   }
-  if (w == "cards") { for (const [a, x] of [[-.45, -5], [0, 0], [.45, 5]]) { g.save(); g.translate(x, 9 - Math.abs(x) * .3); g.rotate(a); drawCard(g, d.card, .85); g.restore(); } if (f.st == "atk") bloom(g, 0, 10, 26, d.card, .8); g.restore(); return; }
+  if (w == "cards") { for (const [a, x] of [[-.45, -5], [0, 0], [.45, 5]]) { g.save(); g.translate(x, 9 - Math.abs(x) * .3); g.rotate(a); drawCard(g, d.card, .85); g.restore(); } if (f.st == "atk") bloom(g, 0, 10, 26, d.card, .8); return; }
   if (!len) {
     const L = w == "rifle" ? 40 : 22; g.save(); g.translate(0, 2);
     pg(g, [-4, -8, 4, -8, 5, L, -4, L], m); pg(g, [-3, -6, 0, -6, 0, L - 2, -3, L - 2], lit, 0); pg(g, [4, -6, 13, -9, 14, -3, 5, 3], "#3a3f4e"); pg(g, [-2, L, 3, L, 3, L + 5, -2, L + 5], tr, 1); if (w == "rifle") { pg(g, [-8, 6, -4, 6, -4, 20, -8, 20], "#3a3f4e", 1); pg(g, [-4, -8, 5, -8, 8, -24, -2, -24], shade22(m)); }
