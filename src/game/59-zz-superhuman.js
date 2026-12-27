@@ -13,18 +13,18 @@ const ALOOK = (c, o) => { const L = (c.base || c).look; return L ? { col: { ...L
 const ALL = Object.keys(COLORS).filter((k) => !["glasses", "ears"].includes(k));
 const elemental = (a, b) => ({ col: Object.fromEntries(ALL.map((k) => [k, ["skin", "hair", "eye", "eye2", "brow", "beard", "lips", "top2"].includes(k) ? b : a])) });
 const FORMS = {
-  flame: ["Living flame", "Hit harder and faster. Burns anyone close.", "#ff6a1a", "#ffd24a", "flames", { dmg: 1.15, spd: 1.15 }, elemental, (e, f, o) => { if (e.t % 8 == 0 && near(e, o, 90)) drain(o, 5); }],
-  storm: ["Living lightning", "Much faster attacks. Shocks anyone close.", "#ffe22a", "#8fe8ff", "bolt", { spd: 1.5, fast: true, stance: "stSwift" }, elemental, (e, f, o) => { if (e.t % 75 == 40 && near(e, o, 150)) rhit(e, o, 18, { kb: 1, st: 18 }); }],
-  shade: ["Shadow form", "Quick, hard to see, and drains life up close.", "#4a2a7a", "#c060ff", "shadow", { spd: 1.25, def: .9, stance: "stSwift" }, elemental, (e, f, o) => { if (f.st != "atk") f.fadeT = 2; if (e.t % 10 == 0 && near(e, o, 100)) { drain(o, 4); f.hp = Math.min(f.c.hp, f.hp + 4); } }],
-  energy: ["Energy form", "Fly, and fire bolts on your own.", "#38c8ff", "#ffffff", "cosmic", { fly: true, def: .9, hover: 8 }, elemental, (e, f) => { if (e.t % 90 == 45 && f.st != "hit") hshot(f, e.st.c1, { vx: f.dir * 11, r: 10, d: 24 }); }],
+  flame: ["Living flame", "Hit harder and faster. Burns anyone close.", "#ff6a1a", "#ffd24a", "flames", { dmg: 1.15, spd: 1.15 }, elemental, (e, f, o) => { if (e.t % 24 == 0 && near(e, o, 90)) drain(o, 5); }],
+  storm: ["Living lightning", "Much faster attacks. Shocks anyone close.", "#ffe22a", "#8fe8ff", "bolt", { spd: 1.5, fast: true, stance: "stSwift" }, elemental, (e, f, o) => { if (e.t % 130 == 40 && near(e, o, 150)) rhit(e, o, 18, { kb: 1, st: 18 }); }],
+  shade: ["Shadow form", "Quick, hard to see, and drains life up close.", "#4a2a7a", "#c060ff", "shadow", { spd: 1.25, def: .9, stance: "stSwift" }, elemental, (e, f, o) => { if (f.st != "atk") f.fadeT = 2; if (e.t % 30 == 0 && near(e, o, 100)) { drain(o, 4); f.hp = Math.min(f.c.hp, f.hp + 4); } }],
+  energy: ["Energy form", "Fly, and fire bolts on your own.", "#38c8ff", "#ffffff", "cosmic", { fly: true, def: .9, hover: 8 }, elemental, (e, f) => { if (e.t % 150 == 45 && f.st != "hit") hshot(f, e.st.c1, { vx: f.dir * 11, r: 10, d: 24 }); }],
   giant: ["Muscle giant", "Huge: much stronger and tougher, a bit slower.", "#5aa04a", "#3a2a5a", "none", { size: 1.34, dmg: 1.3, def: .82, spd: .85, stance: "stPower" }, (a, b) => ({ col: { skin: a, pants: b, top: a, sleeve: a }, parts: { build: "heavy", torso: "bare", hands: "bare" } })],
   armored: ["Armored form", "Full plate: take far less damage.", "#9aa8c0", "#ffcf3a", "none", { def: .55, spd: .85, stance: "stPower" }, (a, b) => ({ col: { armor: a, hat: a, hands: a, shoes: a, sleeve: a, pants: a, belt: b }, parts: { armor: "full", hat: "helm", hands: "gaunt" } })],
   beast: ["Beast form", "Ears, claws and a tail. Wild speed and power.", "#8a5a30", "#ffd27a", "none", { dmg: 1.2, spd: 1.35, stance: "stSwift" }, (a, b) => ({ col: { skin: a, hair: a, eye: b, hands: a }, parts: { hands: "bare", hair: "messy", hat: "none" } }), (e, f, o) => { if (f.st == "atk" && !f.mv.spell && f.t == f.mv.s + 1 && near(e, o, 120)) drain(o, 9); }],
-  cosmic: ["Cosmic form", "Starry skin, flight and falling stars.", "#1a1450", "#ff8ad8", "cosmic", { fly: true, dmg: 1.2, hover: 10 }, elemental, (e, f, o) => { if (e.t % 110 == 60) gshot(f, "gslug", { x: o.x, y: -310, vx: 0, vy: 13, r: 12, d: 34 }); }],
+  cosmic: ["Cosmic form", "Starry skin, flight and falling stars.", "#1a1450", "#ff8ad8", "cosmic", { fly: true, dmg: 1.2, hover: 10 }, elemental, (e, f, o) => { if (e.t % 170 == 60) gshot(f, "gslug", { x: o.x, y: -310, vx: 0, vy: 13, r: 12, d: 34 }); }],
   spirit: ["Spirit form", "A pale floating ghost that shrugs off blows.", "#bfeeff", "#ffffff", "holy", { def: .7, fly: true, hover: 14, alpha: .66 }, elemental],
-  stone: ["Stone form", "Rock solid and slow. Your stomps shake the floor.", "#8a7a6a", "#d8c8a8", "none", { def: .5, spd: .72, dmg: 1.2, stance: "stPower" }, elemental, (e, f, o) => { if (e.t % 120 == 80 && !o.air && near(e, o, 190)) { shake = 9; rhit(e, o, 40, { la: -7 }); } }],
+  stone: ["Stone form", "Rock solid and slow. Your stomps shake the floor.", "#8a7a6a", "#d8c8a8", "none", { def: .5, spd: .72, dmg: 1.2, stance: "stPower" }, elemental, (e, f, o) => { if (e.t % 170 == 80 && !o.air && near(e, o, 190)) { shake = 9; rhit(e, o, 40, { la: -7 }); } }],
   ice: ["Ice form", "Armor of ice that chills anyone close.", "#7ad8ff", "#e8fbff", "ice", { def: .75, dmg: 1.05 }, elemental, (e, f, o) => { if (near(e, o, 100)) o.chill = Math.max(o.chill || 0, 4); }],
-  symbiote: ["Symbiote", "A living black suit: tendrils lash and it heals you.", "#17121f", "#e8e8f8", "none", { spd: 1.2, dmg: 1.15, stance: "stSwift" }, (a, b) => ({ col: { ...elemental(a, a).col, eye: b, eye2: b }, parts: { hat: "cowl", hands: "bare" } }), (e, f, o) => { if (e.t % 6 == 0) f.hp = Math.min(f.c.hp, f.hp + 2); if (e.t % 100 == 50 && near(e, o, 210)) { e.lash = e.t; rhit(e, o, 30, { kb: -6 }); } }]
+  symbiote: ["Symbiote", "A living black suit: tendrils lash and it heals you.", "#17121f", "#e8e8f8", "none", { spd: 1.2, dmg: 1.15, stance: "stSwift" }, (a, b) => ({ col: { ...elemental(a, a).col, eye: b, eye2: b }, parts: { hat: "cowl", hands: "bare" } }), (e, f, o) => { if (e.t % 20 == 0) f.hp = Math.min(f.c.hp, f.hp + 1); if (e.t % 160 == 50 && near(e, o, 210)) { e.lash = e.t; rhit(e, o, 30, { kb: -6 }); } }]
 };
 const morph = (f, id) => {
   const [, , c1, c2, aura, stats, paint, each] = FORMS[id], m = f.c.custom || {}, a = (m.fc || {})[id] || c1, b = (m.fc2 || {})[id] || c2, fx = (m.ffx || {})[id] || aura;
@@ -34,7 +34,7 @@ const morph = (f, id) => {
   Object.assign(f.c, { fx, c2: b, form1: a, stance: stats.stance || f.c.stance, fast: stats.fast || f.c.fast, hover: stats.hover || 0, alpha: stats.alpha || 1 });
   burst2(f.x, f.y - 60, a, 90); burst2(f.x, f.y - 60, b, 50); shake = 8;
   const st = hst(a, b);
-  place(f, "hform", 540, { st, step: (e, o) => { if (!e.f.base || e.f.c.gear != "x_" + id) return e.life = e.t; if (each) each(e, e.f, o); } });
+  place(f, "hform", 540, { st, step: (e, o) => { if (!e.f.base || e.f.c.gear != "x_" + id) return e.life = e.t; if (each && e.f.hp > 0 && o.hp > 0) each(e, e.f, o); } });
 };
 
 // ---------- Powers ----------
@@ -65,7 +65,7 @@ const HUMAN = {
   force: ["Force field", "A dome that soaks up a lot of damage.", 10, 10, 660, (f) => { raise(f, { hp: 240, time: 420 }); f.ward.st = hst("#50c8ff"); }],
   crystal: ["Crystal spikes", "Crystals burst up under the rival.", 16, 20, 240, (f, o) => hput(f, "hcrystal", "#c88aff", 50, { x: o.x, step: (e, q) => { if (e.t == 16 && Math.abs(q.x - e.x) < 62 && q.y > -90) rhit(e, q, 72, { la: -10 }); } })],
   vines: ["Vine snare", "Vines wrap the rival and squeeze.", 14, 20, 420, (f, o) => hput(f, "hvines", "#3ac850", 100, { x: o.x, step: (e, q) => { if (e.t == 14 && !q.air && Math.abs(q.x - e.x) < 70 && rhit(e, q, 24, { kb: 0 }) === true) { q.root = 85; e.on = 1; } if (e.on && e.t % 14 == 0) drain(q, 8); } })],
-  hack: ["Tech hack", "Jams their powers, helpers and suits.", 14, 20, 600, (f) => hput(f, "hhack", "#30ffd0", 34, { step: (e, o) => { if (e.t == 12 && rhit(e, o, 26) === true) { summons[o.side] = null; if (o.c.gear == "mecha") revert(o); for (const m of magic) if (m.side == o.side && (m.k == "gmine" || m.k == "hcyber")) m.life = m.t; o.cds = o.cds || {}; for (const k of (o.c.custom || {}).pw || []) if (ABILITIES[k] && ABILITIES[k].spell) o.cds[ABILITIES[k].spell] = 300; } } })]
+  hack: ["Tech hack", "Jams their powers, helpers and suits.", 14, 20, 600, (f) => hput(f, "hhack", "#30ffd0", 34, { step: (e, o) => { if (e.t == 12 && rhit(e, o, 26) === true) { summons[o.side] = null; if (o.formId == "g_mecha") { unform(o); o.formCd = FORMCD; } for (const m of magic) if (m.side == o.side && (m.k == "gmine" || m.k == "hcyber")) m.life = m.t; o.cds = o.cds || {}; for (const k of (o.c.custom || {}).pw || []) if (ABILITIES[k] && ABILITIES[k].spell) o.cds[ABILITIES[k].spell] = 300; } } })]
 };
 const beastRun = (f, kind, air) => {
   f.hideT = 30; f.inv = Math.max(f.inv, 14);

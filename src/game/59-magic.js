@@ -97,7 +97,7 @@ const magic = [];
 // Effects drawn behind the fighters, by kind
 const BACKFX = {};
 const magicClear = () => { magic.length = 0; };
-const place = (f, k, life, more = {}) => { const e = { k, f, side: f.side, t: 0, life, st: mstyle(f), x: f.x, y: f.y, dir: f.dir, ...more }; magic.push(e); if (magic.length > 24) magic.shift(); return e; };
+const place = (f, k, life, more = {}) => { const e = { k, f, side: f.side, t: 0, life, st: mstyle(f), x: f.x, y: f.y, dir: f.dir, ...more }; if (staying && e.step && life >= 250) { e.stay = 1; e.life = 1e9; } magic.push(e); if (magic.length > 24) { const i = magic.findIndex((q) => !q.stay); magic.splice(Math.max(0, i), 1); } return e; };
 // A spell hit: blockable like a shot, and carries the school rule
 const zap = (f, v, d, x, y, more = {}) => {
   const school = mstyle(f).id, r = hurt2(f, v, { d, st: 20, kb: 3, vx: Math.sign(v.x - f.x) || f.dir, rk: 4, school, ...more }, x, y, true);
@@ -142,18 +142,22 @@ const SPELLS = {
 for (const id in SPELLS) ABILITIES["m_" + id] = { n: SPELLS[id].n, t: SPELLS[id].t, kind: "spell", spell: id, magic: true };
 KINDS.spell = (f, a) => {
   const s = SPELLS[a.spell], id = a.spell;
-  if ((f.cds ||= {})[id] > 0) { spark2(f.x + f.dir * 30, f.y - 80, 5, "#9aa0b8", 2); return; }
+  f.cds ||= {}; if (STAYS.has(id) && !formGate(f, id)) return;
+  if (f.cds[id] > 0) { spark2(f.x + f.dir * 30, f.y - 80, 5, "#9aa0b8", 2); return; }
   const st = mstyle(f), plain = s.ring || s.elem || s.gad || s.hum, [w, p] = plain ? GESTURE.point : GESTURE[st.gesture], cost = !plain && SCHOOLS[st.id].cost;
   if (cost) f.hp = Math.max(1, f.hp - cost);
   start2(f, { ...HIT, s: s.s, a: 1, r: s.r, d: 0, w, p, spell: id });
 };
 const castSpell = (f, id) => { const s = SPELLS[id]; const r = s.ring && ringOf(f);
+  if (STAYS.has(id)) return changeTo(f, id, () => s.go(f, opp(f)));
   if (s.cd) f.cds[id] = r && r.quick ? s.cd >> 1 : s.cd; s.go(f, opp(f)); };
 
 // ---------- Every step ----------
 const magicStep = () => {
   perchStep(A(0)); perchStep(A(1));
-  for (const e of magic) { e.t++; if (e.step && e.t < e.life) e.step(e, A(1 - e.side)); }
+  for (const t of teams) for (const f of t.m) { if (f.formCd > 0) f.formCd--; if (f.formNo > 0) f.formNo--; }
+  // A form's own effect waits while its fighter is tagged out
+  for (const e of magic) { if (e.stay && A(e.side) != e.f) continue; e.t++; if (e.step && e.t < e.life) e.step(e, A(1 - e.side)); }
   let n = 0; for (const e of magic) if (e.t < e.life) magic[n++] = e; magic.length = n;
 };
 // Timers on a fighter: rooted, slowed, cursed, confused, mirrored, sealed, copies, cooldowns
@@ -235,6 +239,6 @@ const creature = (g, m, x, y, d) => {
 const magicFx = (g) => {
   inkFx = true;
   for (const s of [0, 1]) { const f = A(s); if (!f.gone) casterFx(g, f); ringFxAt(g, f); gearFx(g, f); moveFx(g, f); }
-  for (const e of magic) { g.save(); spellFx(g, e); g.restore(); }
+  for (const e of magic) { if (e.stay && A(e.side) != e.f) continue; g.save(); spellFx(g, e); g.restore(); }
   inkFx = false;
 };

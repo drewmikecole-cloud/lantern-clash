@@ -79,7 +79,7 @@ const beastForm = (g, f) => {
 };
 // Hawks steer freely: Up climbs or takes off, Down dives and lands, attacks swoop at the rival
 const hawkFly = (f, i, o) => {
-  f.fuel = Math.min(330, (f.formT || 0) * .55);
+  f.fuel = f.formId ? 330 : Math.min(330, (f.formT || 0) * .55);
   if (f.st == "hit" || f.st == "fall" || f.st == "down") { f.flying = false; return; }
   if (!f.air) { f.flying = false; if (i.y < 0 && f.st != "atk") { f.air = true; f.y = -1; f.vy = -7; set(f, "jump"); } return; }
   if (i.y > 0 && f.y > -10) { f.flying = false; return; }

@@ -16,7 +16,7 @@ const KINDS = {
   shield: (f, a) => start2(f, { ...HIT, s: 6, a: 1, r: 14, d: 0, ward: a.ward }),
   transform: (f, a) => start2(f, { ...HIT, s: 14, a: 1, r: 14, d: 0, form: a.form }),
   // Animal forms toggle: the same button changes you back
-  beast: (f, a) => { const back = f.c.beast == a.form.beast; if (back) revert(f); start2(f, { ...HIT, s: 6, a: 1, r: 8, d: 0, re: 0, form: back ? null : a.form }); burst2(f.x, f.y - 60, beastColor(f, a.form.beast), 44); },
+  beast: (f, a) => { if (!formGate(f, a.form.beast)) return; start2(f, { ...HIT, s: 6, a: 1, r: 8, d: 0, re: 0, bfx: (q) => changeTo(q, a.form.beast, () => transform(q, a.form)) }); burst2(f.x, f.y - 60, beastColor(f, a.form.beast), 44); },
   beastfx: (f, a) => start2(f, { ...HIT, s: a.s, a: 1, r: a.r, d: 0, re: 0, w: "castW", p: "cast", bfx: a.go }),
   // Timed movement boost, using the same timed-form system
   movement: (f, a) => start2(f, { ...HIT, s: 4, a: 1, r: 6, d: 0, form: a.form })
@@ -67,15 +67,23 @@ const STATUS = {
   bolt: { stun: 7, hit: (x, y) => spark2(x, y, 10, "#5ad0ff", 7) }
 };
 
-// ---------- Timed forms (transformations and movement boosts) ----------
-// form: { time, spd, dmg, def, size, glow, look }. The fighter gets a changed copy of its sheet until time runs out.
+// ---------- Forms (transformations and boosts) ----------
+// form: { time, spd, dmg, def, size, glow, look }. The fighter gets a changed copy of its sheet.
+// A lasting form (see STAYS in 59-zzzzzz-zzforms.js) stays until its button is pressed again. Every change, in or out,
+// starts one cooldown shared by all of a fighter's forms. Boosts run on a timer and sit on top of a lasting form.
+const FORMCD = 480; let staying = null;
 const transform = (f, o) => {
-  revert(f); const c = f.c;
-  f.base = c; f.formT = o.time || 480;
-  f.c = { ...c, spd: c.spd * (o.spd || 1), dmg: (c.dmg || 1) * (o.dmg || 1), def: (c.def || 1) * (o.def || 1), s: c.s * (o.size || 1), glow: o.glow || c.glow, look: o.look && c.look ? { ...c.look, ...o.look } : c.look, fly: o.fly || c.fly, disc: o.disc, gear: o.gear, beast: o.beast, zm: o.zoom, tiny: o.tiny };
+  if (staying) unform(f); else revert(f);
+  const over = !staying && f.formId ? f.c : null, c = f.c, b = f.base || c;
+  if (over) f.over = over; else f.base = c;
+  f.formT = staying ? 0 : o.time || 480; if (staying) f.formId = staying;
+  f.c = { ...c, spd: c.spd * (o.spd || 1), dmg: over ? Math.max(c.dmg || 1, (b.dmg || 1) * (o.dmg || 1)) : (c.dmg || 1) * (o.dmg || 1), def: over ? Math.min(c.def || 1, (b.def || 1) * (o.def || 1)) : (c.def || 1) * (o.def || 1), s: (over && o.zoom ? b.s : c.s) * (o.size || 1), glow: o.glow || c.glow, look: o.look && c.look ? { ...c.look, ...o.look } : c.look, fly: o.fly || c.fly, disc: o.disc, gear: over ? over.gear : o.gear, beast: o.beast || (over ? over.beast : undefined), zm: o.zoom || (over ? over.zm : undefined), tiny: o.tiny };
+  if (over) f.c.sheet = null;
   burst2(f.x, f.y - 60, f.c.glow, 40);
 };
-const revert = (f) => { if (f.base) { f.c = f.base; f.base = null; f.formT = 0; } };
+// Ends a boost. unform ends everything and gives the fighter's own body back.
+const revert = (f) => { if (f.over) { f.c = f.over; f.over = null; f.formT = 0; } else if (f.base && !f.formId) { f.c = f.base; f.base = null; f.formT = 0; } };
+const unform = (f) => { if (f.base) f.c = f.base; f.base = f.over = f.formId = null; f.formT = 0; };
 
 // ---------- Barriers ----------
 const raise = (f, o) => { f.ward = { hp: o.hp || 120, t: o.time || 300 }; };

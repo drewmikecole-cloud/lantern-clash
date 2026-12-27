@@ -42,6 +42,15 @@ try {
   assert.ok(sup[0].far < 45 && sup[0].turns >= 5 && sup[0].hurt > 100 && sup[0].y == 0, "Savage frenzy " + JSON.stringify(sup[0]));
   assert.ok(sup[1].hurt > 100 && sup[1].y == 0, "Phoenix burst " + JSON.stringify(sup[1])); step("claw charges and phoenix fire");
 
+  // A form stays until its button is pressed again, and one shared cooldown covers every change
+  const form = await page.evaluate(() => {
+    LC.set("train", [0, 1], [4, 6], 0); run(150); const f = me(), o = LC.s.teams[1].m[LC.s.teams[1].a], own = f.c, D = LC.dev, go = (k) => { D.KINDS[D.ABILITIES[k].kind](f, D.ABILITIES[k], o); run(45); }, r = [];
+    go("h_grow"); r.push(f.formId == "h_grow"); go("h_grow"); r.push(f.formId == "h_grow"); go("bearform"); r.push(f.formId == "h_grow");
+    run(1500); r.push(f.formId == "h_grow"); go("g_vboost"); run(600); r.push(f.formId == "h_grow" && f.c != own);
+    go("bearform"); r.push(f.formId == "bear" && f.c.beast == "bear"); run(500); go("bearform"); r.push(f.c == own && !f.formId); go("x_giant"); r.push(f.c == own); return r;
+  });
+  assert.ok(form.every(Boolean), "forms last and share a cooldown " + form); step("forms last and share a cooldown");
+
   const box = await page.evaluate(() => { LC.set("train", [0, 1], [4, 6], 0); run(110); document.body.classList.add("touch"); dispatchEvent(new Event("resize")); run(1); return [...document.querySelectorAll("#stick,#btns button")].every((e) => { const r = e.getBoundingClientRect(); return r.width > 30 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }); });
   assert.ok(box, "touch controls are on screen");
   for (const b of ["l", "h", "s", "u", "t"]) {
