@@ -56,6 +56,8 @@ try {
   assert.deepEqual(lost, []); step("every super keeps both fighters in the arena");
   const flame = await page.evaluate(() => { const D = LC.dev, n = D.NEWC(), q = (burn) => D.cleanC({ ...n, look: { ...n.look, burn } }).look.burn.join(), old = D.cleanC({ ...n, moves: { ...n.moves, fx: "torch", flame: ["legs"], pcol: { torch: "#3060ff" } } }); return [q(["legs", "x"]), q([]), q(["arms", "head"]), old.look.burn.join() + old.look.col.burn + old.moves.fx]; });
   assert.deepEqual(flame, ["legs", "", "head,arms", "legs#3060ffnone"]); step("body flames remember their parts");
+  const lit = await page.evaluate(() => { const D = LC.dev, r = (burn) => { const n = D.NEWC(); n.look.burn = burn; return !!D.headOf(D.makeFighter(D.cleanC(n), "t")); }; return [r(["head"]), r(["arms"])]; });
+  assert.deepEqual(lit, [true, false]); step("fire eyes sit on the drawn head");
   // Every type of every map plays, the choice is remembered, and the picker reaches them
   const types = await page.evaluate(() => { const D = LC.dev, bad = [], n = []; D.ST.forEach((m, i) => { n.push(m.types ? m.types.map((t) => t.n).join("|") : "-"); for (let v = 0; v < (m.types ? m.types.length : 1); v++) { D.mapType(i, v); LC.set("train", [0, 1], [4, 6], i); run(3); if (LC.scene != "fight") bad.push(i + "." + v); } D.mapType(i, 0); }); return { bad, n: n.join() }; });
   assert.deepEqual(types.bad, []); assert.equal(types.n, "-,-,Normal day|Incursion,Normal night|Incursion,-,-,Normal|Incursion,Incursion|Normal day|Wasteland,Normal|Incursion,Normal day|Incursion|Wasteland,Fight night|Wasteland,-"); step("every type of every map");

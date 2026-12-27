@@ -245,7 +245,8 @@ const handOf = (f) => { if (f.st == "win") return 1; const m = f.st == "atk" && 
 const paintSprite = (out, c, p, t, f, d) => {
   const S = d <= 1.05 ? 2 : 1, w = out.width, h = out.height, [, , ax, ay] = frameOf(f), o = spriteC[w + "x" + h] || (spriteC[w + "x" + h] = { raw: layerOf() }), g = o.raw.g, z = d * S; sizeLayer(o.raw, w * S, h * S);
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, w * S, h * S); g.setTransform(z, 0, 0, z, Math.round(ax / UP * d) * S, Math.round(ay / UP * d) * S); if (f.sq) g.scale(1 - f.sq * .8, 1 + f.sq);
-  const glows = glowQ = []; try { (c.look ? drawCustom : drawHero)(g, c, p, t, f); } finally { glowQ = null; }
+  headAt = null; const glows = glowQ = []; try { (c.look ? drawCustom : drawHero)(g, c, p, t, f); } finally { glowQ = null; }
+  out.head = headAt && !(f.hide || "").includes("h") ? { ...headAt, S } : null;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   toSprite(g, S, out.getContext("2d"), w, h, c, f.rim, d);
   if (glows.length) { const r = out.getContext("2d"), l = o.raw.g; l.clearRect(0, 0, w * S, h * S); for (const [m, x, y, q, col, al] of glows) { l.setTransform(m.a / S, m.b / S, m.c / S, m.d / S, m.e / S, m.f / S); bloom(l, x, y, q, col, al * .32); } l.setTransform(1, 0, 0, 1, 0, 0); pixelate(l, w, h); r.globalCompositeOperation = "lighter"; r.globalAlpha = .7; r.drawImage(o.raw.c, 0, 0, w, h, 0, 0, w, h); r.globalAlpha = 1; r.globalCompositeOperation = "source-over"; }

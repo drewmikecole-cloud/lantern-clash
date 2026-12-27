@@ -36,7 +36,16 @@ const emberBody = (g, c, p, f, b, on, cols) => {
   q.drawImage(v, 0, 0); q.globalCompositeOperation = "source-atop"; q.globalAlpha = .66; q.fillStyle = cols[1]; q.fillRect(0, 0, w, h);
   // Molten patches climb the body
   for (const [n, v2, z, a, sp] of [[30, cols[2], 11, .8, 1.5], [22, cols[3], 5.5, .85, 2.1], [14, cols[0], 5, .55, 1.1]]) { q.fillStyle = v2; q.globalAlpha = a; for (let i = 0; i < n; i++) { const y = h - ((i * 61.8 + t * sp * 3) % 100) / 100 * h, x = ox + Math.sin(i * 12.9 + n) * w * .24 + Math.sin(t * .4 + i) * 3, r = z * d * (.6 + (i % 4) * .2); q.beginPath(); q.moveTo(x, y - r * 2.1); q.quadraticCurveTo(x + r * 1.1, y - r * .2, x + r * .6, y + r * .7); q.quadraticCurveTo(x, y + r * 1.3, x - r * .6, y + r * .7); q.quadraticCurveTo(x - r * 1.1, y - r * .2, x, y - r * 2.1); q.fill(); } }
-  g.save(); g.imageSmoothingEnabled = false; const thin = sx / sy; g.setTransform(Math.sign(m.a) * (Math.abs(thin - 1) < .06 ? 1 : thin), 0, 0, 1, Math.round(m.e), Math.round(m.f)); g.drawImage(emberL, -ox, -oy); g.restore();
+  g.save(); g.imageSmoothingEnabled = false; const thin = sx / sy; g.setTransform(Math.sign(m.a) * (Math.abs(thin - 1) < .06 ? 1 : thin), 0, 0, 1, Math.round(m.e), Math.round(m.f)); g.drawImage(emberL, -ox, -oy); g.restore(); return { v, ox, oy };
+};
+// Eyes of white fire, set exactly where this drawing put the head and to the eye settings chosen in the creator
+const emberEyes = (g, at, cols) => {
+  const H = at && at.v.head; if (!H) return; const { m, S, L } = H, w = g.getTransform(), sx = Math.hypot(w.a, w.b), sy = Math.hypot(w.c, w.d), thin = sx / sy, z = L.eyez || 1, wide = L.eyes == "wide" || L.eyes == "round" ? .7 : 0, k = L.eyefx;
+  g.save(); g.setTransform(Math.sign(w.a) * (Math.abs(thin - 1) < .06 ? 1 : thin), 0, 0, 1, Math.round(w.e), Math.round(w.f)); g.translate(-at.ox, -at.oy); g.transform(m.a / S, m.b / S, m.c / S, m.d / S, m.e / S, m.f / S);
+  const eye = (x, y, q, tilt) => { g.save(); g.translate(x, y); g.rotate(tilt); g.scale(q, q); const f = Math.sin(T * .35 + x) * .8; for (const [e, c] of [[1.5, cols[0]], [1, cols[2]], [.72, "#ffffff"]]) pg(g, [-3.6 * e, -1.7 * e, -4.6 * e - (e == 1 ? 1.6 : 0), -3.6 * e - (e == 1 ? 2 + f : 0), -1.2 * e, -1.9 * e, 3.3 * e, .1 * e, 2.4 * e, 1.7 * e, -1.6 * e, 1.7 * e], c, 0); g.restore(); };
+  const X = L.eyeX || 0, Y = -11.6 + (L.eyeY || 0), G = L.eyeG || 0, R1 = (L.eyeR || 0) * Math.PI / 180;
+  if (k == "cyclops") eye(7 + X, Y - .4, 1.7 * z, 0); else for (const [dy, q] of k == "four" ? [[0, 1], [4.5, .72]] : [[0, 1]]) { eye(3.2 + X - G, Y + dy, (.92 + wide * .25) * z * q, R1); g.save(); g.translate(11 + X + G * .3, Y + dy); g.scale(-1, 1); eye(0, 0, (.74 + wide * .2) * z * q, R1); g.restore(); }
+  g.restore();
 };
 // Called in the fighter's own space, once behind the sprite and once in front
 const torchFx = (g, c, p, back, f = {}, src = c) => {
@@ -50,12 +59,13 @@ const torchFx = (g, c, p, back, f = {}, src = c) => {
     if (has("legs")) { burnLimb(g, b.legF, r * 1.35, cols, lean, 21, .1); burnLimb(g, b.legN, r * 1.35, cols, lean, 41, .1); }
     g.restore(); return;
   }
-  emberBody(g, src, p, f.real || { side: 0, st: "", dir: f.dir || 1 }, b, q.on, cols);
+  const drawn = emberBody(g, src, p, f.real || { side: 0, st: "", dir: f.dir || 1 }, b, q.on, cols);
   if (has("legs")) { burnLimb(g, b.legF, r * .8, cols, lean, 25, .3, 4); burnLimb(g, b.legN, r * .8, cols, lean, 45, .3, 4); }
   if (has("body")) for (let i = 0; i < 4; i++) tongue(g, lerp(b.hip[0], b.neck[0], i / 3) + (i % 2 ? 9 : -9) * b.s, lerp(b.hip[1], b.neck[1], i / 3) + 5, 17 * b.s, 5 * b.s, lean, cols, i + 50);
   // Hair of fire, and burning eyes in a face that still reads
-  if (has("head") && !hide.includes("h")) { const [x, y] = b.head, z = b.s * (c.look ? c.look.head || 1 : 1); for (let i = 0; i < 8; i++) tongue(g, x + (i * 3.9 - 17) * z, y - (5 + Math.sin(i / 7 * Math.PI) * 8) * z, (25 + (i * 5 % 3) * 8) * z, 5.8 * z, lean * 1.4, cols, i + 60); if (!rot) for (const e of [0, 8]) { g.fillStyle = cols[0]; g.fillRect(x + (e - 2) * z, y - 1.4 * z, 5 * z, 3.8 * z); g.fillStyle = "#ffffff"; g.fillRect(x + (e - 1.2) * z, y - .8 * z, 3.6 * z, 2.4 * z); } }
+  if (has("head") && !hide.includes("h")) { const [x, y] = b.head, z = b.s * (c.look ? c.look.head || 1 : 1); for (let i = 0; i < 8; i++) tongue(g, x + (i * 3.9 - 17) * z, y - (5 + Math.sin(i / 7 * Math.PI) * 8) * z, (25 + (i * 5 % 3) * 8) * z, 5.8 * z, lean * 1.4, cols, i + 60); }
   if (has("arms")) { if (!hide.includes("n")) burnLimb(g, b.near, r * .8, cols, lean, 1, .2, 4); if (!hide.includes("f")) burnLimb(g, [b.far[1], b.far[2]], r * .8, cols, lean, 5, .4, 2); }
+  if (has("head")) emberEyes(g, drawn, cols);
   // Embers drift up and away
   const a0 = g.globalAlpha; for (let i = 0; i < 12; i++) { const k = (T * (.011 + i % 4 * .003) + i * .377) % 1, z = 2 + (i % 3); g.globalAlpha = a0 * (1 - k); g.fillStyle = i % 3 ? cols[2] : q.c; g.fillRect(Math.sin(i * 5.3 + k * 4) * 46 * b.s, -120 * b.s * (.2 + k * 1.1), z, z); }
   g.restore();
