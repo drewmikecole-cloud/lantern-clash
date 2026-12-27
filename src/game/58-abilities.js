@@ -78,7 +78,7 @@ const transform = (f, o) => {
   const over = !staying && f.formId ? f.c : null, c = f.c, b = f.base || c;
   if (over) f.over = over; else f.base = c;
   f.formT = staying ? 0 : o.time || 480; if (staying) f.formId = staying;
-  f.c = { ...c, spd: c.spd * (o.spd || 1), dmg: over ? Math.max(c.dmg || 1, (b.dmg || 1) * (o.dmg || 1)) : (c.dmg || 1) * (o.dmg || 1), def: over ? Math.min(c.def || 1, (b.def || 1) * (o.def || 1)) : (c.def || 1) * (o.def || 1), s: (over && o.zoom ? b.s : c.s) * (o.size || 1), glow: o.glow || c.glow, look: o.look && c.look ? { ...c.look, ...o.look } : c.look, fly: o.fly || c.fly, disc: o.disc, gear: over ? over.gear : o.gear, beast: o.beast || (over ? over.beast : undefined), zm: o.zoom || (over ? over.zm : undefined), tiny: o.tiny };
+  f.c = { ...c, spd: c.spd * (o.spd || 1), dmg: over ? Math.max(c.dmg || 1, (b.dmg || 1) * (o.dmg || 1)) : (c.dmg || 1) * (o.dmg || 1), def: over ? Math.min(c.def || 1, (b.def || 1) * (o.def || 1)) : (c.def || 1) * (o.def || 1), s: (over && o.zoom ? b.s : c.s) * (o.size || 1), glow: o.glow || c.glow, look: o.look && c.look ? { ...c.look, layers: [], ...o.look } : c.look, fly: o.fly || c.fly, disc: o.disc, gear: over ? over.gear : o.gear, beast: o.beast || (over ? over.beast : undefined), zm: o.zoom || (over ? over.zm : undefined), tiny: o.tiny };
   if (over) f.c.sheet = null;
   burst2(f.x, f.y - 60, f.c.glow, 40);
 };

@@ -157,7 +157,7 @@ const handMore = (g, k, z, C, d, D) => {
 };
 const legMore = (g, L, C, d, D, q) => {
   const { o, hy, kx, ky, bx, by, r, P1 } = q, e = D(C.armor, d);
-  if (L.legs == "armored" || L.armor == "mechp") { plateLimb(g, o, hy, kx, ky, r + 1.2, e, .24, .84, C.glow2 && L.armor == "mechp" ? C.glow2 : 0); plateLimb(g, kx, ky, bx, by - 3, r - .2, e, .12, .82, L.armor == "mechp" ? C.glow2 : 0); }
+  if (L.legs == "armored" || worn(L, "armor").some((V) => V.armor == "mechp")) { plateLimb(g, o, hy, kx, ky, r + 1.2, e, .24, .84, C.glow2 && worn(L, "armor").some((V) => V.armor == "mechp") ? C.glow2 : 0); plateLimb(g, kx, ky, bx, by - 3, r - .2, e, .12, .82, worn(L, "armor").some((V) => V.armor == "mechp") ? C.glow2 : 0); }
   if (L.legs == "stripe") for (const [a, b, c2, d2, w] of [[o, hy, kx, ky, r], [kx, ky, bx, by - 5, r - 1.6]]) line(g, [a - 1, b, c2 - 1, d2], D(C.top2, d), 2.6);
   if (L.legs == "ripped") { const x = lerp(kx, bx, .42), y = lerp(ky, by, .42), R2 = r + 1.2; tube(g, kx, ky, r + .4, x, y, R2, P1, 1); for (let i = 0; i < 4; i++) pg(g, [x - R2 + i * R2 * .5, y, x - R2 + (i + 1) * R2 * .5, y, x - R2 + (i + .6) * R2 * .5, y + 6 + (i % 2) * 4], P1, 1.1); line(g, [lerp(o, kx, .6) - 3, lerp(hy, ky, .6), lerp(o, kx, .6) + 4, lerp(hy, ky, .6) + 2], D(C.skin, d), 2); }
 };

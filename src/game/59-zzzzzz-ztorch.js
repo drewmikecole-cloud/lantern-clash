@@ -86,7 +86,7 @@ const torchFx = (g, c, p, back, f = {}, src = c) => {
 // Draws a figure with its fire, for every screen that shows one
 const burning = (g, c, p, how, draw, src = c) => {
   const on = torchOf(c), smk = smokeOf2(c), f = how.real, ring = f && c.fx == "metal", ride = f && f.flying && metalRider(c);
-  if (ring) metalRing(g, c, false); if (ride) slabAt(g, c, f); if (smk) smokeRing(g, c, false, f); tents(g, c, p, how); if (on) torchFx(g, c, p, true, how); draw(); if (on) torchFx(g, c, p, false, how, src); if (ring) metalRing(g, c, true); if (smk) smokeRing(g, c, true, f);
+  if (ring) metalRing(g, c, false); if (f) magicRing(g, c, false, f); if (ride) slabAt(g, c, f); if (smk) smokeRing(g, c, false, f); tents(g, c, p, how); if (on) torchFx(g, c, p, true, how); draw(); if (on) torchFx(g, c, p, false, how, src); if (ring) metalRing(g, c, true); if (f) magicRing(g, c, true, f); if (smk) smokeRing(g, c, true, f);
 };
 // Animal shapes burn the same way, over their own coat
 let beastL = null;

@@ -162,6 +162,9 @@ try {
     await page.setInputFiles("#cfile", process.env.PHOTO);
     await page.waitForFunction(() => /ready/i.test(document.getElementById("cmsg").textContent), null, { timeout: 60000 }); step("photo becomes a fighter");
   }
+  // Every magical aura and spell hand draws, and broken layer data in a save is dropped
+  const magic = await page.evaluate(() => { const D = LC.dev, n = D.NEWC(), bad = []; n.look.hat = "cap"; n.look.layers = [{ s: "hat", k: "crown", c: { hat: "#ffd23a", x: 1 } }, { s: "hat", k: "crown" }, { s: "nope", k: "x" }, { s: "legs", k: "jeans" }, null]; const c = D.cleanC(n), old = D.NEWC(); delete old.look.layers; delete old.moves.shand; delete old.moves.fx2; const o = D.cleanC(old); return [JSON.stringify(c.look.layers), o.look.layers.length, o.moves.shand, o.moves.fx2].join("|"); });
+  assert.equal(magic, '[{"s":"hat","k":"crown","c":{"hat":"#ffd23a"}}]|0|spark|none'); step("stacked pieces clean up and old saves load");
   // Whole move sets go from one outfit to another, undo works, and the size readout follows the slider
   const mine = () => page.evaluate(() => JSON.parse(localStorage.getItem("lanternclash.custom.v1")).map((d) => ({ su: d.moves.su, pw: d.moves.pw.join() })));
   await page.click("#h-fighters"); await page.click("#n-symbiote"); await page.click("#h-moves"); await page.click("#b-copy"); await page.click("#cm-copy");
@@ -175,6 +178,10 @@ try {
   await page.click("#h-look"); await page.click("#b-body");
   const size = await page.evaluate(() => { const r = document.getElementById("r-tall"), read = (v) => { r.value = v; r.dispatchEvent(new Event("input")); return document.getElementById("meas-tall").textContent; }; return [read(.8), read(1.22)]; });
   assert.match(size[0], /^4'\d+" . \d+ cm$/); assert.match(size[1], /^7'\d+" . \d+ cm$/); step("height shows in feet and cm");
+  // Stacked pieces: added, recolored, taken off, and kept in the save
+  const stack = () => page.evaluate(() => JSON.parse(localStorage.getItem("lanternclash.custom.v1")).at(-1).look.layers.filter((q) => q.s == "hat").map((q) => q.k).join());
+  await page.click("#b-gear"); await page.click("#p-hat-cap"); await page.click("#st2-hat"); await page.click("#p-hat-crown"); await page.click("#p-hat-phones"); assert.equal(await stack(), "crown,phones");
+  await page.click("#lyu-hat-1"); assert.equal(await stack(), "phones,crown"); await page.click("#lyx-hat-0"); assert.equal(await stack(), "crown"); await page.click("#st1-hat"); assert.equal(await stack(), ""); step("clothes and features stack");
   await page.click("#cdone"); assert.equal(await page.evaluate(() => LC.editing), false); step("creator closes");
 
   await ctx.setOffline(true); await page.reload(); await page.waitForTimeout(300);

@@ -6,7 +6,7 @@ const finType = (c) => {
   for (const k of d.pw) { const a = ABILITIES[k]; if (!a) continue; if (a.elem) add({ lightning: "storm" }[a.elem] || a.elem); else if (a.ring) add("light"); else if (a.magic) add("magic"); else if (a.gad) add("tech"); else if (a.hum) add("might"); }
   if (d.wp != "none") add(d.el != "plain" ? { bolt: "storm" }[d.el] || d.el : d.wp == "spellbolt" ? "magic" : d.wp == "shrinker" || d.wp == "grower" ? "might" : /bow|pistol|rifle|cannon|webshot|blast/.test(d.wp) ? "tech" : "blade", 2);
   const best = Object.entries(n).filter(([k]) => FINALITY[k]).sort((x, y) => y[1] - x[1])[0];
-  return best ? best[0] : { shadow: "shadow", bats: "shadow", cosmic: "cosmic", holy: "light", flames: "fire", water: "water", bolt: "storm", ice: "ice", petals: "nature", rune: "magic" }[d.fx] || "might";
+  return best ? best[0] : { shadow: "shadow", bats: "shadow", cosmic: "cosmic", holy: "light", flames: "fire", water: "water", bolt: "storm", ice: "ice", petals: "nature", rune: "magic", ...MAGFIN }[d.fx] || "might";
 };
 const FHIT = 150, FEND = 265;
 const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
@@ -94,7 +94,7 @@ const finOf = (c) => {
   let beast = c.beast || "";
   for (const k of d.pw) { const q = ABILITIES[k]; if (!q) continue; if (q.elem) add(el, plainEl[q.elem] || q.elem); else if (q.ring) add(el, "light"); else if (q.magic) add(el, "magic"); else if (k == "fire") add(el, "fire"); else if (k == "ice") add(el, "ice"); else if (k == "bolt") add(el, "storm"); else if (k == "water" || k == "tide") add(el, "water"); for (const t in FINCLASS) if (q[t]) add(cls, t); if (q.kind == "beast") { add(cls, "beast", 2); beast ||= q.form.beast; } }
   if (d.el != "plain" && d.wp != "none") add(el, plainEl[d.el] || d.el, 2);
-  const aura = { shadow: "shadow", bats: "shadow", cosmic: "cosmic", stars: "cosmic", holy: "light", water: "water", bolt: "storm", ice: "ice", petals: "nature", rune: "magic" }[d.fx]; if (aura) add(el, aura, .6); if (d.fx == "metal") add(cls, "metal"); if (torchOf(c)) add(el, "fire", 2); if (FIREWP[d.wp] || FIREWP[heavyWp(d)]) add(el, "fire", 3);
+  const aura = { shadow: "shadow", bats: "shadow", cosmic: "cosmic", stars: "cosmic", holy: "light", water: "water", bolt: "storm", ice: "ice", petals: "nature", rune: "magic", ...MAGFIN }[d.fx]; if (aura) add(el, aura, .6); if (d.fx == "metal") add(cls, "metal"); if (torchOf(c)) add(el, "fire", 2); if (FIREWP[d.wp] || FIREWP[heavyWp(d)]) add(el, "fire", 3);
   const top = (o) => Object.entries(o).sort((x, y) => y[1] - x[1])[0], e = top(el), q = top(cls), E2 = e && FINEL[e[0]] ? e[0] : "";
   // A class with its own weapon keeps its own ending
   let k = d.wp != "none" ? FINWP[d.wp] || "fists" : c.beast ? "beast" : q && q[1] >= 2 ? q[0] == "beast" ? "beast" : FINCLASS[q[0]] : E2 && E2 != "tech" && e[1] >= 1 ? E2 : "fists"; if (d.wp == "claws" && q && q[0] == "prowl") k = "hunt";
