@@ -51,7 +51,7 @@ const fistShape = (g, s, st) => {
 
 // ---------- Constructs ----------
 const rhit = (e, o, d, more = {}) => {
-  const r = hurt2(e.f, o, { d, st: 20, kb: 5, vx: Math.sign(o.x - e.f.x) || e.dir, rk: 4, school: e.st.id, ...more }, o.x, o.y - 70, true);
+  const r = hurt2(e.f, o, { d: d * (e.bk || 1), st: 20, kb: 5, vx: Math.sign(o.x - e.f.x) || e.dir, rk: 4, school: e.st.id, ...more }, o.x, o.y - 70, true);
   if (r === true) impact(e.st, o.x, o.y - 70);
   return r;
 };

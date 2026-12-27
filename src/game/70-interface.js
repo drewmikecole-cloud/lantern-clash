@@ -1,12 +1,12 @@
 // Pixel lettering, buttons, health bars, timer and logo.
+// Pause menu rows: [label, what it does]
+const pauseRows = () => [["Resume", () => paused = false], ["Move list", openMoves], ["Controller", openPad], ["Graphics: " + { auto: "Auto", high: "High", low: "Low" }[gfx], nextGfx], ["Speed readout: " + (sv.fps ? "On" : "Off"), () => { sv.fps = !sv.fps; save(); S.move(); }], ["Quit match", quit2]];
 function pauseIn2() {
-  const n = 5;
+  const L2 = pauseRows(), n = L2.length;
   if (padOpen) return;
   if (showMoves) {
-    if (ed[0].ok || ed[0].bk || ed[1].ok) {
-      showMoves = false;
-      S.move();
-    }
+    const e = ed[0], q = ed[1], y = e.y || q.y || e.x || q.x;
+    if (e.bk || e.st || q.bk) closeMoves(); else if (y) pickMove(ML.cur + y);
     return;
   }
   const y = ed[0].y || ed[1].y;
@@ -14,9 +14,9 @@ function pauseIn2() {
     pcur = (pcur + y + n) % n;
     S.move();
   }
-  if (ed[0].ok || ed[1].ok) [() => paused = false, () => showMoves = true, openPad, nextGfx, quit2][pcur]();
+  if (ed[0].ok || ed[1].ok) L2[pcur][1]();
 }
-const nextGfx = () => { gfx = { auto: "high", high: "low", low: "auto" }[gfx]; slow = false; cost = slowFor = 0; save(); S.move(); };
+const nextGfx = () => { gfx = { auto: "high", high: "low", low: "auto" }[gfx]; resetTrim(); save(); S.move(); };
 function quit2() {
   paused = false;
   tour = null;

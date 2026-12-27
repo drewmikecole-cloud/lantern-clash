@@ -34,3 +34,4 @@ Static browser game. Published by GitHub Pages from `main` through `.github/work
 - `over()` draws parts that sit in front of the body and gives them a cast shadow.
 
 Map previews: after adding or changing an arena, run `node scripts/thumbs.mjs` to redraw `public/maps.webp`.
+- Damage tuning lives in src/game/58-balance.js; read BALANCE.md before changing it. Touch buttons, keys and pad actions share the letters in B (20-input.js).

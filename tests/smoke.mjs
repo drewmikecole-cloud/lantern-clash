@@ -86,6 +86,15 @@ try {
   // A swipe that starts on a picture in the creator has to scroll the list
   const swipe = await page.evaluate(() => { const p = document.getElementById("cpane"), c = document.createElement("canvas"), b = document.createElement("button"); b.className = "ctile"; b.append(c); p.append(b); const v = [getComputedStyle(c).touchAction, getComputedStyle(b).touchAction, getComputedStyle(document.querySelector("body > canvas, #c")).touchAction]; b.remove(); return v; });
   assert.deepEqual(swipe, ["manipulation", "manipulation", "none"]); step("creator pictures scroll");
+  // The dodge: back, through the rival, up and both diagonals, and nothing lands during it
+  const dodge = await page.evaluate(() => [[], ["KeyD"], ["KeyW"], ["KeyW", "KeyD"], ["KeyW", "KeyA"]].map((K) => { LC.set("train", [0, 1], [4, 6], 0); run(130); const D = LC.dev, f = me(), o = D.A(1); o.x = f.x + 80; const x = f.x, hp = f.hp; let top = 0; K.forEach((k) => key(k, 1)); key("KeyC", 1); run(2); K.forEach((k) => key(k, 0)); key("KeyC", 0); const safe = D.hurt(1, 0, { d: 50, st: 20, kb: 3 }) === false && f.hp == hp; for (let i = 0; i < 60; i++) { run(1); top = Math.min(top, f.y); } return [Math.sign(Math.round((f.x - x) / 40)), top < -40, safe, f.st, f.y].join(); }));
+  assert.deepEqual(dodge, ["-1,false,true,idle,0", "1,false,true,idle,0", "0,true,true,idle,0", "1,true,true,idle,0", "-1,true,true,idle,0"]); step("dodge every way");
+  // The move list performs moves in a match of its own; the paused one must come back exactly as it was
+  const list = await page.evaluate(() => { LC.set("arcade", [0, 1], [4, 6], 0); run(140); const D = LC.dev, look = () => JSON.stringify([0, 1].map((i) => { const f = D.A(i); return [f.x, f.y, f.hp, f.st, f.t]; })) + LC.s.mode + LC.s.timer; const was = look(); key("KeyP", 1); run(1); key("KeyP", 0); D.openMoves(); run(2); let hits = 0, n = 0; for (let i = 0; i < D.ML.rows.length; i++) { D.pickMove(i); run(150); n++; if (Math.max(D.ML.best, D.ML.dmg) > 0) hits++; } key("KeyG", 1); run(1); key("KeyG", 0); run(2); return [was == look(), LC.s.paused, LC.help, n >= 9, hits >= 6]; });
+  assert.deepEqual(list, [true, true, false, true, true]); step("move list previews");
+  // Slow frames trim the effects a step at a time, never the whole game at once
+  const trims = await page.evaluate(() => { const D = LC.dev, out = [D.trim]; D.trim = 1; out.push(D.perf().low); D.trim = 2; out.push(D.perf().low); D.trim = 0; return out; });
+  assert.deepEqual(trims, [0, false, true]); step("effects trim in steps");
   // Your own fighters: favorites first, then A to Z, without moving the saved order
   const shelf = await page.evaluate(() => { const D = LC.dev, had = localStorage.getItem("lanternclash.custom.v1"); return { ids: D.sortTest([["zed"], ["Bo"], ["mia", 1], ["ada"], ["Kit", 1]]), had: had === localStorage.getItem("lanternclash.custom.v1"), sheet: D.mapSheetOk }; });
   assert.deepEqual(shelf, { ids: ["Kit", "mia", "ada", "Bo", "zed"], had: true, sheet: true }); step("roster order and ready-made map previews");
@@ -99,7 +108,7 @@ try {
 
   const box = await page.evaluate(() => { LC.set("train", [0, 1], [4, 6], 0); run(110); document.body.classList.add("touch"); dispatchEvent(new Event("resize")); run(1); return [...document.querySelectorAll("#stick,#btns button")].every((e) => { const r = e.getBoundingClientRect(); return r.width > 30 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }); });
   assert.ok(box, "touch controls are on screen");
-  for (const b of ["l", "h", "s", "u", "t"]) {
+  for (const b of ["l", "h", "s", "u", "t", "d"]) {
     const st = await page.evaluate((b) => { LC.set("train", [0, 1], [4, 6], 0); run(170); const before = me().id, e = document.querySelector(`[data-b=${b}]`); e.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1 })); run(3); e.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1 })); return b == "t" ? me().id != before : me().st == "atk"; }, b);
     assert.ok(st, "touch button " + b);
   }
@@ -159,6 +168,10 @@ try {
   await page.click("#h-fighters"); await page.click("#n-hero"); await page.click("#t-fit"); await page.click("#h-moves"); await page.click("#b-copy"); await page.click("#cm-paste");
   let all = await mine(); assert.equal(all.at(-1).su, "frenzy"); assert.equal(all.at(-1).pw, all.at(-2).pw);
   await page.click("#t-undo"); all = await mine(); assert.notEqual(all.at(-1).su, "frenzy"); step("move sets copy, paste and undo");
+  // Search reaches both halves of the creator and lands on the right control
+  await page.click("#h-moves"); await page.click("#b-find"); await page.fill("#f-q", "girder hurl"); await page.click("#f-0"); assert.equal(await page.evaluate(() => document.querySelector("#w-g_mbgird").className.includes("hit") + "," + document.querySelector("#b-metal").getAttribute("aria-selected")), "true,true");
+  await page.click("#b-find"); await page.fill("#f-q", "space bubble"); await page.click("#f-0"); assert.ok(await page.evaluate(() => !!document.querySelector("#p-hat-space") && document.querySelector("#h-look").getAttribute("aria-pressed") == "true"));
+  await page.click("#h-moves"); await page.click("#b-classes"); await page.click("#k-trick"); assert.ok(await page.evaluate(() => !!document.querySelector("#w-g_tkswap"))); step("creator search and classes");
   await page.click("#h-look"); await page.click("#b-body");
   const size = await page.evaluate(() => { const r = document.getElementById("r-tall"), read = (v) => { r.value = v; r.dispatchEvent(new Event("input")); return document.getElementById("meas-tall").textContent; }; return [read(.8), read(1.22)]; });
   assert.match(size[0], /^4'\d+" . \d+ cm$/); assert.match(size[1], /^7'\d+" . \d+ cm$/); step("height shows in feet and cm");

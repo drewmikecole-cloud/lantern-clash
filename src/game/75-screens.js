@@ -310,6 +310,8 @@ const SC = {
     if (scene != "fight") return;
     // Catching up after a slow frame: run the rules only and draw once at the end
     if (lag) return;
+    if (paused && showMoves) return moveScreen();
+    if (paused && padOpen) { G.fillStyle = "#081630"; G.fillRect(0, 0, VW, VH); return padScreen(); }
     world2();
     blit2();
     if (fin) finOverlay(); else { if (zoom) cineBars(clamp((46 - zoom.t) / 8, 0, 1) * clamp(zoom.t / 6, 0, 1), 22); hud2(); }
@@ -325,10 +327,9 @@ const SC = {
       regs = [];
       G.fillStyle = "#0c0628cc";
       G.fillRect(0, 0, VW, VH);
-      if (showMoves) return moves2();
       if (padOpen) return padScreen();
-      tx2("Paused", VW / 2, 92, 36, "#ffd84a", "center", 5);
-      ["Resume", "How to fight", "Controller", "Graphics: " + { auto: "Auto", high: "High", low: "Low" }[gfx], "Quit match"].forEach((t, i) => item2(t, VW / 2, 112 + i * 45, 240, i == pcur, [() => paused = false, () => showMoves = true, openPad, nextGfx, quit2][i], 37));
+      tx2("Paused", VW / 2, 76, 32, "#ffd84a", "center", 5);
+      pauseRows().forEach(([t, fn], i) => item2(t, VW / 2, 96 + i * 42, 250, i == pcur, fn, 35));
     }
   },
   result() {

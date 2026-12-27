@@ -97,7 +97,7 @@ const magic = [];
 // Effects drawn behind the fighters, by kind
 const BACKFX = {};
 const magicClear = () => { magic.length = 0; };
-const place = (f, k, life, more = {}) => { const e = { k, f, side: f.side, t: 0, life, st: mstyle(f), x: f.x, y: f.y, dir: f.dir, ...more }; if (staying && e.step && life >= 250) { e.stay = 1; e.life = 1e9; } magic.push(e); if (magic.length > 24) { const i = magic.findIndex((q) => !q.stay); magic.splice(Math.max(0, i), 1); } return e; };
+const place = (f, k, life, more = {}) => { const e = { k, f, bk: f.powK || 1, side: f.side, t: 0, life, st: mstyle(f), x: f.x, y: f.y, dir: f.dir, ...more }; if (staying && e.step && life >= 250) { e.stay = 1; e.life = 1e9; } magic.push(e); if (magic.length > 24) { const i = magic.findIndex((q) => !q.stay); magic.splice(Math.max(0, i), 1); } return e; };
 // A spell hit: blockable like a shot, and carries the school rule
 const zap = (f, v, d, x, y, more = {}) => {
   const school = mstyle(f).id, r = hurt2(f, v, { d, st: 20, kb: 3, vx: Math.sign(v.x - f.x) || f.dir, rk: 4, school, ...more }, x, y, true);
@@ -108,7 +108,7 @@ const impact = (st, x, y) => {
   if (low()) return burst2(x, y, st.c1, 24);
   magic.push({ k: "impact", side: -1, t: 0, life: 18, st, x, y });
 };
-const orb = (f, more) => { const st = mstyle(f); fire({ s: f.side, x: f.x + f.dir * 40, y: f.y - 80 * f.c.s, vx: 6.5 * f.dir, vy: 0, g: 0, r: 14, d: 62, l: 100, t: 0, k: "magic", c: st.c1, c2: st.c2, school: st.id, st, shape: "orb", ...more }); S.proj(); };
+const orb = (f, more) => { const st = mstyle(f); fire({ s: f.side, x: f.x + f.dir * 40, y: f.y - 80 * f.c.s, vx: 6.5 * f.dir, vy: 0, g: 0, r: 14, d: 62, l: 100, t: 0, k: "magic", c: st.c1, c2: st.c2, school: st.id, st, shape: "orb", ...more, d: (more.d ?? 62) * (f.powK || 1) }); S.proj(); };
 const inFront = (e, o, near, far) => { const dx = (o.x - e.f.x) * e.f.dir; return dx > near && dx < far && o.y > -150; };
 const CREATURES = { wisp: { every: 55, shot: { vx: 7, kind: "blast", r: 11 }, d: 26 }, hound: { every: 45, reach: 90, d: 34, ground: 1 }, raven: { every: 80, shot: { vx: 10, kind: "needle", r: 8 }, reach: 60, d: 30 }, golem: { every: 100, reach: 110, d: 70, ground: 1 } };
 
@@ -150,7 +150,7 @@ KINDS.spell = (f, a) => {
 };
 const castSpell = (f, id) => { const s = SPELLS[id]; const r = s.ring && ringOf(f);
   if (STAYS.has(id)) return changeTo(f, id, () => s.go(f, opp(f)));
-  if (s.cd) f.cds[id] = r && r.quick ? s.cd >> 1 : s.cd; s.go(f, opp(f)); };
+  if (s.cd) f.cds[id] = r && r.quick ? s.cd >> 1 : s.cd; f.powK = (f.mv && f.mv.powK || 1) * (s.cd >= 90 ? 1 : wornK(f, id)); s.go(f, opp(f)); f.powK = 1; };
 
 // ---------- Every step ----------
 const magicStep = () => {

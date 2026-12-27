@@ -12,12 +12,12 @@ const smokePop = (g, x, y, u, c, R1 = 60, seed = 0) => { if (u < 0 || u > 26) re
 
 // Drawn in the fighter's own space, once behind them and once in front. The face always stays clear.
 const smokeRing = (g, c, front, f = {}) => {
-  const q = smokeOf2(c); if (!q) return; const lite = low(), s = c.look ? 1.1 * (c.look.tall || 1) : c.s || 1, amt = q.n, fat = Math.sqrt(amt), t = T, drag = clamp((f.vx || 0) * (f.dir || 1) * 3, -22, 22), P1 = [], curls = []; g.save(); g.scale(s, s);
+  const q = smokeOf2(c); if (!q) return; const slim = lite(), s = c.look ? 1.1 * (c.look.tall || 1) : c.s || 1, amt = slim ? Math.min(q.n, 1.1) : q.n, fat = Math.sqrt(amt), t = T, drag = clamp((f.vx || 0) * (f.dir || 1) * 3, -22, 22), P1 = [], curls = []; g.save(); g.scale(s, s);
   if (!front) bloom(g, 0, -52, 84, q.c, .22 + .1 * amt);
   if (q.at != "ground") {
     // Each ribbon is a swept strand: thin at the foot, fat in the middle, drawn out to a curl, with bumps on its outer edge
     // and a thin strand torn loose beside it
-    const n = clamp(Math.round(1 + amt * 1.1), 1, 3), N = lite ? 34 : 62;
+    const n = clamp(Math.round(1 + amt * 1.1), 1, 3), N = slim ? 34 : 62;
     for (let r = 0; r < n; r++) {
       const ph = t * .032 * (r % 2 ? .8 : 1) + r * 2.3, way = r % 2 ? -1 : 1, W1 = 8.6 * fat, at = (u, off = 0) => { const a = ph * way + way * u * 5.6, R1 = 47 + r * 6 + Math.sin(u * 5 + r) * 8 + off; return [Math.cos(a) * R1 - drag * u * 1.3, -3 - u * (100 + r * 7) - (r % 2) * 8 + Math.sin(a) * 9 + Math.sin(t * .05 + u * 6 + r) * 4, a]; }, inFrontOf = ([, y, a]) => Math.sin(a) > 0 && y > -80;
       let was = null, was2 = null; const add = (x, y, z, l) => { if (l && Math.hypot(x - l[0], y - l[1]) < z * .5 && Math.abs(z - l[2]) < 1.2) return l; if (l && z > .6) { const m = Math.min(6, Math.ceil(Math.hypot(x - l[0], y - l[1]) / Math.max(1.2, z * .8))); for (let k = 1; k < m; k++) P1.push([lerp(l[0], x, k / m), lerp(l[1], y, k / m), lerp(l[2], z, k / m)]); } P1.push([x, y, z]); return [x, y, z]; };
@@ -25,7 +25,7 @@ const smokeRing = (g, c, front, f = {}) => {
         // In front it thins away before it reaches the face, and carries on behind the head
         const u = i / N, p = at(u), near = Math.sin(p[2]) > 0, thin = front ? near ? clamp((p[1] + 86) / 26, 0, 1) : 0 : near && p[1] > -62 ? 0 : 1; if (!thin) { was = was2 = null; continue; }
         const z = W1 * thin * Math.sin(Math.PI * Math.min(1, u * .9 + .05)) ** 1.25 * (.86 + .26 * Math.sin(u * 11 + r * 2 - t * .06)); if (z < .7) { was = null; continue; } was = add(p[0], p[1], z, was);
-        if (i % (lite ? 5 : 7) == 3 && z > 3.4) { const k = i % 2 ? 1 : -1; P1.push([p[0] + Math.cos(p[2]) * z * .3, p[1] - k * z * .5, z * (.72 + .12 * Math.sin(i + t * .08))]); }
+        if (i % (slim ? 5 : 7) == 3 && z > 3.4) { const k = i % 2 ? 1 : -1; P1.push([p[0] + Math.cos(p[2]) * z * .3, p[1] - k * z * .5, z * (.72 + .12 * Math.sin(i + t * .08))]); }
         const loose = (Math.sin(u * 13 + r * 3 + t * .04) - .1) * thin; if (u > .16 && u < .84 && loose > .1) { const p2 = at(u, 14 * fat); was2 = add(p2[0], p2[1] - 10 * fat, 2.3 * fat * loose, was2); } else was2 = null;
       }
       // Ink streaks that follow the flow
@@ -33,9 +33,9 @@ const smokeRing = (g, c, front, f = {}) => {
       const e = at(1); if (inFrontOf(e) == front) for (let i = 0; i < 16; i++) { const u = i / 15, b = e[2] + way * (1.57 + u * 5), q2 = 9.5 * fat * (1 - u * .72), cx = e[0] - Math.cos(e[2] + way * 1.57) * 9.5 * fat, cy = e[1] - Math.sin(e[2] + way * 1.57) * 9.5 * fat; P1.push([cx + Math.cos(b) * q2, cy + Math.sin(b) * q2, (2.7 - u * 1.1) * fat]); }
     }
   }
-  if (q.at != "swirl") { const n = Math.round((lite ? 5 : 7) + amt * 2), wide = 44 + amt * 16; for (let i = 0; i < n; i++) { const v = (i / (n - 1) - .5) * 2, r = (front ? 7.5 : 11.5) * fat * (1.12 - Math.abs(v) * .45 + .2 * Math.sin(t * .045 + i * 2.1)); P1.push([v * wide + Math.sin(t * .03 + i * 1.7) * 5 - drag * .5, (front ? 1 : -5) - r * (front ? .34 : .75) - (front ? 0 : Math.sin(t * .04 + i) * 3), r]); } }
+  if (q.at != "swirl") { const n = Math.round((slim ? 5 : 7) + amt * 2), wide = 44 + amt * 16; for (let i = 0; i < n; i++) { const v = (i / (n - 1) - .5) * 2, r = (front ? 7.5 : 11.5) * fat * (1.12 - Math.abs(v) * .45 + .2 * Math.sin(t * .045 + i * 2.1)); P1.push([v * wide + Math.sin(t * .03 + i * 1.7) * 5 - drag * .5, (front ? 1 : -5) - r * (front ? .34 : .75) - (front ? 0 : Math.sin(t * .04 + i) * 3), r]); } }
   // Loose wisps let go and rise
-  if (!front && !lite) for (let i = 0; i < 2 + amt * 2; i++) { const k = (t * .007 + i * .37) % 1; P1.push([Math.sin(i * 4.7 + k * 3) * (44 + i * 5) - drag * k * 2, -30 - k * 110, 5.4 * fat * Math.sin(Math.PI * k)]); }
+  if (!front && !slim) for (let i = 0; i < 2 + amt * 2; i++) { const k = (t * .007 + i * .37) % 1; P1.push([Math.sin(i * 4.7 + k * 3) * (44 + i * 5) - drag * k * 2, -30 - k * 110, 5.4 * fat * Math.sin(Math.PI * k)]); }
   billow(g, P1, q.c, 1.5); for (const L2 of curls) { g.strokeStyle = smokeCols(q.c)[1]; g.lineWidth = 1.5; g.lineCap = "butt"; g.beginPath(); for (let i = 0; i < L2.length; i += 2) g.lineTo(L2[i], L2[i + 1]); g.stroke(); } if (q.at != "swirl") for (let i = P1.length - 1, k = 0; i >= 0 && k < 5; i--) if (P1[i][2] > 6.5 && P1[i][1] > -22) { curlIn(g, P1[i][0], P1[i][1], P1[i][2] * .82, t * .02 + i * 1.3, q.c, i % 2 ? 1 : -1); k++; }
   g.restore();
 };

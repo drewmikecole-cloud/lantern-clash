@@ -23,7 +23,7 @@ const AURAFX = {
     g.globalCompositeOperation = "source-over";
     // Solid bands of colour ripple around the whole body
     for (let k = 5; k >= 0; k--) { const rx = w * (1.15 + k * .17), ry = h * (.56 + k * .055), cy = y - h * .46; g.globalAlpha = .62; g.strokeStyle = hueAt(k - T / 6); g.lineWidth = w * .17; g.beginPath(); for (let i = 0; i <= 24; i++) { const an = Math.PI * .8 + i / 24 * Math.PI * 1.4, q = 1 + .07 * Math.sin(i * 1.3 + T * .16 + k); g[i ? "lineTo" : "moveTo"](x + Math.cos(an) * rx * q, cy + Math.sin(an) * ry * q); } g.stroke(); }
-    for (let i = 0; i < (low() ? 14 : 28); i++) { const ph = (T * (.016 + i % 5 * .004) + i * .377) % 1, sx = ((i * .618) % 1 - .5) * 2, r = w * .26 * (1 - ph * .7), px = x + sx * w * (1.9 - ph * .7), py = y - ph * h * 1.2 + 4; g.globalAlpha = Math.min(1, (1 - ph) * 1.4); g.fillStyle = hueAt(i + T / 7); g.beginPath(); g.moveTo(px - r, py); g.lineTo(px + sx * 4, py - r * 4); g.lineTo(px + r, py); g.lineTo(px, py + r); g.fill(); }
+    for (let i = 0; i < (lite() ? 14 : 28); i++) { const ph = (T * (.016 + i % 5 * .004) + i * .377) % 1, sx = ((i * .618) % 1 - .5) * 2, r = w * .26 * (1 - ph * .7), px = x + sx * w * (1.9 - ph * .7), py = y - ph * h * 1.2 + 4; g.globalAlpha = Math.min(1, (1 - ph) * 1.4); g.fillStyle = hueAt(i + T / 7); g.beginPath(); g.moveTo(px - r, py); g.lineTo(px + sx * 4, py - r * 4); g.lineTo(px + r, py); g.lineTo(px, py + r); g.fill(); }
   },
   rune: (g, x, y, w, h, c, p) => {
     const circle = (cx, cy, rx, ry, spin, a) => { g.globalAlpha = a; for (const [q, lw] of [[1, 2.6], [.84, 1.2], [.46, 1.4]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.ellipse(cx, cy, rx * q, ry * q, 0, 0, TAU); g.stroke(); }
@@ -34,7 +34,7 @@ const AURAFX = {
   },
   cosmic: (g, x, y, w, h, c, p) => {
     bloom(g, x, y - h * .55, h * .8, "#5a2ad8", .4);
-    for (let i = 0; i < (low() ? 16 : 30); i++) { const ph = (T * .008 + i * .377) % 1, px = x + Math.sin(i * 7.3) * w * 1.9, py = y - ((i * .618 + ph * .2) % 1) * h * 1.25, z = 1 + Math.max(0, Math.sin(T * .12 + i * 3)) * 2.4; g.globalAlpha = .9; g.fillStyle = i % 3 ? "#ffffff" : c; g.fillRect(px - z, py - .8, z * 2, 1.6); g.fillRect(px - .8, py - z, 1.6, z * 2); }
+    for (let i = 0; i < (lite() ? 16 : 30); i++) { const ph = (T * .008 + i * .377) % 1, px = x + Math.sin(i * 7.3) * w * 1.9, py = y - ((i * .618 + ph * .2) % 1) * h * 1.25, z = 1 + Math.max(0, Math.sin(T * .12 + i * 3)) * 2.4; g.globalAlpha = .9; g.fillStyle = i % 3 ? "#ffffff" : c; g.fillRect(px - z, py - .8, z * 2, 1.6); g.fillRect(px - .8, py - z, 1.6, z * 2); }
     for (let k = 0; k < 3; k++) { const rx = w * (1.5 + k * .25), ry = h * .13, tilt = (k - 1) * .5, a = T * (.05 - k * .012) + k * 2, cy = y - h * .52; g.globalAlpha = .55; g.strokeStyle = c; g.lineWidth = 1.4; g.beginPath(); g.ellipse(x, cy, rx, ry, tilt, 0, TAU); g.stroke(); const ex = Math.cos(a) * rx, ey = Math.sin(a) * ry; g.globalAlpha = 1; orb3(g, x + ex * Math.cos(tilt) - ey * Math.sin(tilt), cy + ex * Math.sin(tilt) + ey * Math.cos(tilt), 3.5 + k, ["#ff8ad8", "#8fe8ff", "#ffe88a"][k]); }
   },
   holy: (g, x, y, w, h, c, p) => {
@@ -43,7 +43,7 @@ const AURAFX = {
     for (let i = 0; i < 12; i++) { const ph = (T * .007 + i * .377) % 1; g.globalAlpha = 1 - ph; g.fillStyle = "#fffbe0"; g.fillRect(x + Math.sin(i * 5.1 + T * .02) * w * 1.3, y - ph * h, 3, 3); }
   },
   petals: (g, x, y, w, h, c, p) => {
-    for (let i = 0; i < (low() ? 14 : 24); i++) { const a = T * (.035 + i % 4 * .007) + i * 2.4, up = (T * .006 + i * .618) % 1, px = x + Math.cos(a) * w * (1 + up), py = y - up * h * 1.15 + Math.sin(a) * 6, z = w * .15; g.globalAlpha = Math.min(1, (1 - up) * 1.6); g.fillStyle = i % 3 ? c : "#ffd8ea"; g.beginPath(); g.ellipse(px, py, z * 1.5, z * .7, a * 1.7, 0, TAU); g.fill(); }
+    for (let i = 0; i < (lite() ? 14 : 24); i++) { const a = T * (.035 + i % 4 * .007) + i * 2.4, up = (T * .006 + i * .618) % 1, px = x + Math.cos(a) * w * (1 + up), py = y - up * h * 1.15 + Math.sin(a) * 6, z = w * .15; g.globalAlpha = Math.min(1, (1 - up) * 1.6); g.fillStyle = i % 3 ? c : "#ffd8ea"; g.beginPath(); g.ellipse(px, py, z * 1.5, z * .7, a * 1.7, 0, TAU); g.fill(); }
   }
 };
 // Aura styles for custom fighters. The roster always burns.
@@ -83,7 +83,7 @@ const flames = (g, x, y, w, h, c, pow, back, kind) => {
     const q = Math.min(1, pow), dk = shade2(c, -.35); const fade = (v, a) => { const s = g.createLinearGradient(0, y - h * 1.1, 0, y + 6); s.addColorStop(0, v); s.addColorStop(.45, v); s.addColorStop(1, "rgba(" + rgb(v) + "," + a + ")"); return s; }; g.globalAlpha = .5 * q; g.fillStyle = fade(dk, .25); flameHull(g, x, y, w * 1.18, h * 1.1, 1, 0); g.fill(); g.globalAlpha = .7 * q; g.fillStyle = fade(c, .12); flameHull(g, x, y, w, h, 1, 2); g.fill(); g.globalAlpha = .5 * q; g.fillStyle = fade(shade2(c, .4), 0); flameHull(g, x, y, w * .8, h * .86, 1, 4, 10); g.fill(); if (pow > 1) { g.globalAlpha = .4; g.fillStyle = fade("#fffbe8", 0); flameHull(g, x, y, w * .6, h * .68, 1, 6, 8); g.fill(); }
   }
   // Loose tongues and embers that break away and rise
-  const n = (5 + pow * 13) * (low() ? .5 : 1) | 0; for (let i = 0; i < n; i++) { const ph = (T * (.016 + i % 5 * .004) + i * .377) % 1, sx = ((i * .618 + (back ? 0 : .3)) % 1 - .5) * 2, z = w * .15 * (1 - ph * .7) * (.7 + pow * .5), px = x + sx * w * (1.05 - ph * .4) + Math.sin(T * .09 + i * 2) * 5, py = y - ph * h * (1.05 + pow * .3); g.globalAlpha = Math.min(1, (1 - ph) * Math.min(1, pow + .3)); for (const [m, v] of [[1, c], [.5, "#fffbe0"]]) { g.fillStyle = v; g.beginPath(); g.moveTo(px, py + z * m); g.quadraticCurveTo(px - z * 1.3 * m, py, px + Math.sin(T * .2 + i) * 3, py - z * 3.2 * m); g.quadraticCurveTo(px + z * 1.3 * m, py, px, py + z * m); g.fill(); } }
+  const n = (5 + pow * 13) * (lite() ? .5 : 1) | 0; for (let i = 0; i < n; i++) { const ph = (T * (.016 + i % 5 * .004) + i * .377) % 1, sx = ((i * .618 + (back ? 0 : .3)) % 1 - .5) * 2, z = w * .15 * (1 - ph * .7) * (.7 + pow * .5), px = x + sx * w * (1.05 - ph * .4) + Math.sin(T * .09 + i * 2) * 5, py = y - ph * h * (1.05 + pow * .3); g.globalAlpha = Math.min(1, (1 - ph) * Math.min(1, pow + .3)); for (const [m, v] of [[1, c], [.5, "#fffbe0"]]) { g.fillStyle = v; g.beginPath(); g.moveTo(px, py + z * m); g.quadraticCurveTo(px - z * 1.3 * m, py, px + Math.sin(T * .2 + i) * 3, py - z * 3.2 * m); g.quadraticCurveTo(px + z * 1.3 * m, py, px, py + z * m); g.fill(); } }
   g.restore();
 };
 const speed = (g, x, y, c, a = .5, n = 34) => { g.save(); g.globalAlpha = a; g.fillStyle = c; for (let i = 0; i < n; i++) { const q = i * TAU / n + Math.sin(i * 9.7 + (calm ? 0 : T >> 2)) * .09, r = 110 + (i * 53 % 70), w = .008 + (i * 31 % 10) * .0022; g.beginPath(); g.moveTo(x + Math.cos(q) * r, y + Math.sin(q) * r * .75); g.lineTo(x + Math.cos(q - w) * 900, y + Math.sin(q - w) * 900); g.lineTo(x + Math.cos(q + w) * 900, y + Math.sin(q + w) * 900); g.fill(); } g.restore(); };

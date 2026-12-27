@@ -102,7 +102,7 @@ GFX.mbrip = (g, e) => {
 // Scrap circles the fighter, behind and in front, and a pulse goes out through it on a steady beat.
 const pulseC = (c) => ((c.custom || {}).pcol || {}).pulse || MAGC, BEAT = 66;
 const metalRing = (g, c, front) => {
-  const mc = ((c.custom || {}).pcol || {}).metal2 || STEELC, pc = pulseC(c), s = (c.look ? 1.1 * (c.look.tall || 1) : c.s || 1), u = T % BEAT, kick = Math.max(0, 1 - Math.abs(u - 9) / 9) * 13, n = low() ? 7 : 11; g.save(); g.scale(s, s);
+  const mc = ((c.custom || {}).pcol || {}).metal2 || STEELC, pc = pulseC(c), s = (c.look ? 1.1 * (c.look.tall || 1) : c.s || 1), u = T % BEAT, kick = Math.max(0, 1 - Math.abs(u - 9) / 9) * 13, n = lite() ? 7 : 11; g.save(); g.scale(s, s);
   if (!front) { if (u < 46) { const k = u / 46; for (const [r, w, v] of [[0, 6, pc], [-9, 2.4, "#ffffff"]]) if (u * 2.1 + r > 4) ringAt(g, 0, -62, 12 + u * 2.1 + r, 12 + u * 1.75 + r, v, Math.max(.3, w * (1 - k))); } bloom(g, 0, -62, 74, pc, .28 + .5 * Math.max(0, 1 - u / 20)); }
   else if (u < 40) ringAt(g, 0, 2, 16 + u * 1.9, 4 + u * .42, pc, Math.max(.3, 4 * (1 - u / 40)));
   for (let i = 0; i < n; i++) { const a = i * TAU / n * 2 + T * (.026 + i % 3 * .006), z = Math.sin(a); if (z > 0 != front) continue; const r = 46 + i % 3 * 11 + kick, x = Math.cos(a) * r, y = -16 - (i * .618 % 1) * 98 + z * 8 + Math.sin(T * .06 + i * 2) * 4, q = [0, 1, 2, 4][i % 4]; if (kick > 5) bloom(g, x, y, 15, pc, .7); scrapAt(g, q, x, y, T * .035 * (i % 2 ? 1 : -1) + i, (q ? .43 : .3) * (1 + z * .16), i % 3 ? mc : shade2(mc, -.2)); }

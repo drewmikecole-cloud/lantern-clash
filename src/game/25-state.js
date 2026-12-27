@@ -45,6 +45,7 @@ const load = () => {
   if ([0, 1, 2].includes(d.diff)) diff = d.diff;
   mute = d.mute === true;
   if (["auto", "high", "low"].includes(d.gfx)) gfx = d.gfx;
+  sv.fps = d.fps === true;
   if (d.pad && typeof d.pad == "object") sv.pad = { map: d.pad.map, rumble: d.pad.rumble !== false };
   sv.w = num(d.w); sv.l = num(d.l); sv.t = num(d.t);
   const q = d.tour;

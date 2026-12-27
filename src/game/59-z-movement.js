@@ -155,6 +155,8 @@ const moveStep = (f) => {
   if (f.fadeT > 0) f.fadeT--;
   if (f.flip > 0) f.flip--;
   if (f.gust > 0) f.gust--;
+  if (f.dgT > 0) f.dgT--;
+  if (!f.air) f.dgAir = 0;
   const o = opp(f);
   if (f.trail) {
     for (const p of f.trail) { p.t--; if (p.t > 0 && !p.done && Math.abs(o.x - p.x) < 30 && Math.abs(o.y - 60 - p.y) < 50 && o.inv <= 0) { p.done = 1; o.burn = 60; o.hp = Math.max(1, o.hp - 6); } }
@@ -163,6 +165,7 @@ const moveStep = (f) => {
   const z = f.mz;
   if (!z) return;
   if (f.st != "atk" || !f.mv.travel || f.hp <= 0) { f.mz = null; f.hideT = 0; return; }
+  if (z.k == "dodge") return dodgeStep(f, z);
   const t = ++z.t, lim = (x) => clamp(x, 28, SW - 28);
   if (f.air) f.vy = -.58;
   f.vx = 0;
@@ -210,7 +213,7 @@ const moveFx = (g, f) => {
   if (f.flying && (k == "flight" || k == "energy" || k == "levitate")) { if (k == "levitate") for (let n = 0; n < 3; n++) ringAt(g, x, y + 10 + n * 9 + Math.sin(T * .1 + n) * 3, 30 - n * 6, 6, c, 2); else if (k == "energy") { bloom(g, x, y - 60, 76, c, .55); ringAt(g, x, y + 4, 34, 9, c, 3, T * .2, T * .2 + 4.6); } else for (let n = 0; n < 3; n++) line(g, [x - f.vx * 4 - 22 + n * 20, y - 96 + n * 26, x - f.vx * 11 - 22 + n * 20, y - 96 + n * 26 - f.vy * 6], c, 2); }
   if (f.gust > 0) for (let n = 0; n < 3; n++) ringAt(g, x, y + 8 + n * 10, 20 + (16 - f.gust) * 3 + n * 6, 7, c, 3 - n * .6);
   if (f.cling) for (let n = 0; n < 3; n++) line(g, [x + f.cling * 30, y - 30 - n * 34, x + f.cling * 12, y - 44 - n * 34], c, 2.5);
-  if (f.flip > 0) ringAt(g, x, y - 60, 52, 62, c, 3, f.flip * .5, f.flip * .5 + 2.4);
+  if (f.flip > 0) ringAt(g, x, y - 60, 52, 62, c || f.c.glow, 3, f.flip * .5, f.flip * .5 + 2.4);
   const z = f.mz;
   if (!z) return;
   const a = Math.min(1, (z.dur - z.t) / 5);

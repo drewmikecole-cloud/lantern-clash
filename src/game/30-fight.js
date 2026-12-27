@@ -53,6 +53,7 @@ function start2(f, m) {
   m = tune(f, m);
   f.st = "atk";
   f.mv = m;
+  if (!m.sup) f.supT = 0;
   f.t = 0;
   f.hit = 0;
   f.rk = m.rk;
@@ -73,6 +74,7 @@ const beamAt = (f) => { const o = beamOrig(f), s = f.c.s; if (o == "eyes") { con
 function superM2(f) {
   const t = teams[f.side];
   t.mt -= 100;
+  f.supT = 300;
   const k = f.c.su.k, big = !!SUPERFX[k], sky = k == "rain" || k == "water" || big;
   start2(f, { s: 6, a: big ? SUPERFX[k].len || 92 : k == "flurry" ? 70 : 64, r: 24, d: k == "flurry" ? 24 : 21, re: k == "beam" ? 460 : 86, y0: k == "beam" ? 50 : 0, y1: k == "beam" ? 125 : 150, st: 22, kb: k == "beam" ? 1.4 : 0.5, w: "castW", p: k == "flurry" ? "jab" : sky ? "win" : beamOrig(f) == "hands" ? "cast" : beamOrig(f), rk: 5, multi: sky ? 0 : k == "flurry" ? 10 : 11, ev: 6, sup: k, go: k == "flurry" ? 3.4 : 0, none: sky });
   f.inv = 26;
@@ -92,7 +94,7 @@ function shoot2(f, o) {
 }
 function hurt2(a, v, m, x, y, isP) {
   const ta = teams[a.side], tv = teams[v.side];
-  if (v.inv > 0 || v.st == "down" || v.hp <= 0) return false;
+  if (v.inv > 0 || v.st == "down" || v.hp <= 0) { slipped(v); return false; }
   const back3 = v.ix * v.dir < 0, canB = !m.grab && !v.air && (v.st == "idle" || v.st == "walk" || v.st == "crouch" || v.st == "block") && (back3 || v.st == "block");
   if (m.grab && (v.air || v.st == "hit")) return false;
   if (dodged(v, x, y)) return "b";
@@ -122,7 +124,7 @@ function hurt2(a, v, m, x, y, isP) {
   ta.combo++;
   // Catching a move before it lands: extra damage and a longer stagger
   const counter = v.st == "atk" && v.mv && !v.mv.sup && v.t < v.mv.s && ta.combo == 1 && m.rk != 5;
-  const sc = Math.max(0.25, 1 - 0.09 * Math.max(0, ta.combo - 2)) * (counter ? 1.2 : 1), dm = Math.max(4, Math.round(m.d * sc * (a.c.dmg || 1) * (v.c.def || 1) * (a.curse > 0 ? 0.75 : 1) * ringDmg(a) * ringDef(v)));
+  const sc = Math.max(0.25, 1 - 0.09 * Math.max(0, ta.combo - 2)) * (counter ? 1.2 : 1), dm = Math.max(4, Math.round(m.d * sc * (a.c.dmg || 1) * (v.c.def || 1) * (a.curse > 0 ? 0.75 : 1) * ringDmg(a) * ringDef(v) * superK(a)));
   ta.cD += dm;
   v.hp -= dm;
   v.red = Math.max(v.hp, v.red - dm * 0.45);
@@ -208,6 +210,7 @@ function ctl2(f) {
   const guard = i.g || i.x * f.dir < 0; if (guard && !f.gWas) f.gAt = T; f.gWas = guard; if (i.y > 0) f.dnAt = T;
   const free = !f.air && (f.st == "idle" || f.st == "walk" || f.st == "crouch"), can = f.st == "atk" && f.hit && f.t >= f.mv.s;
   if (free) f.dir = o.x >= f.x ? 1 : -1;
+  if (b.d > 0 && canDodge(f)) { b.d = 0; return dodgeMove(f, i.x, i.y); }
   // Block button: stand and guard for as long as it is held
   if (i.g && !f.air && (free || f.st == "block") && !(b.th > 0)) {
     if (f.st != "block") { set(f, "block"); f.vx = 0; }
@@ -345,6 +348,7 @@ function move2(f) {
   if (f.prison > 0) return;
   if (f.inv > 0) f.inv--;
   if (f.fl > 0) f.fl--;
+  if (f.supT > 0) f.supT--;
   if (f.st == "atk") mstep2(f);
   // Flight ends when the power is gone, and nobody can leave the top of the screen
   if (f.flying && !(f.c.fly || f.c.beast == "hawk" || WINGS[airOf(f)])) f.flying = false;
@@ -577,7 +581,7 @@ function fight2() {
   shots2();
   summonStep();
   magicStep();
-  if (!a.air && !b.air && a.st != "down" && b.st != "down") {
+  if (!a.air && !b.air && a.st != "down" && b.st != "down" && !(a.mz && a.mz.k == "dodge") && !(b.mz && b.mz.k == "dodge")) {
     const d = b.x - a.x, g = 26 * (a.c.w + b.c.w) * 0.75;
     if (Math.abs(d) < g) {
       const s = (d || 1) > 0 ? 1 : -1, q = (g - Math.abs(d)) / 2;

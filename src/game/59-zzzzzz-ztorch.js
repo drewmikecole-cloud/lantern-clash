@@ -49,7 +49,7 @@ const ignite = (q, w, h, d, t, { cols, lean = 0, head, keepHead, own, seed = 0 }
 // The fighter's sprite, whole or only the chosen parts, set alight. Held for three steps like any other drawing.
 const lit = new WeakMap(); let partL = null;
 const emberBody = (g, c, p, f, b, on, cols, lean) => {
-  const m = g.getTransform(), sx = Math.hypot(m.a, m.b), sy = Math.hypot(m.c, m.d); if (sy < .1 || sy > 3) return; const d = clamp(Math.round(sy * 20) / 20, .2, 3), v = sprite(c, p, T, f, d), w = v.width, pad = Math.ceil(44 * d), h = v.height + pad, t = Math.floor(T / (low() ? 5 : 3)), ox = Math.round(AX / UP * d), oy = Math.round(AY / UP * d) + pad, all = on.length > 3, hide = (magic.find((e) => e.hide && e.f == f) || {}).hide || "";
+  const m = g.getTransform(), sx = Math.hypot(m.a, m.b), sy = Math.hypot(m.c, m.d); if (sy < .1 || sy > 3) return; const d = clamp(Math.round(sy * 20) / 20, .2, 3), v = sprite(c, p, T, f, d), w = v.width, pad = Math.ceil(44 * d), h = v.height + pad, t = Math.floor(T / (lite() ? 6 : 3)), ox = Math.round(AX / UP * d), oy = Math.round(AY / UP * d) + pad, all = on.length > 3, hide = (magic.find((e) => e.hide && e.f == f) || {}).hide || "";
   let e = lit.get(c); if (!e) { const o = document.createElement("canvas"); lit.set(c, e = { o, q: o.getContext("2d", { willReadFrequently: true }), id: "" }); } const id = [v.sid, t, d, on, cols[1], Math.round(lean / 3)].join();
   if (e.id != id) {
     e.id = id; const q = e.q, k = b.s * d; if (e.o.width != w || e.o.height != h) { e.o.width = w; e.o.height = h; } q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "source-over"; q.clearRect(0, 0, w, h); const head = [ox + b.head[0] * d, oy + (b.head[1] - 3 * b.s) * d, 24 * k * (c.look ? c.look.head || 1 : 1)];

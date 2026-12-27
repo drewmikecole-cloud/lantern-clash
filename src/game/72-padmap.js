@@ -1,10 +1,12 @@
 // Controller buttons: a fighting game layout, remapping, button names and rumble.
-const PADACT = [["l", "Light attack", 2], ["h", "Heavy attack", 3], ["s", "Special", 1], ["u", "Super", 4], ["t", "Tag partner", 5], ["g", "Block (hold)", 7], ["th", "Throw", 6], ["j", "Jump", 0]];
+const PADACT = [["l", "Light attack", 2], ["h", "Heavy attack", 3], ["s", "Special", 1], ["u", "Super", 4], ["t", "Tag partner", 5], ["g", "Block (hold)", 7], ["th", "Throw", 6], ["j", "Jump", 0], ["d", "Dodge", 11]];
 const padDef = () => Object.fromEntries(PADACT.map(([k, , n]) => [k, n]));
 const PADOK = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 16, 17];
 // The saved layout, or the standard one if it is missing or damaged
 const padMap = () => {
   const m = sv.pad && sv.pad.map;
+  // Layouts saved before the dodge existed keep everything and get it on a free button
+  if (m && m.d == null) { const free = [11, 10, 8, 16, 17].find((n) => !Object.values(m).includes(n)); if (free != null) m.d = free; }
   if (m && PADACT.every(([k]) => PADOK.includes(m[k])) && new Set(PADACT.map(([k]) => m[k])).size == PADACT.length) return m;
   return (sv.pad = { ...sv.pad, map: padDef() }).map;
 };
@@ -16,13 +18,13 @@ const PADNAMES = {
 const padKind = () => /057e|nintendo|switch|joy-con/i.test(padId) ? "nin" : /054c|dualsense|dualshock|playstation|wireless controller/i.test(padId) && !/xbox/i.test(padId) ? "ps" : "xbox";
 const padName = (n) => PADNAMES[padKind()][n] || "Button " + n;
 const padBtn = (k) => padName(padMap()[k]);
-const padLine = () => "Pad: " + [["l", "light"], ["h", "heavy"], ["s", "special"], ["u", "super"], ["t", "tag"], ["g", "block"], ["th", "throw"]].map(([k, n]) => padBtn(k) + " " + n).join(", ");
+const padLine = () => "Pad: " + [["l", "light"], ["h", "heavy"], ["s", "special"], ["u", "super"], ["t", "tag"], ["g", "block"], ["th", "throw"], ["d", "dodge"]].map(([k, n]) => padBtn(k) + " " + n).join(", ");
 // Move lists show the controller's own button names while one is plugged in
 const padWords = (s) => padN ? s.replace(/\b(Light|Heavy|Special|Super|Tag)\b/g, (w) => padBtn({ Light: "l", Heavy: "h", Special: "s", Super: "u", Tag: "t" }[w])) : s;
 
 const padOf = [null, null];
 const rumble = (side, power, ms) => {
-  if (mode == "demo" || sv.pad && sv.pad.rumble === false) return;
+  if (mode == "demo" || ML.live || sv.pad && sv.pad.rumble === false) return;
   try { const a = padOf[side] && padOf[side].vibrationActuator; if (a) a.playEffect("dual-rumble", { duration: ms, strongMagnitude: power, weakMagnitude: power * .6 }).catch(() => {}); } catch (e) {}
 };
 
@@ -46,13 +48,13 @@ function padScreen() {
   const rumbleFlip = () => { sv.pad = { ...sv.pad, rumble: sv.pad.rumble === false }; save(); S.ok(); };
   const reset = () => { sv.pad = { ...sv.pad, map: padDef() }; save(); S.ok(); };
   PADACT.forEach(([k, label], i) => {
-    const y = 60 + i * 31, on = i == padCur, wait = padWait == k, lit = !padWait && down.has(m[k]);
-    panel(x, y, w, 28, wait ? "#c43a20" : lit ? "#2a8a5a" : on ? "#f0602a" : "#1b4f86", 2);
-    tx2(label, x + 12, y + 19, 14, "#fff6d0", "left", 2, "head", w * .5);
-    tx2(wait ? "Press a button..." : padName(m[k]), x + w - 12, y + 19, 14, "#ffe04a", "right", 2, "head", w * .46);
-    reg(x, y, w, 28, () => start(i));
+    const y = 58 + i * 28.4, on = i == padCur, wait = padWait == k, lit = !padWait && down.has(m[k]);
+    panel(x, y, w, 26, wait ? "#c43a20" : lit ? "#2a8a5a" : on ? "#f0602a" : "#1b4f86", 2);
+    tx2(label, x + 12, y + 18, 14, "#fff6d0", "left", 2, "head", w * .5);
+    tx2(wait ? "Press a button..." : padName(m[k]), x + w - 12, y + 18, 14, "#ffe04a", "right", 2, "head", w * .46);
+    reg(x, y, w, 26, () => start(i));
   });
-  sm("Move: stick or D-pad. Pause: " + padName(9) + ". Block + Throw together: Super", VW / 2, 320, 12, "#4fe0c8", "center", w);
+  sm("Dodge: flick the right stick any way. Pause: " + padName(9) + ". Block + Throw together: Super", VW / 2, 320, 12, "#4fe0c8", "center", w);
   [["Rumble: " + (sv.pad.rumble === false ? "off" : "on"), rumbleFlip], ["Reset", reset], ["Done", closePad]].forEach(([t, fn], i) => item2(t, x + w * (i * 2 + 1) / 6, 325, w / 3 - 8, padCur == PADACT.length + i, fn, 26));
   if (padWait) {
     for (const n of padHeld) if (!down.has(n)) padHeld.delete(n);
