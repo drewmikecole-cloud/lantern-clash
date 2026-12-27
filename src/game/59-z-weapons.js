@@ -9,7 +9,7 @@ const GTRAILS = { spark: "Sparks", smoke: "Smoke", glow: "Glow", none: "Clean" }
 const FINISH = {
   sword: { multi: 2, ev: 6, a: 12, d: .75, p: "swing", w: "upW" }, great: { la: -10, d: 1.35, r: 10, w: "upW", p: "swing" }, hammer: { la: -11, d: 1.35, r: 10, w: "upW", p: "asmash", quake: 1 }, axe: { la: -9, d: 1.3, p: "swing", w: "upW" },
   trident: { go: 8, a: 9, d: 1.2, re: 30 }, spear: { go: 10, a: 9, d: 1.15, re: 30 }, katana: { go: 11, a: 9, d: 1.25, p: "swing", w: "hvW" }, saber: { multi: 3, ev: 5, a: 16, d: .6, p: "swing", w: "upW", spin: 1 },
-  staff: { multi: 3, ev: 5, a: 18, d: .55, re: 16, p: "swing", w: "hvW", spin: 1 }, baton: { st: 34, d: 1.15, el: "bolt", p: "swing", w: "hvW" }, knife: { multi: 4, ev: 3, a: 14, d: .5, go: 3 }, claws: { multi: 3, ev: 4, a: 13, d: .6, go: 5 },
+  staff: { multi: 3, ev: 5, a: 18, d: .55, re: 16, p: "swing", w: "hvW", spin: 1 }, crowbar: { multi: 2, ev: 7, a: 14, d: .78, st: 26, la: -7, p: "swing", w: "upW" }, baton: { st: 34, d: 1.15, el: "bolt", p: "swing", w: "hvW" }, knife: { multi: 4, ev: 3, a: 14, d: .5, go: 3 }, claws: { multi: 3, ev: 4, a: 13, d: .6, go: 5 },
   rings: { multi: 5, ev: 3, a: 18, d: .45, re: 26, p: "swing", w: "upW", spin: 1 },
   arms: { re: 40, kb: 9, d: 1.3, p: "asmash", w: "upW" }, relic: { kb: 12, d: 1.4, la: -7, r: 10 }
 };

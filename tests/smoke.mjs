@@ -72,6 +72,9 @@ try {
   // Back tentacles reach farther than fists, and each of their powers lands
   const reach = await page.evaluate(() => ["KeyF", "KeyG", "ytflurry", "ytslam", "ytspear"].map((k) => { const D = LC.dev, n = D.NEWC(); n.moves.wp = "tentw"; LC.set("train", [0, 1], [4, 6], 0); D.quiet(true); run(130); const f = me(), o = D.A(1); f.c = D.makeFighter(D.cleanC(n), "t"); o.x = f.x + 150; let hit = 0; if (k[0] == "K") key(k, 1); else D.KINDS.spell(f, D.ABILITIES["g_" + k]); for (let i = 0; i < 70; i++) { if (i == 3 && k[0] == "K") key(k, 0); LC.tick(); if (o.st == "hit" || o.st == "fall") hit = 1; } D.quiet(false); run(2); return hit; }));
   assert.deepEqual(reach, [1, 1, 1, 1, 1]); step("tentacles hit from range, as a weapon and as powers");
+  // A heavy crowbar swing breaks a barrier and still lands; a heavy sword swing is soaked up by it
+  const pry = await page.evaluate(() => ["crowbar", "sword"].map((wp) => { const D = LC.dev, n = D.NEWC(); n.moves.wp = wp; LC.set("train", [0, 1], [4, 6], 0); D.quiet(true); run(130); const f = me(), o = D.A(1); f.c = D.makeFighter(D.cleanC(n), "t"); o.x = f.x + 80; o.ward = { hp: 9999, t: 999 }; let hurt = 0; key("KeyG", 1); for (let i = 0; i < 40; i++) { if (i == 3) key("KeyG", 0); run(1); if (o.st == "hit" || o.st == "fall") hurt = 1; } D.quiet(false); return hurt + "," + !!o.ward; }));
+  assert.deepEqual(pry, ["1,false", "0,true"]); step("crowbar breaks barriers");
   // Your own fighters: favorites first, then A to Z, without moving the saved order
   const shelf = await page.evaluate(() => { const D = LC.dev, had = localStorage.getItem("lanternclash.custom.v1"); return { ids: D.sortTest([["zed"], ["Bo"], ["mia", 1], ["ada"], ["Kit", 1]]), had: had === localStorage.getItem("lanternclash.custom.v1"), sheet: D.mapSheetOk }; });
   assert.deepEqual(shelf, { ids: ["Kit", "mia", "ada", "Bo", "zed"], had: true, sheet: true }); step("roster order and ready-made map previews");

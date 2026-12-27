@@ -96,7 +96,7 @@ function hurt2(a, v, m, x, y, isP) {
   const back3 = v.ix * v.dir < 0, canB = !m.grab && !v.air && (v.st == "idle" || v.st == "walk" || v.st == "crouch" || v.st == "block") && (back3 || v.st == "block");
   if (m.grab && (v.air || v.st == "hit")) return false;
   if (dodged(v, x, y)) return "b";
-  if (m.school == "void") v.ward = null;
+  if (m.school == "void" || m.pry) v.ward = null;
   const dr = isP ? Math.sign(m.vx || a.dir) : a.dir;
   if (!m.grab && v.ward) return warded(v, m.d, x, y) && "b";
   // Guarding at the last instant turns the blow aside and staggers the attacker
