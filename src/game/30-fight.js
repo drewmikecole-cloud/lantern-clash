@@ -537,7 +537,7 @@ function fight2() {
         const b2 = buf[winner];
         const auto = mode != "vs" && winner == 1;
         if (b2.s > 0 || b2.u > 0 || auto && pt > 90) {
-          fin = { t: 0, k: finType(w.c) };
+          fin = { t: 0, ...finOf(w.c) };
           set(w, "win");
           w.vx = 0;
           l.air = false;

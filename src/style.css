@@ -18,18 +18,15 @@ body{display:flex;flex-direction:column;align-items:center;justify-content:cente
 canvas{display:block;touch-action:none;background:#062f35}
 #pad{display:none;touch-action:none}
 body.touch #pad{display:block}
-#stick{position:absolute;border-radius:50%;background:#0b4a50b0;border:3px solid #fff1d066;width:150px;height:150px}
-#nub{position:absolute;left:45px;top:45px;width:54px;height:54px;border-radius:50%;background:#fff1d0cc;pointer-events:none}
+#stick{position:absolute;width:150px;height:150px;background:var(--art) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+#nub{position:absolute;left:45px;top:45px;width:60px;height:60px;background:var(--art) 0 0/100% 100% no-repeat;image-rendering:pixelated;pointer-events:none}
 #btns{position:absolute;width:210px;height:190px}
-#btns button{position:absolute;width:66px;height:66px;border-radius:50%;border:3px solid #04262b;color:#04262b;font:400 14px "Jersey 10",monospace;padding:0;touch-action:none;opacity:.88}
-#btns button.on{transform:scale(.9);opacity:1;box-shadow:0 0 0 4px #fff1d0}
+#btns button{position:absolute;width:69px;height:72px;border:0;border-radius:0;padding:0 0 6px;background:var(--art) 0 0/100% 100% no-repeat!important;image-rendering:pixelated;color:#fff;text-transform:uppercase;font:400 21px/1 "Jersey 10",monospace;-webkit-font-smoothing:none;text-shadow:-2px 0 #140824,2px 0 #140824,0 -2px #140824,0 2px #140824,2px 2px #140824,-2px 2px #140824,2px -2px #140824,-2px -2px #140824;touch-action:none}
+#btns button.on{background-image:var(--on)!important;padding-top:3px}
 #top{position:absolute;right:calc(8px + env(safe-area-inset-right));top:calc(6px + env(safe-area-inset-top));display:none}
 #how,#how button{text-transform:uppercase}#how div{font-size:20px}#how button,.b,#how div{border-radius:0!important}
 .b{border:0!important;font:400 21px/1 "Jersey 10",monospace;background:#1b4f86!important;color:#d6f0ff!important;text-transform:uppercase;box-shadow:inset 2px 2px 0 #5aa4d8,inset -2px -3px 0 #0c2748,0 0 0 3px #1a0610}
 #how button{font:400 21px/1 "Jersey 10",monospace}#how div{border:4px solid #8fdcf4;background:#0d2a4c}#how b{font:400 13px/1.5 "Press Start 2P",monospace}
-#btns button,#stick,#nub{border:0;border-radius:0;clip-path:polygon(30% 0,70% 0,70% 7%,84% 7%,84% 16%,93% 16%,93% 30%,100% 30%,100% 70%,93% 70%,93% 84%,84% 84%,84% 93%,70% 93%,70% 100%,30% 100%,30% 93%,16% 93%,16% 84%,7% 84%,7% 70%,0 70%,0 30%,7% 30%,7% 16%,16% 16%,16% 7%,30% 7%)}
-#btns button{text-transform:uppercase;font:400 21px/1 "Jersey 10",monospace;box-shadow:inset 5px 5px 0 #ffffff70,inset -5px -6px 0 #00000050}#btns button.on{box-shadow:inset 5px 5px 0 #00000050;filter:brightness(1.35)}
-#stick{background:#123f6ab8;box-shadow:inset 6px 6px 0 #5aa4d890,inset -6px -6px 0 #0a163090}#nub{background:#d6f0ff;box-shadow:inset 4px 4px 0 #fff,inset -4px -5px 0 #5a88b0}
 
 /* ----- Fighter creator ----- */
 #cr{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;background:#0a1630;color:#d6f0ff;font:400 20px/1.1 "Jersey 10",monospace;text-transform:uppercase;touch-action:pan-y;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -85,11 +82,6 @@ body.touch #pad{display:block}
 .slotbar{border-radius:8px;background:#1a1450}
 #cr .sw{border-radius:50%!important;background-image:none;transition:none}
 #cr input[type=text],#cr input[type=color]{border-radius:7px;border:2px solid #7ab0ff}
-#btns button,#stick,#nub{clip-path:none!important;border-radius:50%!important}
-#btns button{border:3px solid #140824!important;font:400 21px/1 "Jersey 10",monospace!important;color:#1a0818!important;text-shadow:0 1px 0 #ffffff80;background-image:radial-gradient(circle at 34% 26%,#ffffffd8 0 9%,#ffffff40 26%,transparent 46%),radial-gradient(circle at 50% 120%,#00000066,transparent 60%)!important;box-shadow:0 0 0 2.5px #ffffff90,0 5px 0 2px #14082499!important;transition:transform .05s}
-#btns button.on{transform:scale(.9) translateY(4px);box-shadow:0 0 0 3px #fff,0 0 22px #fff!important;filter:brightness(1.2)}
-#stick{background:radial-gradient(circle at 50% 40%,#3a5ad066,#120c3ab0 70%)!important;border:3px solid #ffffff70!important;box-shadow:0 0 0 2px #14082490,inset 0 0 24px #000a!important}
-#nub{background:radial-gradient(circle at 34% 28%,#fff,#ff7a6a 26%,#e02a2a 60%,#7a0a1a)!important;box-shadow:0 4px 8px #000a!important;border:2px solid #140824!important}
 #how div{border-radius:12px!important}
 
 /* Creator extras: typed HEX codes, emblem layers, per-tab tools */
@@ -113,7 +105,4 @@ canvas{image-rendering:pixelated}
 #cr button.sw{border-radius:0!important;width:30px;box-shadow:inset 3px 3px 0 rgba(255,255,255,.35),inset -3px -3px 0 rgba(0,0,0,.3),0 0 0 2px #0a0616!important;border:0}
 #cpv,.ctile canvas,#cr input[type=text],#cr input[type=color],.slotbar,#how div{border-radius:0!important}
 .ctile canvas{background:linear-gradient(#5a78d8 0 25%,#4058b8 0 50%,#2c3c90 0 75%,#1e2868 0);box-shadow:inset 0 0 0 2px #a8c8ff}
-#btns button{background-image:radial-gradient(circle at 36% 28%,#ffffffd0 0 12%,transparent 0),radial-gradient(circle at 42% 38%,#ffffff48 0 40%,transparent 0),radial-gradient(circle at 50% 50%,transparent 0 62%,#00000050 0)!important}
-#stick{background:radial-gradient(circle,#2a3a90b0 0 34%,#1c2668b0 0 60%,#120c3ab0 0)!important}
-#nub{background:radial-gradient(circle at 34% 28%,#fff 0 12%,#ff7a6a 0 30%,#e02a2a 0 60%,#8a0a1a 0)!important}
 #cref{image-rendering:auto}

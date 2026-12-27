@@ -17,11 +17,16 @@ const SUPERFX = {
   webslam: (f) => { shake = 4; place(f, "sweb", 122, { st: sst(f, (f.c.custom || {}).wc || "#f0f4ff"), step: (e, o) => {
     const t = e.t, q = e.f;
     if (e.v && (e.v != o || o.hp <= 0)) { e.life = t; return; }
+    // His own arms do it: punch out a web from each wrist in turn, then haul on both lines
+    if (t < 104) {
+      const a = clamp(armTo(q, o.x, o.y - 66), .5, 2.75), i = Math.floor((t - 7) / 8), n = i % 2, on = t >= 7 && t < 39 && (t - 7) % 8 < 5, pull = t < 40 || !e.v ? 0 : t < 56 ? -1 : t < 66 ? 1 : t < 72 ? .4 : t < 88 ? -1 : 1, legs = [.72, -.05, -.62, -.8];
+      strike(q, t < 40 ? [on ? .2 : -.06, ...(n ? [-.5, 1.3] : on ? [a, a] : [.9, 2.1]), ...(n && on ? [a, a] : [-.5, 1.3]), ...legs] : [pull * .36, a - .1 + pull * -.12, a + .12, a + .14 + pull * -.12, a - .06, ...legs], .6);
+    }
     for (let i = 0; i < 4; i++) if (t == 11 + i * 8) {
       if (rhit(e, o, 18, { rk: 5, kb: i % 2 ? 1 : 4, st: 30 }) === true) { e.v = o; o.webbed = 170; burst2(o.x, o.y - 70, "#ffffff", 16); if (i % 2 == 0 && !o.air) { o.air = true; o.vy = -4; set(o, "fall"); } }
     }
     if (t == 40) { if (!e.v) { e.life = t + 6; return; } e.cx = o.x; e.cy = o.y; }
-    if (t < 40 || t > 98) return;
+    if (!e.v || t < 40 || t > 98) return;
     const ahead = (x) => clamp((x - q.x) * e.dir < 90 ? q.x + e.dir * 90 : x, 30, SW - 30);
     // [time, x, height] stops the rival is dragged through
     const P = [[40, e.cx, e.cy], [56, ahead(e.cx - e.dir * 30), -128], [66, ahead(e.cx + e.dir * 120), 0], [72, ahead(e.cx + e.dir * 120), 0], [88, ahead(e.cx), -134], [98, ahead(e.cx - e.dir * 130), 0]];
@@ -109,14 +114,19 @@ const deckStorm = (g, e) => {
   blastAt(g, tx, ty, t - 98, c, 120); blastAt(g, tx, ty, t - 102, "#ffd04a", 80);
 };
 const webSlam = (g, e) => {
-  const f = A(e.side), o = A(1 - e.side), c = e.st.c1, t = e.t, hx = f.x + f.dir * 40, hy = FL + f.y - 82, tx = o.x, ty = FL + o.y - 70;
-  bloom(g, hx, hy, 30, c, .7);
-  // Volleys of webbing
-  for (let i = 0; i < 4; i++) { const k = (t - 5 - i * 8) / 6, dy = (i - 1.5) * 22; if (k > 0 && k <= 1) { const x = lerp(hx, tx, k), y = lerp(hy, ty + dy, k); webStrand(g, hx, hy, x, y, c, t * 6, .8); webNet(g, x, y, 14, c, t * .4); } else if (k > 1 && k < 2.4 && e.v) webNet(g, tx, ty + dy, 30 * Math.min(1.3, k), c, i, 8, 3); }
+  const f = e.f, o = A(1 - e.side), c = e.st.c1, t = e.t, W2 = [0, 1].map((k) => { const [x, y] = handOf2(f, k); return [x, y + FL]; }), tx = o.x, ty = FL + o.y - 70;
+  // Four shots, one wrist after the other. Each flies as a tight knot and opens into a net.
+  for (let i = 0; i < 4; i++) {
+    const [hx, hy] = W2[i % 2], k = (t - 5 - i * 8) / 6, dy = (i - 1.5) * 24; if (k <= 0 || k > 3.4) continue;
+    if (k <= 1) { const x = lerp(hx, tx, k), y = lerp(hy, ty + dy, k); for (const s of [-1, 1]) curve(g, hx, hy, lerp(hx, x, .6), lerp(hy, y, .6) + s * 20 * k, x, y + s * 11 * k, c, 1.6); webStrand(g, hx, hy, x, y, c, t * 6, 1.05); webNet(g, x, y, 7 + 20 * k, c, t * .3, 8, 3); }
+    else if (e.v) webNet(g, tx + (i % 2 ? 9 : -9), ty + dy, 30 * Math.min(1.25, k), c, i * .7, 8, 3);
+    // Puff of thread at the wrist
+    if (k < 1.2) for (let j = 0; j < 6; j++) { const a = j * TAU / 6 + i; line(g, [hx + Math.cos(a) * 6, hy + Math.sin(a) * 6, hx + Math.cos(a) * (12 + k * 12), hy + Math.sin(a) * (12 + k * 12)], "#ffffff", 2.4 * (1.3 - k)); }
+  }
   if (!e.v || t < 38) return;
-  // Both ropes hold while they are swung about, and a net is left where they hit
-  if (t <= 100) { webStrand(g, hx, hy, tx, ty, c, t * 2, 1.25); webStrand(g, hx, hy - 6, tx, ty - 26, c, t * 2 + 5, .8); webNet(g, tx, ty, 34, c, t * .05, 8, 3); }
-  for (const [at, big] of [[66, 0], [98, 1]]) { const age = t - at; if (age < 0 || age > 24) continue; g.save(); g.globalAlpha *= 1 - age / 24; g.translate(e.hitX?.[big] ?? tx, FL); g.scale(1, .3); webNet(g, 0, 0, (60 + big * 50) * Math.min(1, .4 + age / 8), c, .2, 10, 4); g.restore(); blastAt(g, tx, FL - 20, age, c, 60 + big * 60); }
+  // A line runs from each wrist to the bundle, pulled tight, and a net is left where they land
+  if (t <= 102) { W2.forEach(([x, y], i) => { webStrand(g, x, y, tx + (i ? 8 : -8), ty + (i ? 20 : -20), c, t * 2 + i * 5, 1.25); ringAt(g, x, y, 7, 7, "#ffffff", 2.4); }); webNet(g, tx, ty, 40, c, t * .05, 8, 4); for (let i = 0; i < 5; i++) { const y = ty - 34 + i * 17; curve(g, tx - 27, y + 5, tx, y + 14, tx + 27, y - 5, i % 2 ? "#ffffff" : c, 3); } }
+  for (const [at, big] of [[66, 0], [98, 1]]) { const age = t - at, X = e.hitX?.[big] ?? tx; if (age < 0 || age > 24) continue; g.save(); g.globalAlpha *= 1 - age / 24; g.translate(X, FL + 2); g.scale(1, .3); webNet(g, 0, 0, (70 + big * 60) * Math.min(1, .4 + age / 8), c, .2, 12, 5); g.restore(); for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, d = (40 + i * 16) * Math.min(1, age / 5); curve(g, X, FL - 26, X + s * d * .5, FL - 30, X + s * d, FL + 3, c, 2 * (1 - age / 26) + .4); } blastAt(g, X, FL - 20, age, c, 60 + big * 60); }
 };
 const tenStorm = (g, e) => {
   const f = A(e.side), o = A(1 - e.side), c = e.st.c1, t = e.t, fx = f.x, fy = FL + f.y - 82, cx = e.v ? o.x : clamp(o.x, 110, SW - 110), cy = e.v ? FL + o.y - 66 : FL - 100;

@@ -37,6 +37,7 @@ const load = () => {
   if (!d || typeof d != "object") return;
   const num = (v) => Number.isInteger(v) && v > 0 ? v : 0, team = (p) => Array.isArray(p) && p.length >= 1 && p.length <= 3 && p.every((i) => Number.isInteger(i) && CH[i]);
   const o = d.match || {};
+  if (d.mapv && typeof d.mapv == "object") for (const s of ST) if (s.types && Number.isInteger(d.mapv[s.n])) { s.v = clamp(d.mapv[s.n], 0, s.types.length - 1); (sv.mapv ||= {})[s.n] = s.v; }
   if (SIZES.includes(o.size)) match.size = o.size;
   if (ROUNDS.includes(o.rounds)) match.rounds = o.rounds;
   // Older saves stored "random" without anyone choosing it, so only newer ones count

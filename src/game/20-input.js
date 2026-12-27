@@ -107,6 +107,14 @@ addEventListener("blur", () => {
 const tp = mk();
 let padN = 0, padErr = false, padId = "";
 const stick = $("stick"), nub = $("nub");
+// The on-screen controls are drawn as real pixel art, one art pixel to three screen pixels
+const padArt = (w, h, fn) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"), d = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = fn(x, y); if (!q) continue; const v = parseInt(q.slice(1, 7), 16), i = (y * w + x) * 4; d.data[i] = v >> 16; d.data[i + 1] = v >> 8 & 255; d.data[i + 2] = v & 255; d.data[i + 3] = q.length > 7 ? parseInt(q.slice(7), 16) : 255; } g.putImageData(d, 0, 0); return "url(" + c.toDataURL() + ")"; };
+const tone = (c, k) => { const v = parseInt(c.slice(1), 16), to = k > 0 ? 255 : 12, a = Math.abs(k); return "#" + [v >> 16, v >> 8 & 255, v & 255].map((q) => Math.round(q + (to - q) * a).toString(16).padStart(2, "0")).join(""); };
+// A lit dome in five flat tones with a checkered step between them, a dark outline and a glint
+const dome = (x, y, cx, cy, r, c) => { const dx = x + .5 - cx, dy = y + .5 - cy, d = Math.hypot(dx, dy); if (d > r) return ""; if (d > r - 1.25) return "#140824"; const v = (dx * .55 + dy * .85) / r + d / r * .32 + ((x + y) % 2 ? .07 : -.07), k = [.5, .24, 0, -.24, -.46][clamp(Math.floor((v + .62) * 3.6), 0, 4)]; const gx = dx + r * .38, gy = dy + r * .46; if (Math.abs(gx) + Math.abs(gy) * 1.6 < r * .2) return "#ffffff"; return tone(c, k); };
+for (const b of document.querySelectorAll("#btns button")) { const c = b.dataset.c, key = (dip) => padArt(23, 24, (x, y) => dome(x, y, 11.5, 11 + dip, 10.8, dip ? tone(c, .22) : c) || (Math.hypot(x + .5 - 11.5, y + .5 - 12.9) <= 10.8 ? Math.hypot(x + .5 - 11.5, y + .5 - 12.9) > 9.6 ? "#140824" : tone(c, -.66) : "")); b.style.setProperty("--art", key(0)); b.style.setProperty("--on", key(1.6)); }
+stick.style.setProperty("--art", padArt(50, 50, (x, y) => { const dx = x + .5 - 25, dy = y + .5 - 25, d = Math.hypot(dx, dy); if (d > 24.6) return ""; if (d > 23.2) return "#140824"; if (d > 21.4) return dy + dx < -6 ? "#a8d4ff" : dy + dx > 12 ? "#24408c" : "#5a8ae0"; if (d > 20.4) return "#140824"; const ax = Math.abs(dx), ay = Math.abs(dy), big = Math.max(ax, ay), low3 = Math.min(ax, ay); if (big > 13 && big < 18 && low3 < 18 - big) return big + low3 > 16.4 ? "#ffffff" : "#ffd84a"; return (x + y) % 2 && d > 14 ? "#1a2a6acc" : d > 9 ? "#22347ecc" : "#182560cc"; }));
+nub.style.setProperty("--art", padArt(20, 20, (x, y) => dome(x, y, 10, 10, 9.9, "#ff4a3a")));
 let sid = null;
 stick.addEventListener("pointerdown", (e) => {
   sid = e.pointerId;

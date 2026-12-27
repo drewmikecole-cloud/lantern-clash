@@ -300,16 +300,19 @@ SUPERFX.rampage = (f) => { rage(f); place(f, "kramp", 140, { st: { ...sst(f, rag
   if (e.v && (e.v != o || o.hp <= 0)) { e.life = Math.min(e.life, t + 6); return; }
   if (t > 6 && t < 24) q.x = clamp(lerp(q.x, o.x - e.dir * 74, .25), 28, SW - 28);
   if (t == 24) { if (Math.abs(o.x - q.x) > 130 || rhit(e, o, 20, { rk: 5, kb: 0, st: 40 }) !== true) { e.life = t + 8; return; } e.v = o; q.x = clamp(q.x, 150, SW - 150); }
+  if (!e.v && t > 8 && t < 24) strike(q, [.4, 1.2, 1.7, 1.35, 1.6, .7, -.3, -.6, -.95]);
+  if (e.v && t > 112) strike(q, [.55, 1.9, 1.7, 2, 1.8, .8, -.2, -.7, -1.05], .4);
   if (!e.v || t <= 24 || t > 112) return;
   q.vx = 0;
-  // Overhead, then down on one side, then over to the other
-  const i = Math.floor((t - 24) / 18), k = (t - 24 - i * 18) / 18, side = i % 2 ? -1 : 1;
+  // Gripped in both fists: up overhead, then down on one side, then back over to the other. The rival goes where the hands go.
+  const i = Math.floor((t - 24) / 18), k = (t - 24 - i * 18) / 18, side = i % 2 ? -1 : 1, grip = (a, lean, sink = 0) => { strike(q, [lean, a, a - .06, a + .1, a + .02, .62 + sink * .5, -.1 - sink * .75, -.55 - sink * .2, -.7 - sink * .75], .72); const n = handOf2(q, 0), m = handOf2(q, 1); holdAt(o, (n[0] + m[0]) / 2, (n[1] + m[1]) / 2 + 30); };
   if (i < 4) {
     const from = i ? -side : .7, a = k < .55 ? lerp(from * Math.PI / 2, 0, k / .55) : lerp(0, side * Math.PI / 2, ((k - .55) / .45) ** 2);
-    q.dir = a * e.dir >= 0 ? e.dir : -e.dir; holdAt(o, q.x + Math.sin(a) * e.dir * 112, -Math.cos(a) * 150);
+    q.dir = a * e.dir >= 0 ? e.dir : -e.dir; const w = Math.abs(a) / (Math.PI / 2); grip(lerp(3.05, 1.02, w), lerp(-.14, .62, w), w);
   }
-  if (t > 24 && (t - 24) % 18 == 0 && i <= 4 && i > 0) { const s = (i - 1) % 2 ? -1 : 1, x = q.x + s * e.dir * 112; o.x = clamp(x, 30, SW - 30); o.y = -2; e.hits.push([o.x, t]); shake = 15; burst2(o.x, -6, "#d8c8a8", 50); rhit(e, o, 26, { rk: 5, kb: 0, st: 30 }); }
-  if (t > 96 && t <= 112) { q.dir = e.dir; holdAt(o, q.x + e.dir * lerp(-112, 60, (t - 96) / 16), -lerp(10, 190, Math.sin((t - 96) / 16 * Math.PI / 2))); }
+  if (t > 24 && (t - 24) % 18 == 0 && i <= 4 && i > 0) { o.y = -2; e.hits.push([o.x, t]); shake = 15; burst2(o.x, -6, "#d8c8a8", 50); rhit(e, o, 26, { rk: 5, kb: 0, st: 30 }); }
+  // Last one: swing them round low and hurl them
+  if (t > 96 && t <= 112) { q.dir = e.dir; const w = (t - 96) / 16; grip(lerp(-.9, 2.3, w * w), lerp(-.3, .5, w)); }
   if (t == 112) { shake = 20; e.hits.push([o.x, t]); burst2(o.x, o.y - 60, e.st.c1, 80); rhit(e, o, 120, { rk: 5, kb: 12, la: -6, st: 30 }); }
 } }); };
 
@@ -330,7 +333,7 @@ Object.assign(GFX, {
   kleap: (g, e, x) => { if (e.t < 28) { const m = e.f; for (let i = 0; i < 4; i++) line(g, [m.x - 24 + i * 16, m.y + FL - 120 - i % 2 * 20, m.x - 24 + i * 16, m.y + FL - 160 - i % 2 * 20], "#ffffff", 3); ringAt(g, e.x1, FL + 2, 60 - e.t, 10, e.st.c1, 3); } else slamFx(g, e.x, e.t - 28, e.st.c1, 1.5); },
   kcharge: (g, e) => { const f = e.f, c = e.st.c1; for (let i = 0; i < 7; i++) line(g, [f.x - e.dir * (20 + i % 3 * 12), f.y + FL - 120 + i * 17, f.x - e.dir * (80 + i % 4 * 22), f.y + FL - 120 + i * 17], i % 2 ? c : "#ffffff", 3); cglow(g, f.x + e.dir * 40, f.y + FL - 76, 50, c, .8); },
   kgrab: (g, e) => { if (e.t >= 28 && e.v) slamFx(g, e.x, e.t - 28, e.st.c1, 1.4); },
-  kramp: (g, e) => { const c = e.st.c1, f = e.f, t = e.t; veil(g, "#061004", .2 * Math.min(1, t / 8, Math.max(0, e.life - t) / 14)); cglow(g, f.x, f.y + FL - 70, 120, c, .45); for (const [x, at] of e.hits) if (at < 112) slamFx(g, x, t - at, c, 1.4); else blastAt(g, x, FL - 150, t - at, c, 140); if (e.v && t < 112) { const o = e.v, s0 = [f.x + f.dir * 14, FL + f.y - 112], h = [o.x, FL + o.y - 26], el2 = [(s0[0] + h[0]) / 2, (s0[1] + h[1]) / 2 + 14]; paw(g, [...s0, ...el2], 15, c); paw(g, [...el2, ...h], 18, c); line(g, [s0[0], s0[1] - 4, el2[0], el2[1] - 5], mixHex(c, "#ffffff", .35), 4); pg(g, [h[0] - 13, h[1] - 9, h[0] - 4, h[1] - 15, h[0] + 12, h[1] - 9, h[0] + 13, h[1] + 8, h[0] - 3, h[1] + 14, h[0] - 14, h[1] + 6], c, 2.4); } },
+  kramp: (g, e) => { const c = e.st.c1, f = e.f, t = e.t; veil(g, "#061004", .2 * Math.min(1, t / 8, Math.max(0, e.life - t) / 14)); cglow(g, f.x, f.y + FL - 70, 120, c, .45); for (const [x, at] of e.hits) if (at < 112) slamFx(g, x, t - at, c, 1.4); else blastAt(g, x, FL - 150, t - at, c, 140); if (e.v && t > 24 && t < 113) { const h = [0, 1].map((n) => handOf2(f, n)), x = (h[0][0] + h[1][0]) / 2, y = (h[0][1] + h[1][1]) / 2 + FL; (e.arc ||= []).push([x, y]); if (e.arc.length > 7) e.arc.shift(); const n = e.arc.length; for (const [w, v] of [[13, c], [5, "#ffffff"]]) { const up = [], dn = []; e.arc.forEach(([X, Y], i) => { const z = w * i / n; up.push(X, Y - z); dn.unshift(X, Y + z); }); g.save(); g.globalAlpha *= .5; if (n > 2) pg(g, [...up, ...dn], v, 0); g.restore(); } } },
 });
 
 // ---------- Speedster ----------

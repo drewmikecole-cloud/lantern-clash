@@ -1,7 +1,22 @@
 // Title, menu, fighter select, versus, fight and results screens (SC).
 // -1 is a random map
 let mapPick = -1, mapCur = 0;
-const mapFor = () => mapPick >= 0 && mapPick < ST.length ? mapPick : R() * ST.length | 0;
+// typeFor: the map whose types are being shown, or -1. A random map also gets a random type.
+let typeFor = -1, typeCur = 0, typed = false;
+// One map's types, large, with a random one at the end. Back returns to the maps.
+const pickType = (done, gap) => {
+  const m = typeFor, L = [...ST[m].types.map((t) => t.n), "Random type"], n = L.length, cols = VW < 500 ? n > 3 ? 2 : 1 : n, rows = Math.ceil(n / cols), tw = Math.min(250, (VW - 2 * HM - 30 - gap * (cols - 1)) / cols), th = Math.min(tw * 9 / 16 + 24, (VH - 86 - gap * (rows - 1)) / rows), x0 = (VW - cols * tw - (cols - 1) * gap) / 2, y0 = 56 + Math.max(0, (VH - 86 - rows * th - (rows - 1) * gap) / 2);
+  const go = (i) => { if (T < 12) return; setType(m, i < n - 1 ? i : R() * (n - 1) | 0); save(); typeFor = -1; typed = true; done(m + 1); }, back = () => { typeFor = -1; T = 0; S.move(); };
+  tx2(ST[m].n + (VW < 500 ? "" : ": choose a type"), VW / 2, 34, 22, "#ffe04a", "center", 4, "head", VW - 190); typeCur = clamp(typeCur, 0, n - 1);
+  for (let i = 0; i < n; i++) {
+    const x = x0 + (i % cols) * (tw + gap), y = y0 + (i / cols | 0) * (th + gap); panel(x, y, tw, th, i == typeCur ? "#f0602a" : "#1c4f86", 3);
+    if (i < n - 1) { const im = mapThumb(m, i), a = (tw - 6) / (th - 26), sw = Math.min(320, 180 * a), sh = sw / a; G.drawImage(im, (320 - sw) / 2, (180 - sh) * .6, sw, sh, x + 3, y + 3, tw - 6, th - 26); } else tx2("?", x + tw / 2, y + (th - 18) / 2 + 12, 34, "#ffe04a", "center", 4);
+    sm(L[i], x + tw / 2, y + th - 8, 16, "#fff1d0", "center", tw - 8); reg(x, y, tw, th, () => { typeCur = i; go(i); });
+  }
+  item2("Back", VW - HM - 46, 8 + TM, 74, false, back, 30);
+  for (const e of ed) { const d = e.x || e.y * cols; if (d) { typeCur = (typeCur + d + n) % n; S.move(); } if (e.ok) { go(typeCur); break; } if (e.bk) { back(); break; } }
+};
+const mapFor = () => { if (mapPick >= 0 && mapPick < ST.length) return mapPick; const i = R() * ST.length | 0; if (ST[i].types) ST[i].v = R() * ST[i].types.length | 0; return i; };
 // The roster shows a random tile between the built-in fighters and your own
 const onRnd = [false, false];
 let usedRnd = false;
@@ -210,7 +225,7 @@ const SC = {
         }
         pick[1] = op[0];
       }
-      scene = "stage";
+      scene = "stage"; typeFor = -1;
       T = 0;
     }
   },
@@ -220,16 +235,18 @@ const SC = {
     const n = ST.length + 1, cols = VW < 500 ? n > 8 ? 3 : 2 : n > 8 ? 5 : 4, rows = Math.ceil(n / cols), g = W;
     g.setTransform(PX, 0, 0, PX, 0, 0); g.fillStyle = vgrad(g, 0, VH, "#0a1430", "#1a0c24"); g.fillRect(0, 0, VW, VH); blit2();
     const gap = 10, tw = Math.min(170, (VW - 2 * HM - 24 - gap * (cols - 1)) / cols), th = Math.min(tw * 9 / 16 + 20, (VH - 74 - gap * (rows - 1)) / rows), x0 = (VW - cols * tw - (cols - 1) * gap) / 2;
-    tx2("Choose a map", VW / 2, 34, 22, "#ffe04a", "center", 4, "head", VW - 190);
     const done = (i) => {
       if (T < 12) return;
-      mapPick = i - 1;
+      if (i && ST[i - 1].types && !typed) { typeFor = i - 1; typeCur = ST[i - 1].v; T = 0; S.ok(); return; }
+      typed = false; mapPick = i - 1;
       if (tour) { sv.tour.map = tour.map = mapPick; save(); }
       stI = mapFor();
       S.ok();
       scene = "vs";
       T = 0;
     };
+    if (typeFor >= 0) { pickType(done, gap); return; }
+    tx2("Choose a map", VW / 2, 34, 22, "#ffe04a", "center", 4, "head", VW - 190);
     mapCur = clamp(mapCur, 0, n - 1);
     for (let i = 0; i < n; i++) {
       const x = x0 + (i % cols) * (tw + gap), y = 52 + (i / cols | 0) * (th + gap), on = i == mapCur;
@@ -237,6 +254,7 @@ const SC = {
       if (i) { const im = mapThumb(i - 1), a = (tw - 6) / (th - 22), sw = Math.min(320, 180 * a), sh = sw / a; G.drawImage(im, (320 - sw) / 2, (180 - sh) * .6, sw, sh, x + 3, y + 3, tw - 6, th - 22); }
       else tx2("?", x + tw / 2, y + (th - 18) / 2 + 12, 34, "#ffe04a", "center", 4);
       sm(i ? ST[i - 1].n : "Random", x + tw / 2, y + th - 6, 15, "#fff1d0", "center", tw - 8);
+      if (i && ST[i - 1].types) { const n2 = ST[i - 1].types.length + " types"; G.fillStyle = "#1a0610cc"; G.fillRect(x + tw - 53, y + 4, 49, 15); sm(n2, x + tw - 28.5, y + 15, 12, "#ffe04a", "center", 46); }
       reg(x, y, tw, th, () => { mapCur = i; done(i); });
     }
     const back = () => { toSelect(); };
@@ -280,7 +298,7 @@ const SC = {
       tx2(CH[pick[p][0]].n, p ? VW - 14 - HM : 14 + HM, 38, n ? 16 : 23, "#fff1d0", p ? "right" : "left", 4, "head", VW / 2 - 24 - HM);
       if (pick[p].length > 1) sm("with " + pick[p].slice(1).map((i) => short(CH[i].n)).join(" and "), p ? VW - 14 - HM : 14 + HM, 60, 16, "#fff1d0", p ? "right" : "left", VW / 2 - 24 - HM);
     }
-    sm((tour ? "Match ".concat(tour.i + 1, " of 3, ") : "") + (match.rounds > 1 && mode != "train" ? "Best of " + match.rounds + ", " : "") + ST[stI].n, VW / 2, 346, 16, "#fff1d0", "center");
+    sm((tour ? "Match ".concat(tour.i + 1, " of 3, ") : "") + (match.rounds > 1 && mode != "train" ? "Best of " + match.rounds + ", " : "") + ST[stI].n + (ST[stI].types ? ", " + typeOf(stI) : ""), VW / 2, 346, 16, "#fff1d0", "center");
     reg(0, 0, VW, VH, () => T = 200);
     if (ed[0].ok || ed[1].ok) T = Math.max(T, 200);
     if (T > 130) newFight2(pick[0], pick[1]);
