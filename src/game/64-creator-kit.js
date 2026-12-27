@@ -59,7 +59,7 @@ const lookKit = (K) => {
       if (!c.isConnected) return; const g = c.getContext("2d"), u = .735, base = 192, cm = (v) => v * .859 * u, other = versus < 0 ? null : customs[versus], OL = other ? other.look : NEWLOOK(), a = heightOf(L()), b = other ? heightOf(OL) : 175;
       g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.fillStyle = "#141a34"; g.fillRect(0, 0, 330, 200); for (let i = 1; i < 9; i++) { g.fillStyle = i % 2 ? "#2a3560" : "#3a4880"; g.fillRect(0, Math.round(base - cm(i * 30.48)), 330, 1); } g.fillStyle = "#5a6aa8"; g.fillRect(0, base, 330, 2);
       const straight = [...P.relax]; straight[0] = 0; straight[5] = .1; straight[6] = .04; straight[7] = -.1; straight[8] = -.06;
-      const put = (d, x, k) => { g.save(); g.translate(x, base); g.scale(u * k, u * k); figure2(g, makeFighter(d, "tmp"), straight, 0, { dir: 1 }); g.restore(); };
+      const put = (d, x, k) => { g.save(); g.translate(x, base); g.scale(u * k, u * k); { const k2 = makeFighter(d, "tmp"); burning(g, k2, straight, {}, () => figure2(g, k2, straight, 0, { dir: 1 })); } g.restore(); };
       if (!other) { const q = NEWC(); q.look.form = L().form == "feminine" ? "feminine" : "natural"; for (const k in q.look.col) q.look.col[k] = "#46548a"; put(q, 232, 175 / heightOf(q.look)); } else put(other, 232, 1);
       put(D(), 112, 1); pixelate(g, 330, 200);
       g.font = "bold 11px monospace"; g.textBaseline = "middle"; for (let i = 1; i < 9; i++) { g.fillStyle = "#8fa0d8"; g.fillText(i + "ft", 3, Math.round(base - cm(i * 30.48))); }

@@ -8,13 +8,16 @@ const armTo = (f, x, y) => { const j = jointsOf(sizeSheet(f), f.p), z = drawScal
 // ---------- Body flames ----------
 // Any mix of head, arms, body and legs burns. The fire follows the real joints, so it moves with every pose.
 const TORCHPARTS = [["head", "Head"], ["arms", "Arms"], ["body", "Body"], ["legs", "Legs"]], TORCHC = "#ff6a1a";
-const torchOf = (c) => { const d = c.custom || {}; return c.fx == "torch" ? { on: d.flame && d.flame.length ? d.flame : TORCHPARTS.map((q) => q[0]), c: (d.pcol || {}).torch || TORCHC } : null; };
+// Worn as part of the look, so it burns from the first bell to the last whatever else is going on
+const torchOf = (c) => { const L = c.look; return L && L.burn && L.burn.length ? { on: L.burn, c: (L.col || {}).burn || TORCHC } : null; };
+// Knocked down or flipping: the limbs turn with the body, the flames still rise
+const turnLimbs = (b, rot, air) => { const z = 48 * b.s, dy = -z + Math.min(1, Math.abs(rot) / 1.5) * (air ? 0 : 34) * b.s, C = Math.cos(rot), S = Math.sin(rot), t = ([x, y]) => [x * C - (y + z) * S, dy + x * S + (y + z) * C]; for (const k of ["head", "hip", "neck"]) b[k] = t(b[k]); for (const k of ["near", "far", "legN", "legF"]) b[k] = b[k].map(t); return b; };
 const limbsOf = (c, p) => {
   const j = jointsOf(c, p), s = j.s, n = reachLen(c) * s, L = c.look || {}, T0 = LEGL * (L.leg || 1) * s, down = Math.max(Math.cos(p[5]) + Math.cos(p[6]), Math.cos(p[7]) + Math.cos(p[8])), hy = -down * T0 - 5 * s, lx = (L.build ? 5 * (BUILD[L.build][1] * .5 + .5) * lerp(1, L.hips ?? 1, .8) * lerp(1, L.girth || 1, .5) : 5) * s;
   const run = (x, y, a, b, l) => [[x, y], [x + Math.sin(a) * l, y + Math.cos(a) * l], [x + (Math.sin(a) + Math.sin(b)) * l, y + (Math.cos(a) + Math.cos(b)) * l]];
   return { s, r: j.r, head: [j.head[0] + 3.5 * s, j.head[1] - 12 * s], near: run(...j.near, p[1], p[2], n), far: run(...j.far, p[3], p[4], n), hip: [0, hy], neck: j.neck, legN: run(-lx, hy, p[7], p[8], T0), legF: run(lx, hy, p[5], p[6], T0) };
 };
-const FIRESET = new Map(), fireSet = (c) => { let v = FIRESET.get(c); if (!v) FIRESET.set(c, v = [shade2(c, -.48), c, mixHex(c, "#ffc83a", .62), "#fff3b8"]); return v; };
+const FIRESET = new Map(), fireSet = (c) => { let v = FIRESET.get(c); if (!v) FIRESET.set(c, v = parseInt(c.slice(1, 3), 16) >= parseInt(c.slice(5, 7), 16) ? [shade2(c, -.48), c, mixHex(c, "#ffc83a", .62), "#fff3b8"] : [shade2(c, -.48), c, mixHex(c, "#c8f4ff", .55), "#f4fdff"]); return v; };
 // One upright tongue of flame in three hard-edged colors
 const tongue = (g, x, y, h, w, lean, cols, i) => { const t = Math.floor(T / 3), f = .72 + .28 * Math.sin(t * 1.9 + i * 2.3), H = h * f, X = x + lean + Math.sin(t * 1.3 + i) * w * .5; for (const [k, c] of [[1, cols[1]], [.68, cols[2]], [.34, cols[3]]]) { g.fillStyle = c; g.beginPath(); g.moveTo(x - w * k, y + w * .3); g.quadraticCurveTo(x - w * k * 1.1, y - H * k * .45, lerp(x, X, k), y - H * k); g.quadraticCurveTo(x + w * k * 1.1, y - H * k * .4, x + w * k, y + w * .3); g.fill(); } };
 // Tongues licking up off a limb
@@ -37,8 +40,8 @@ const emberBody = (g, c, p, f, b, on, cols) => {
 };
 // Called in the fighter's own space, once behind the sprite and once in front
 const torchFx = (g, c, p, back, f = {}, src = c) => {
-  const q = torchOf(c); if (!q || c.beast) return; const st = (f.real || {}).st ?? "", rest3 = c.look && (!st || st == "idle" || st == "walk"), b = limbsOf(c, rest3 ? p.map((v, i) => v - (i == 1 ? .42 : i == 2 ? .62 : 0)) : p), cols = fireSet(q.c), has = (k) => q.on.includes(k), hide = f.hide || "", lean = -4 + clamp(-(f.vx || 0) * (f.dir || 1) * 2.4, -16, 12), r = b.r * 1.25, all = q.on.length == 4;
-  g.save();
+  const q = torchOf(c); if (!q || c.beast) return; const st = (f.real || {}).st ?? "", rest3 = c.look && (!st || st == "idle" || st == "walk"), b = limbsOf(c, rest3 ? p.map((v, i) => v - (i == 1 ? .42 : i == 2 ? .62 : 0)) : p), rot = Math.round(((f.real || {}).rot || 0) / .2) * .2, cols = fireSet(q.c), has = (k) => q.on.includes(k), hide = f.hide || "", lean = -4 + clamp(-(f.vx || 0) * (f.dir || 1) * 2.4, -16, 12), r = b.r * 1.25, all = q.on.length == 4;
+  if (rot) turnLimbs(b, rot, f.real.air); g.save();
   if (back) {
     bloom(g, 0, (b.hip[1] + b.neck[1]) / 2, all ? 92 * b.s : 52 * b.s, q.c, .55);
     if (has("body")) for (let i = 0; i < 7; i++) tongue(g, lerp(b.hip[0], b.neck[0], i / 6) + (i % 2 ? 15 : -16) * b.s, lerp(b.hip[1], b.neck[1], i / 6) + 6, (34 + i % 3 * 7) * b.s, 9 * b.s, lean * 1.6, cols, i);
@@ -51,9 +54,14 @@ const torchFx = (g, c, p, back, f = {}, src = c) => {
   if (has("legs")) { burnLimb(g, b.legF, r * .8, cols, lean, 25, .3, 4); burnLimb(g, b.legN, r * .8, cols, lean, 45, .3, 4); }
   if (has("body")) for (let i = 0; i < 4; i++) tongue(g, lerp(b.hip[0], b.neck[0], i / 3) + (i % 2 ? 9 : -9) * b.s, lerp(b.hip[1], b.neck[1], i / 3) + 5, 17 * b.s, 5 * b.s, lean, cols, i + 50);
   // Hair of fire, and burning eyes in a face that still reads
-  if (has("head") && !hide.includes("h")) { const [x, y] = b.head, z = b.s * (c.look ? c.look.head || 1 : 1); for (let i = 0; i < 8; i++) tongue(g, x + (i * 3.9 - 17) * z, y - (5 + Math.sin(i / 7 * Math.PI) * 8) * z, (25 + (i * 5 % 3) * 8) * z, 5.8 * z, lean * 1.4, cols, i + 60); for (const e of [0, 8]) { g.fillStyle = cols[0]; g.fillRect(x + (e - 2) * z, y - 1.4 * z, 5 * z, 3.8 * z); g.fillStyle = "#ffffff"; g.fillRect(x + (e - 1.2) * z, y - .8 * z, 3.6 * z, 2.4 * z); } }
+  if (has("head") && !hide.includes("h")) { const [x, y] = b.head, z = b.s * (c.look ? c.look.head || 1 : 1); for (let i = 0; i < 8; i++) tongue(g, x + (i * 3.9 - 17) * z, y - (5 + Math.sin(i / 7 * Math.PI) * 8) * z, (25 + (i * 5 % 3) * 8) * z, 5.8 * z, lean * 1.4, cols, i + 60); if (!rot) for (const e of [0, 8]) { g.fillStyle = cols[0]; g.fillRect(x + (e - 2) * z, y - 1.4 * z, 5 * z, 3.8 * z); g.fillStyle = "#ffffff"; g.fillRect(x + (e - 1.2) * z, y - .8 * z, 3.6 * z, 2.4 * z); } }
   if (has("arms")) { if (!hide.includes("n")) burnLimb(g, b.near, r * .8, cols, lean, 1, .2, 4); if (!hide.includes("f")) burnLimb(g, [b.far[1], b.far[2]], r * .8, cols, lean, 5, .4, 2); }
+  // Embers drift up and away
+  const a0 = g.globalAlpha; for (let i = 0; i < 12; i++) { const k = (T * (.011 + i % 4 * .003) + i * .377) % 1, z = 2 + (i % 3); g.globalAlpha = a0 * (1 - k); g.fillStyle = i % 3 ? cols[2] : q.c; g.fillRect(Math.sin(i * 5.3 + k * 4) * 46 * b.s, -120 * b.s * (.2 + k * 1.1), z, z); }
   g.restore();
 };
-// Drifting embers and heat around the fighter, in place of the usual aura
-AURAFX.torch = (g, x, y, w, h, c, p) => { g.globalCompositeOperation = "source-over"; for (let i = 0; i < 12; i++) { const k = (T * (.011 + i % 4 * .003) + i * .377) % 1, z = 2 + (i % 3); g.globalAlpha = 1 - k; g.fillStyle = i % 3 ? "#ffc83a" : "#ff6a1a"; g.fillRect(x + Math.sin(i * 5.3 + k * 4) * w * 1.3, y - h * (.2 + k * 1.1), z, z); } };
+// Draws a figure with its fire, for every screen that shows one
+const burning = (g, c, p, how, draw, src = c) => { const on = torchOf(c); if (on) torchFx(g, c, p, true, how); draw(); if (on) torchFx(g, c, p, false, how, src); };
+// Animal shapes keep burning too: tongues along the back, whatever the animal
+const SPINE = { bear: -92, wolf: -64, hawk: -66, gorilla: -104, panther: -64, bull: -90 };
+const beastFire = (g, f, back) => { const q = torchOf(f.c); if (!q) return; const cols = fireSet(q.c), y0 = SPINE[f.c.beast] ?? -70, lean = clamp(-(f.vx || 0) * f.dir * 2.4, -16, 12) - 6; g.save(); if (back) { bloom(g, 0, y0, 84, q.c, .55); for (let i = 0; i < 12; i++) tongue(g, -46 + i * 8, y0 + 12 - Math.sin(i / 11 * Math.PI) * 14, 38 + (i * 5 % 3) * 11, 9, lean, cols, i); } else for (let i = 0; i < 8; i++) tongue(g, -36 + i * 10, y0 + 22 + (i % 3) * 11, 20 + i % 3 * 6, 6, lean, cols, i + 20); g.restore(); };

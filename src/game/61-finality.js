@@ -94,7 +94,7 @@ const finOf = (c) => {
   let beast = c.beast || "";
   for (const k of d.pw) { const q = ABILITIES[k]; if (!q) continue; if (q.elem) add(el, plainEl[q.elem] || q.elem); else if (q.ring) add(el, "light"); else if (q.magic) add(el, "magic"); else if (k == "fire") add(el, "fire"); else if (k == "ice") add(el, "ice"); else if (k == "bolt") add(el, "storm"); else if (k == "water" || k == "tide") add(el, "water"); for (const t in FINCLASS) if (q[t]) add(cls, t); if (q.kind == "beast") { add(cls, "beast", 2); beast ||= q.form.beast; } }
   if (d.el != "plain" && d.wp != "none") add(el, plainEl[d.el] || d.el, 2);
-  const aura = { torch: "fire", shadow: "shadow", bats: "shadow", cosmic: "cosmic", stars: "cosmic", holy: "light", water: "water", bolt: "storm", ice: "ice", petals: "nature", rune: "magic" }[d.fx]; if (aura) add(el, aura, d.fx == "torch" ? 2 : .6);
+  const aura = { shadow: "shadow", bats: "shadow", cosmic: "cosmic", stars: "cosmic", holy: "light", water: "water", bolt: "storm", ice: "ice", petals: "nature", rune: "magic" }[d.fx]; if (aura) add(el, aura, .6); if (torchOf(c)) add(el, "fire", 2);
   const top = (o) => Object.entries(o).sort((x, y) => y[1] - x[1])[0], e = top(el), q = top(cls), E2 = e && FINEL[e[0]] ? e[0] : "";
   // A class with its own weapon keeps its own ending
   let k = d.wp != "none" ? FINWP[d.wp] || "fists" : c.beast ? "beast" : q && q[1] >= 2 ? q[0] == "beast" ? "beast" : FINCLASS[q[0]] : E2 && E2 != "tech" && e[1] >= 1 ? E2 : "fists"; if (d.wp == "claws" && q && q[0] == "prowl") k = "hunt";

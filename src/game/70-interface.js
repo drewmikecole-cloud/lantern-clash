@@ -65,7 +65,7 @@ function hud2() {
     const px = s ? VW - HM - 104 + (1 - k) * 90 : HM + 104 - (1 - k) * 90;
     bloom(G, px, top + 74, 150, c.glow, k);
     G.translate(px, top + 78 + 124 * c.s * 2.1); G.scale(s ? -2.1 : 2.1, 2.1);
-    figure2(G, c, P.cast, T, { rim: c.glow });
+    burning(G, c, P.cast, { real: { side: 0, st: "atk", dir: 1 } }, () => figure2(G, c, P.cast, T, { rim: c.glow }));
     G.restore();
     tx2(c.su.n, s ? VW - HM - 206 : HM + 206, 178, Math.min(34, (VW - HM - 226) / (c.su.n.length * 0.78)), "#fff1d0", s ? "right" : "left", 4);
     G.restore();

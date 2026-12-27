@@ -146,7 +146,8 @@ const actor = (i, x, y, s, dir, tint = 0, p = P.idle) => {
   if (v.width != im.width || v.height != im.height) { v.width = im.width; v.height = im.height; }
   g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, v.width, v.height); g.drawImage(im, 0, 0);
   if (tint) { g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(8,5,18," + tint + ")"; g.fillRect(0, 0, v.width, v.height); }
-  G.save(); G.translate(x, y); { const m = G.getTransform(); G.setTransform(dir, 0, 0, 1, Math.round(m.e), Math.round(m.f)); } G.imageSmoothingEnabled = false; G.drawImage(v, -Math.round(AX / UP * dn), -Math.round(AY / UP * dn)); G.restore(); G.imageSmoothingEnabled = true;
+  const fire = (back) => { if (tint || !torchOf(c)) return; G.save(); G.translate(x, y); G.scale(s * dir, s); torchFx(G, c, p, back, { dir }); G.restore(); }; fire(true);
+  G.save(); G.translate(x, y); { const m = G.getTransform(); G.setTransform(dir, 0, 0, 1, Math.round(m.e), Math.round(m.f)); } G.imageSmoothingEnabled = false; G.drawImage(v, -Math.round(AX / UP * dn), -Math.round(AY / UP * dn)); G.restore(); G.imageSmoothingEnabled = true; fire(false);
   if (!tint) flames(G, x, y, 46 * s, 80 * s, c.glow, .3, false, c.fx);
 };
 // Where the pair stands, in view units
