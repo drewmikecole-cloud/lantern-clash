@@ -60,7 +60,7 @@ try {
   assert.deepEqual(lit, [true, false]); step("fire eyes sit on the drawn head");
   // Every type of every map plays, the choice is remembered, and the picker reaches them
   const types = await page.evaluate(() => { const D = LC.dev, bad = [], n = []; D.ST.forEach((m, i) => { n.push(m.types ? m.types.map((t) => t.n).join("|") : "-"); for (let v = 0; v < (m.types ? m.types.length : 1); v++) { D.mapType(i, v); LC.set("train", [0, 1], [4, 6], i); run(3); if (LC.scene != "fight") bad.push(i + "." + v); } D.mapType(i, 0); }); return { bad, n: n.join() }; });
-  assert.deepEqual(types.bad, []); assert.equal(types.n, "-,-,Normal day|Incursion,Normal night|Incursion,-,-,Normal|Incursion,Incursion|Normal day|Wasteland,Normal|Incursion,Normal day|Incursion|Wasteland,Fight night|Wasteland,-"); step("every type of every map");
+  assert.deepEqual(types.bad, []); assert.equal(types.n, "-,-,Normal day|Incursion,Normal night|Incursion,-,-,Normal|Incursion,Incursion|Normal day|Wasteland,Normal|Incursion,Normal day|Incursion|Wasteland,Fight night|Wasteland,-,-"); step("every type of every map");
   // The ground metal weapon throws on both buttons, from well outside arm's reach
   const rip = await page.evaluate(() => ["KeyF", "KeyG"].map((k) => { const D = LC.dev, n = D.NEWC(); n.moves.wp = "metalw"; LC.set("train", [0, 1], [4, 6], 0); D.quiet(true); run(130); const f = me(), o = D.A(1); f.c = D.makeFighter(D.cleanC(n), "t"); o.x = f.x + 260; let hit = 0; key(k, 1); for (let i = 0; i < 60; i++) { if (i == 3) key(k, 0); LC.tick(); if (o.st == "hit" || o.st == "fall") hit = 1; } D.quiet(false); return hit; }));
   assert.deepEqual(rip, [1, 1]); step("ground metal hits from range on Light and Heavy");
@@ -69,6 +69,9 @@ try {
   // Metalbenders stand on a slab to fly; nobody else does
   const slab = await page.evaluate(() => [{ pw: ["g_mbgird"], air: "flight" }, { air: "metal" }, { air: "flight" }].map((m) => { const D = LC.dev, n = D.NEWC(); LC.set("train", [0, 1], [4, 6], 0); D.quiet(true); run(130); const f = me(); f.c = D.makeFighter(D.cleanC({ ...n, moves: { ...n.moves, ...m } }), "t"); key("KeyW", 1); run(40); D.quiet(false); run(2); key("KeyW", 0); return !!f.flying + "," + D.rides(f.c); }));
   assert.deepEqual(slab, ["true,true", "true,true", "true,false"]); step("metal flight rides a slab");
+  // Back tentacles reach farther than fists, and each of their powers lands
+  const reach = await page.evaluate(() => ["KeyF", "KeyG", "ytflurry", "ytslam", "ytspear"].map((k) => { const D = LC.dev, n = D.NEWC(); n.moves.wp = "tentw"; LC.set("train", [0, 1], [4, 6], 0); D.quiet(true); run(130); const f = me(), o = D.A(1); f.c = D.makeFighter(D.cleanC(n), "t"); o.x = f.x + 150; let hit = 0; if (k[0] == "K") key(k, 1); else D.KINDS.spell(f, D.ABILITIES["g_" + k]); for (let i = 0; i < 70; i++) { if (i == 3 && k[0] == "K") key(k, 0); LC.tick(); if (o.st == "hit" || o.st == "fall") hit = 1; } D.quiet(false); run(2); return hit; }));
+  assert.deepEqual(reach, [1, 1, 1, 1, 1]); step("tentacles hit from range, as a weapon and as powers");
   // Your own fighters: favorites first, then A to Z, without moving the saved order
   const shelf = await page.evaluate(() => { const D = LC.dev, had = localStorage.getItem("lanternclash.custom.v1"); return { ids: D.sortTest([["zed"], ["Bo"], ["mia", 1], ["ada"], ["Kit", 1]]), had: had === localStorage.getItem("lanternclash.custom.v1"), sheet: D.mapSheetOk }; });
   assert.deepEqual(shelf, { ids: ["Kit", "mia", "ada", "Bo", "zed"], had: true, sheet: true }); step("roster order and ready-made map previews");

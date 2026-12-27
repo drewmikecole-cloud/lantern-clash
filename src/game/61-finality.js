@@ -86,7 +86,7 @@ const FINALITY = {
 // The weapon in hand decides the scene. With bare hands the class or powers decide it. The strongest element among the
 // powers colors it all and lands the last blow, so a flaming swordsman and a frozen archer never finish the same way.
 const FINEL = { fire: ["Blazing", "#ff6a1a"], ice: ["Frozen", "#a8f0ff"], storm: ["Thunder", "#5ad0ff"], water: ["Drowning", "#2f9bff"], nature: ["Wild", "#6ad84a"], shadow: ["Midnight", "#8a3aff"], light: ["Radiant", "#ffe9a0"], magic: ["Arcane", "#b06aff"], cosmic: ["Starfall", "#c04aff"], tech: ["Overclocked", "#ff5a3a"] };
-const FINWP = { sword: "cuts", great: "cuts", katana: "cuts", saber: "cuts", axe: "cuts", knife: "cuts", hammer: "crash", grower: "crash", baton: "crash", trident: "ring", spear: "ring", staff: "ring", pistol: "guns", twin: "guns", rifle: "guns", blaster: "guns", armblast: "guns", bow: "volley", boomer: "swarm", star5: "swarm", disc2: "swarm", kunai: "swarm", cards: "swarm", onecard: "swarm", shieldw: "swarm", metalw: "coffin", fireblast: "guns", firebeam: "guns", claws: "maul", webshot: "webs", webline: "webs", relic: "stones", rings: "irons", arms: "grip", shrinker: "stomp", spellbolt: "seal" };
+const FINWP = { sword: "cuts", great: "cuts", katana: "cuts", saber: "cuts", axe: "cuts", knife: "cuts", hammer: "crash", grower: "crash", baton: "crash", trident: "ring", spear: "ring", staff: "ring", pistol: "guns", twin: "guns", rifle: "guns", blaster: "guns", armblast: "guns", bow: "volley", boomer: "swarm", star5: "swarm", disc2: "swarm", kunai: "swarm", cards: "swarm", onecard: "swarm", shieldw: "swarm", metalw: "coffin", tentw: "devour", fireblast: "guns", firebeam: "guns", claws: "maul", webshot: "webs", webline: "webs", relic: "stones", rings: "irons", arms: "grip", shrinker: "stomp", spellbolt: "seal" };
 const FINCLASS = { symb: "devour", elast: "stretch", metal: "coffin", stone: "stones", brute: "grip", speed: "vortex", prowl: "hunt", feral: "maul", force: "crush", shielder: "swarm", blade: "cuts", archer: "volley" };
 const finOf = (c) => {
   const d = c.custom; if (!d) { const k = finType(c), F = FINALITY[k] || FINALITY.might; return { k, n: F.n, c: F.c, el: FINEL[k] ? k : "", old: 1 }; }
@@ -98,7 +98,7 @@ const finOf = (c) => {
   const top = (o) => Object.entries(o).sort((x, y) => y[1] - x[1])[0], e = top(el), q = top(cls), E2 = e && FINEL[e[0]] ? e[0] : "";
   // A class with its own weapon keeps its own ending
   let k = d.wp != "none" ? FINWP[d.wp] || "fists" : c.beast ? "beast" : q && q[1] >= 2 ? q[0] == "beast" ? "beast" : FINCLASS[q[0]] : E2 && E2 != "tech" && e[1] >= 1 ? E2 : "fists"; if (d.wp == "claws" && q && q[0] == "prowl") k = "hunt";
-  const old = !SCENES[k], F = old ? FINALITY[k] : SCENES[k], pc = d.pcol || {}, own = { devour: pc.symb || "#1f6a66", stretch: pc.elast || "#ff9ac0", hunt: pc.prowl || "#4ab8ff", maul: pc.feral || "#ffa62a", vortex: pc.speed || "#ffd83a", grip: pc.brute || "#5aa84a", coffin: pc.metal || MAGC }[k];
+  const old = !SCENES[k], F = old ? FINALITY[k] : SCENES[k], pc = d.pcol || {}, own = { devour: d.wp == "tentw" ? tentCol(c) : pc.symb || "#1f6a66", stretch: pc.elast || "#ff9ac0", hunt: pc.prowl || "#4ab8ff", maul: pc.feral || "#ffa62a", vortex: pc.speed || "#ffd83a", grip: pc.brute || "#5aa84a", coffin: pc.metal || MAGC }[k];
   return { k, old, el: E2, beast: beast || "wolf", c: E2 ? FINEL[E2][1] : own || (/^#(0|1|2|3|4)/.test(d.wc) || d.wp == "none" ? c.glow : d.wc), own: own || c.glow, n: old ? F.n : (E2 ? FINEL[E2][0] + " " : "") + F.n };
 };
 

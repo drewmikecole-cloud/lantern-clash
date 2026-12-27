@@ -123,6 +123,7 @@ const eyeBeam = (f, m) => {
 };
 // A swing drawn as one brushed crescent, with an ink edge and dry-brush streaks
 const slash = (f, m) => {
+  if ((armed(f, f.c.custom) || {}).wp == "tentw" && !m.sp) return; // the limbs are the swing
   const gc = m.col || f.c.glow, g = W, k = clamp((f.t - m.s + 1) / (m.a + 2), 0, 1), r = m.re * 1.1; let y = -86, a0 = -1.35, a1 = .85; if (m.la) { y = -70; a0 = 1.15; a1 = -1.8; } else if (m.y1 < 50) { y = -24; a0 = -.6; a1 = .55; }
   const hv = m.d > 60, e = lerp(a0, a1, Math.min(1, k * 1.5)), s = lerp(a0, a1, Math.max(0, k * 1.2 - .35)), th = hv ? 30 : 17;
   g.save(); g.translate(f.x, f.y + FL); g.scale(f.dir, 1); bloom(g, Math.cos(e) * r, y + Math.sin(e) * r, hv ? 44 : 28, gc, 1 - k * .7);
