@@ -64,6 +64,11 @@ try {
   // The ground metal weapon throws on both buttons, from well outside arm's reach
   const rip = await page.evaluate(() => ["KeyF", "KeyG"].map((k) => { const D = LC.dev, n = D.NEWC(); n.moves.wp = "metalw"; LC.set("train", [0, 1], [4, 6], 0); D.quiet(true); run(130); const f = me(), o = D.A(1); f.c = D.makeFighter(D.cleanC(n), "t"); o.x = f.x + 260; let hit = 0; key(k, 1); for (let i = 0; i < 60; i++) { if (i == 3) key(k, 0); LC.tick(); if (o.st == "hit" || o.st == "fall") hit = 1; } D.quiet(false); return hit; }));
   assert.deepEqual(rip, [1, 1]); step("ground metal hits from range on Light and Heavy");
+  const hot = await page.evaluate(() => ["fireblast", "firebeam"].flatMap((w) => ["KeyF", "KeyG"].map((k) => { const D = LC.dev, n = D.NEWC(); n.moves.wp = w; LC.set("train", [0, 1], [4, 6], 0); D.quiet(true); run(130); const f = me(), o = D.A(1); f.c = D.makeFighter(D.cleanC(n), "t"); o.x = f.x + 180; let hit = 0; key(k, 1); for (let i = 0; i < 60; i++) { if (i == 3) key(k, 0); LC.tick(); if (o.st == "hit" || o.st == "fall") hit = 1; } D.quiet(false); return hit; })));
+  assert.deepEqual(hot, [1, 1, 1, 1]); step("fire blast and fire beam hit on Light and Heavy");
+  // Your own fighters: favorites first, then A to Z, without moving the saved order
+  const shelf = await page.evaluate(() => { const D = LC.dev, had = localStorage.getItem("lanternclash.custom.v1"); return { ids: D.sortTest([["zed"], ["Bo"], ["mia", 1], ["ada"], ["Kit", 1]]), had: had === localStorage.getItem("lanternclash.custom.v1"), sheet: D.mapSheetOk }; });
+  assert.deepEqual(shelf, { ids: ["Kit", "mia", "ada", "Bo", "zed"], had: true, sheet: true }); step("roster order and ready-made map previews");
   // The finality follows the weapon and the powers, and every scene plays to the end
   const fins = await page.evaluate(() => {
     const D = LC.dev, n = D.NEWC(), made = (m) => D.makeFighter(D.cleanC({ ...n, moves: { ...n.moves, pw: [], fx: "none", wp: "none", ...m } }), "t"), name = (m) => D.finOf(made(m)).k + "/" + D.finOf(made(m)).el, bad = [];

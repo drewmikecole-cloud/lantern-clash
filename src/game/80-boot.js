@@ -34,7 +34,7 @@ function fit2() {
   bt.style.transformOrigin = "100% 100%";
 }
 function tick2() {
-  poll2();
+  poll2(); lazyMs = 0;
   regs = [];
   G.setTransform(PX, 0, 0, PX, 0, 0); G.imageSmoothingEnabled = false;
   $("pad").style.visibility = scene == "fight" && !paused && mode != "demo" || innerHeight > innerWidth ? "visible" : "hidden";
@@ -46,7 +46,9 @@ function tick2() {
 }
 function frame2(t) {
   requestAnimationFrame(frame2);
-  const gap = t - last;
+  // Phones report frame times in whole milliseconds, which made steps bunch up and drop. Anything near a normal
+  // refresh rate counts as exactly that rate.
+  const raw = t - last, gap = BEATS.find((v) => Math.abs(raw - v) < v * .16) || raw;
   acc = Math.min(acc + gap, 50);
   last = t;
   const from = performance.now();
@@ -80,10 +82,11 @@ function begin2(d) {
   // iPhone reports the old size for a moment after turning.
   addEventListener("orientationchange", () => [100, 400, 900].forEach((t) => setTimeout(fit2, t)));
   addEventListener("pageshow", fit2);
-  stage2(0);
+  stage2(0); loadSheet();
   requestAnimationFrame(frame2);
 }
 let last = 0, acc = 0;
+const BEATS = [1000 / 120, 1000 / 60, 1000 / 30];
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     if (scene == "fight" && mode != "demo") paused = true;
@@ -91,7 +94,7 @@ document.addEventListener("visibilitychange", () => {
   } else if (ac) ac.resume().catch(() => {
   });
 });
-window.LC = { get Photo() { return Photo; },  get dev() { return { beast: beastDraw, themed, THEMES, OPTS, RANGES, MATERIALS, PATTERNS, SLOTS2, EMSHAPES, EMSPOTS, ABILITIES, KINDS, SCHOOLS, RINGS, CONSTRUCTS, ELEMS, POWERS_E, AIRS, DASHES, GADGETS, WEAPONS, M, HUMAN, FORMS, slotsOf, mapSlot, addFit, wearFit, CINE, IRON, COATS, SUPERFX, SPELLS, magic, cast, emit, summons, SCENES, finOf, headOf: (c) => sprite(c, P.idle, 0, { side: 0, dir: 1, st: "" }).head, ST, mapType: (m, v) => { if (ST[m].types) ST[m].v = v; }, get typeFor() { return typeFor; }, finale: (q) => { phase = "over"; winner = 0; wins[0] = need; pt = 0; const l = A(1); l.hp = 0; set(l, "down"); l.y = 0; l.air = false; set(A(0), "win"); fin = { t: 0, ...(q || finOf(A(0).c)) }; return fin; }, A: (i) => A(i), hurt: (a, v, m) => hurt2(A(a), A(v), m, A(v).x, A(v).y - 70, true), perf: () => ({ draws: spriteDraws, hits: spriteHits, kept: kept.size, fx: fx.length, low: low() }), gfx: (v) => gfx = v, quiet: (v) => lag = v, key, sprite, makeFighter, cleanC, P, CH, PARTS, SPW, SPH, NEWC, COLORS, figure2, install }; }, get scene() { return scene; }, get help() { return showMoves; }, get zoom() { return kz; }, get cam() { return kt; }, get editing() { return editing; }, get list() { return CH.map((c) => c.n); }, get s() {
+window.LC = { get Photo() { return Photo; },  get dev() { return { beast: beastDraw, themed, THEMES, OPTS, RANGES, MATERIALS, PATTERNS, SLOTS2, EMSHAPES, EMSPOTS, ABILITIES, KINDS, SCHOOLS, RINGS, CONSTRUCTS, ELEMS, POWERS_E, AIRS, DASHES, GADGETS, WEAPONS, M, HUMAN, FORMS, slotsOf, mapSlot, addFit, wearFit, CINE, IRON, COATS, SUPERFX, SPELLS, magic, cast, emit, summons, go: (n) => { scene = n; T = 0; }, sortTest: (l) => { const keep = customs.splice(0, customs.length, ...l.map(([name, fav]) => ({ ...cleanC(NEWC()), name, fav: !!fav }))); install(); const o = customs.map((_, i) => CH[rosterId(BASE + 1 + i)].n); customs.splice(0, customs.length, ...keep); install(); return o; }, spr: sprite, rosterId, mapThumb, mapTotal, get mapSheetOk() { return !sheetBad; }, SCENES, finOf, headOf: (c) => sprite(c, P.idle, 0, { side: 0, dir: 1, st: "" }).head, ST, mapType: (m, v) => { if (ST[m].types) ST[m].v = v; }, get typeFor() { return typeFor; }, finale: (q) => { phase = "over"; winner = 0; wins[0] = need; pt = 0; const l = A(1); l.hp = 0; set(l, "down"); l.y = 0; l.air = false; set(A(0), "win"); fin = { t: 0, ...(q || finOf(A(0).c)) }; return fin; }, A: (i) => A(i), hurt: (a, v, m) => hurt2(A(a), A(v), m, A(v).x, A(v).y - 70, true), perf: () => ({ draws: spriteDraws, hits: spriteHits, kept: kept.size, fx: fx.length, low: low() }), gfx: (v) => gfx = v, quiet: (v) => lag = v, key, sprite, makeFighter, cleanC, P, CH, PARTS, SPW, SPH, NEWC, COLORS, figure2, install }; }, get scene() { return scene; }, get help() { return showMoves; }, get zoom() { return kz; }, get cam() { return kt; }, get editing() { return editing; }, get list() { return CH.map((c) => c.n); }, get s() {
   return { scene, teams, phase, mode, paused, winner, timer, pr: pr.length, tour, rno, wins, pick, match };
 }, tick: tick2, set(m, a, b, i = 0, rounds = 1) {
   match.rounds = rounds;

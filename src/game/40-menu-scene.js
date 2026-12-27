@@ -139,20 +139,24 @@ const embers = Array.from({ length: 26 }, () => ({ x: R(), y: R(), z: .6 + R(), 
 // One fighter, lit by the sunset. tint darkens it into a silhouette.
 const actor = (i, x, y, s, dir, tint = 0, p = P.idle) => {
   if (lag) return;
-  const c = CH[i], v = art.tmp;
+  const c = CH[i], v = art.tmp, scale = G.getTransform().d;
+  // While the camera pushes in or out the drawing for the nearer end is stretched, not repainted. Idle motion loops.
+  const move = kz > 0 && kz < 1, near = move ? restS[Math.abs(s - restS[0]) < Math.abs(s - restS[1]) ? 0 : 1] : s, ti = Math.floor((T + i * 17) % 144 / 9) * 9;
   if (!tint) flames(G, x, y, 50 * s, 122 * s * c.s, c.glow, 1.05, true, c.fx);
   G.fillStyle = "#0008"; G.beginPath(); G.ellipse(x, y + 3, 44 * s, 6 * s, 0, 0, TAU); G.fill();
-  const dn = Math.max(.2, Math.round(s * G.getTransform().d * 20) / 20), im = sprite(c, p, T + i * 17, { rim: c.glow }, dn), g = v.getContext("2d");
+  const dn = Math.max(.2, Math.round(near * scale * 20) / 20), t0 = performance.now(), im = sprite(c, p, ti, { rim: c.glow }, dn), zz = move ? s * scale / dn : 1, g = v.getContext("2d");
+  lazyMs += performance.now() - t0;
   if (v.width != im.width || v.height != im.height) { v.width = im.width; v.height = im.height; }
   g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, v.width, v.height); g.drawImage(im, 0, 0);
   if (tint) { g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(8,5,18," + tint + ")"; g.fillRect(0, 0, v.width, v.height); }
   const fire = (back) => { if (tint || !torchOf(c)) return; G.save(); G.translate(x, y); G.scale(s * dir, s); torchFx(G, c, p, back, { dir }); G.restore(); }; fire(true);
-  G.save(); G.translate(x, y); { const m = G.getTransform(); G.setTransform(dir, 0, 0, 1, Math.round(m.e), Math.round(m.f)); } G.imageSmoothingEnabled = false; G.drawImage(v, -Math.round(AX / UP * dn), -Math.round(AY / UP * dn)); G.restore(); G.imageSmoothingEnabled = true; fire(false);
+  G.save(); G.translate(x, y); { const m = G.getTransform(); G.setTransform(dir * zz, 0, 0, zz, Math.round(m.e), Math.round(m.f)); } G.imageSmoothingEnabled = false; G.drawImage(v, -Math.round(AX / UP * dn), -Math.round(AY / UP * dn)); G.restore(); G.imageSmoothingEnabled = true; fire(false);
   if (!tint) flames(G, x, y, 46 * s, 80 * s, c.glow, .3, false, c.fx);
 };
 // Where the pair stands, in view units
+let restS = [1, 1.75], still = "";
 const stage3 = () => {
-  const n = VW < 500, e = ease(kz), mid = n ? .75 : .665, half = n ? .13 : .145, Z = lerp(1, n ? 1.6 : 1.75, e), s0 = n ? .78 : 1;
+  const n = VW < 500, e = ease(kz), mid = n ? .75 : .665, half = n ? .13 : .145, Z = lerp(1, n ? 1.6 : 1.75, e), s0 = n ? .78 : 1; restS = [s0, s0 * 1.75];
   const up = (1 - ease(kt)) * 175, sw = calm ? 0 : Math.sin(T * .006) * 7 * (1 - e * .6);
   return { n, e, Z, up, sw, pan: (mid - .5) * VW * e, feet: lerp(TOPY, 366, e) + up, cx: lerp(mid, .5, e) * VW, half: half * VW * lerp(1, n ? 2.05 : 1.8, e), s: s0 * lerp(1, n ? 1.75 : 1.75, e) };
 };
@@ -161,8 +165,10 @@ const scenery = (pair, tints = [0, 0]) => {
   const c = stage3(), soft = c.e > .02;
   if (lag) return c;
   // Pushing in throws the background out of focus: draw it small, then enlarge it.
-  const res = soft ? lerp(1.4, .3, c.e) : 1.5, g = true ? art.small.getContext("2d") : G;
-  { const w = Math.ceil(VW * res), h = Math.ceil(VH * res); if (art.small.width != w || art.small.height != h) { art.small.width = w; art.small.height = h; } }
+  // The canvas keeps one size; only the part in use shrinks. With the camera at rest it is redrawn every other frame.
+  const res = soft ? lerp(PX, .3, c.e) : PX, g = art.small.getContext("2d"), sw2 = Math.ceil(VW * res), sh2 = Math.ceil(VH * res), at = [VW, c.e, c.up].join(), rest = still == at && T % 2 == 1; still = at;
+  { const w = Math.ceil(VW * PX), h = Math.ceil(VH * PX); if (art.small.width != w || art.small.height != h) { art.small.width = w; art.small.height = h; } }
+  if (!rest) {
   g.setTransform(res, 0, 0, res, 0, 0);
   g.imageSmoothingEnabled = true;
   const put = (im, k) => {
@@ -188,14 +194,15 @@ const scenery = (pair, tints = [0, 0]) => {
   g.globalCompositeOperation = "source-over";
   put(art.pier, 1);
   { const q = g.createLinearGradient(0, 0, 0, VH); q.addColorStop(0, "rgba(28,4,48,.6)"); q.addColorStop(.5, "rgba(170,20,50,.2)"); q.addColorStop(1, "rgba(24,4,30,.34)"); g.fillStyle = q; g.fillRect(0, 0, VW, VH); bloom(g, b[0], b[1], 100 * b[2], "#ff9a3a", pulse + .2); }
+  }
   G.setTransform(PX, 0, 0, PX, 0, 0); G.imageSmoothingEnabled = true; G.imageSmoothingQuality = "low";
-  if (!soft) G.drawImage(art.small, 0, 0, VW, VH);
+  if (!soft) G.drawImage(art.small, 0, 0, sw2, sh2, 0, 0, VW, VH);
   else {
     // Two gentle enlargements hide the pixels
-    const h = art.half, u = h.getContext("2d"), hw = Math.round(VW * .8), hh = Math.round(VH * .8);
+    const h = art.half, u = h.getContext("2d"), hw = Math.round(VW * .5), hh = Math.round(VH * .5);
     if (h.width != hw) { h.width = hw; h.height = hh; }
     u.imageSmoothingEnabled = true; u.imageSmoothingQuality = "low"; const o = 1.3 * c.e;
-    [[-o, -o], [o, -o], [-o, o], [o, o]].forEach((v, i) => { u.globalAlpha = 1 / (i + 1); u.drawImage(art.small, v[0] - 2, v[1] - 2, hw + 4, hh + 4); });
+    if (!rest) [[-o, -o], [o, -o], [-o, o], [o, o]].forEach((v, i) => { u.globalAlpha = 1 / (i + 1); u.drawImage(art.small, 0, 0, sw2, sh2, v[0] - 2, v[1] - 2, hw + 4, hh + 4); });
     G.drawImage(h, 0, 0, VW, VH);
   }
   if (pair && c.up < 170) {

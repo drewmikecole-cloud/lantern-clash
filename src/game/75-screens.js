@@ -21,8 +21,10 @@ const mapFor = () => { if (mapPick >= 0 && mapPick < ST.length) return mapPick; 
 const onRnd = [false, false];
 let usedRnd = false;
 const rosterLen = () => CH.length + (CH.length > BASE ? 1 : 0);
-const rosterAt = (p) => onRnd[p] ? BASE : cs[p] >= BASE && CH.length > BASE ? cs[p] + 1 : cs[p];
-const rosterGo = (p, pos) => { onRnd[p] = CH.length > BASE && pos == BASE; if (!onRnd[p]) cs[p] = CH.length > BASE && pos > BASE ? pos - 1 : pos; };
+const rosterAt = (p) => onRnd[p] ? BASE : cs[p] >= BASE && CH.length > BASE ? BASE + 1 + shelf.indexOf(cs[p] - BASE) : cs[p];
+// Which fighter stands at a place in the roster: the built-in ones, the Random tile (-1), then your own in shelf order
+const rosterId = (pos) => CH.length <= BASE || pos < BASE ? pos : pos == BASE ? -1 : BASE + shelf[pos - BASE - 1];
+const rosterGo = (p, pos) => { onRnd[p] = CH.length > BASE && pos == BASE; if (!onRnd[p]) cs[p] = rosterId(pos); };
 // Picks one of your own fighters that this side doesn't have yet
 const pickRandom = (p) => {
   const pool = CH.map((_, i) => i).filter((i) => i >= BASE && !pick[p].includes(i));
@@ -138,10 +140,10 @@ const SC = {
     const f = G.createLinearGradient(0, gy - 74, 0, VH); f.addColorStop(0, "rgba(3,16,23,0)"); f.addColorStop(.62, "rgba(3,16,23," + .85 * k + ")"); f.addColorStop(1, "rgba(3,16,23," + .96 * k + ")");
     G.fillStyle = f; G.fillRect(0, gy - 74, VW, VH);
     for (let i = from; i < Math.min(N, from + size2); i++) {
-      const id = N > CH.length ? i == BASE ? -1 : i > BASE ? i - 1 : i : i;
+      const id = rosterId(i);
       const j = i - from, x = gx + j % per * (cw + 4), hot = [0, 1].map((p) => (two || p == side) && rosterAt(p) == i && !full(p)), y = gy + (j / per | 0) * (cw + 4) - ((hot[0] || hot[1]) && rows < 2 ? 5 : 0);
       box2(x, y, cw, cw, OUT, 2);
-      if (id >= 0) { const q = Math.round(cw * PX), m = G.getTransform(); G.imageSmoothingEnabled = false; G.setTransform(1, 0, 0, 1, Math.round(m.a * x + m.e), Math.round(m.d * y + m.f)); G.drawImage(port2(id, q, q), 0, 0); G.setTransform(m); }
+      if (id >= 0) { const q = Math.round(cw * PX), m = G.getTransform(); G.imageSmoothingEnabled = false; G.setTransform(1, 0, 0, 1, Math.round(m.a * x + m.e), Math.round(m.d * y + m.f)); G.drawImage(port2(id, q, q), 0, 0); G.setTransform(m); if (id >= BASE && customs[id - BASE]?.fav) { const X = x + cw - 7, Y = y + 7, p = []; for (let v = 0; v < 10; v++) { const a = v * TAU / 10 - TAU / 4, r = v % 2 ? 2.6 : 6; p.push(X + Math.cos(a) * r, Y + Math.sin(a) * r); } shape(p, "#ffd84a", OUT, 2); } }
       else { box2(x + 1, y + 1, cw - 2, cw - 2, "#5a2a8a", 0); tx2("?", x + cw / 2, y + cw * .62, cw * .55, "#ffe04a", "center", 3); sm("Random", x + cw / 2, y + cw - 3, 12, "#fff1d0", "center", cw - 2); }
       for (const p of [0, 1]) {
         const at = pick[p].indexOf(id);
@@ -301,6 +303,7 @@ const SC = {
     sm((tour ? "Match ".concat(tour.i + 1, " of 3, ") : "") + (match.rounds > 1 && mode != "train" ? "Best of " + match.rounds + ", " : "") + ST[stI].n + (ST[stI].types ? ", " + typeOf(stI) : ""), VW / 2, 346, 16, "#fff1d0", "center");
     reg(0, 0, VW, VH, () => T = 200);
     if (ed[0].ok || ed[1].ok) T = Math.max(T, 200);
+    if (T > 36 && T < 110 && T % 18 == 0) warmScene(ST[stI].scene, T / 18 - 3);
     if (T > 130) newFight2(pick[0], pick[1]);
   },
   fight() {
@@ -333,8 +336,9 @@ const SC = {
     T++;
     const w = A(winner), me = mode != "vs" && winner == 1, champ = tour && winner == 0 && tour.i == 2;
     backdrop2(me ? "#20383d" : "#e0902a", me ? "#28444a" : "#e89d36");
-    stand2(w.id, VW / 2 + 30, 280, 1.15, 1, P.win);
-    teams[winner].m.filter((q) => q != w).forEach((q, i) => stand2(q.id, VW / 2 - 80 - i * 60, 280 - i * 18, 1.05 - i * .15, 1));
+    const near = teams[winner].m.length > 1;
+    teams[winner].m.filter((q) => q != w).forEach((q, i) => stand2(q.id, VW / 2 - 118 - i * 62, 272 - i * 14, .95 - i * .12, 1));
+    showOff(w.id, VW / 2 + (near ? 44 : 0), 280, 1.15);
     blit2();
     tx2(champ ? "Tour champion" : mode == "vs" ? "Player ".concat(winner + 1, " wins") : me ? "Defeated" : "You win", VW / 2, 44, n2() ? 27 : 36, "#fff1d0", "center", 5);
     sm(short(w.c.n, 30) + " takes the match" + (need > 1 ? " " + wins[winner] + " to " + wins[1 - winner] : ""), VW / 2, 66, 16, "#fff1d0", "center", VW - 24);

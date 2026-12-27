@@ -151,8 +151,15 @@ ST.push(
 );
 // Small preview of any map, painted once
 const mapThumbs = {};
-const mapThumb = (i, v = ST[i].v || 0) => {
-  const id = i + "_" + v; if (mapThumbs[id]) return mapThumbs[id]; const v0 = ST[i].v; if (ST[i].types) ST[i].v = v;
+// Map previews come ready made in maps.webp (scripts/thumbs.mjs draws it). Without it, or with a map it
+// doesn't know yet, the game draws them itself, one at a time.
+let mapSheet = null, sheetBad = false;
+const mapAt = (i, v) => { let n = 0; for (let k = 0; k < i; k++) n += ST[k].types ? ST[k].types.length : 1; return n + v; }, mapTotal = () => mapAt(ST.length, 0);
+const loadSheet = () => { if (mapSheet) return; mapSheet = new Image(); mapSheet.onerror = () => { sheetBad = true; }; mapSheet.onload = () => { if (mapSheet.width != 1280 || mapSheet.height != Math.ceil(mapTotal() / 4) * 180) sheetBad = true; }; mapSheet.src = "maps.webp"; };
+const mapThumb = (i, v = ST[i].v || 0, live = false) => {
+  const id = i + "_" + v; if (mapThumbs[id] && !live) return mapThumbs[id];
+  if (!live && !sheetBad) { loadSheet(); if (!mapSheet.complete || !mapSheet.naturalWidth) return waiting(320, 180); const c = document.createElement("canvas"), n = mapAt(i, v); c.width = 320; c.height = 180; c.getContext("2d").drawImage(mapSheet, n % 4 * 320, (n >> 2) * 180, 320, 180, 0, 0, 320, 180); return mapThumbs[id] = c; }
+  if (!live && lazyMs > 5) return waiting(320, 180); lazyMs += 99; const v0 = ST[i].v; if (ST[i].types) ST[i].v = v;
   const keep = bgL, was = [stI, cam, camY, T]; stage2(i); stI = i; cam = (SW - VW) / 2; camY = 0;
   const c = document.createElement("canvas"); c.width = 320; c.height = 180; const g = c.getContext("2d");
   g.scale(.5, .5); g.translate((640 - VW) / 2, 0); thumbing = true; T = 420; drawScene(g); thumbing = false;

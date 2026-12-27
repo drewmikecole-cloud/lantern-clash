@@ -218,7 +218,11 @@ const moon2 = {
 
 // ---------- Putting it on screen ----------
 let camY = 0;
-const buildScene = (s) => { const wide = [0, 1, 2].map((k) => spanK(LAYK[k])); return [s.sky, s.far, s.mid].map((fn, k) => sceneLayer(wide[k], fn, [.05, .22, .46][k], s.haze, [0, .3, 0][k])).concat(sceneLayer(SW + 260, s.floor, .5)); };
+const layerK = (s, k) => k == 3 ? sceneLayer(SW + 260, s.floor, .5) : sceneLayer(spanK(LAYK[k]), [s.sky, s.far, s.mid][k], [.05, .22, .46][k], s.haze, [0, .3, 0][k]);
+// The versus screen paints the next arena a layer at a time (warmScene), so the fight can start without a pause
+let warm = { s: null, w: 0, l: [] };
+const warmScene = (s, k) => { if (warm.s != s || warm.w != VW) warm = { s, w: VW, l: [] }; warm.l[k] ||= layerK(s, k); };
+const buildScene = (s) => { const had = warm.s == s && warm.w == VW ? warm.l : []; warm = { s: null, w: 0, l: [] }; return [0, 1, 2, 3].map((k) => had[k] || layerK(s, k)); };
 // Screen x of a layer's left edge for the current camera
 const layerX = (L, k) => Math.round((VW / 2 - L.w / 2 - (cam - (SW - VW) / 2) * k) * PX) / PX;
 let thumbing = false;

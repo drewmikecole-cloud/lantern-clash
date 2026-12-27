@@ -32,3 +32,5 @@ Static browser game. Published by GitHub Pages from `main` through `.github/work
 - Fighters and animals go through `toSprite`: a per-fighter palette, one outline, one light from the upper left. Draw them with `figure2` or `beastDraw`; a bigger figure gets more detail, not bigger pixels.
 - Bodies move by held key frames (`pose2`), not by easing between poses.
 - `over()` draws parts that sit in front of the body and gives them a cast shadow.
+
+Map previews: after adding or changing an arena, run `node scripts/thumbs.mjs` to redraw `public/maps.webp`.
