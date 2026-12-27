@@ -183,7 +183,7 @@ const casterFx = (g, f) => {
   if (f.base && f.c.disc) { const d = f.c.disc; bloom(g, x, y + 4, 50, d.c1, .7); sigil(g, x, y + 5, 42, d, .26, .95, T * .12); }
   if (f.clones > 0 && f.cloneImg) { g.save(); g.imageSmoothingEnabled = true; for (let i = 0; i < f.clones; i++) { g.save(); g.globalAlpha = .38 + .1 * Math.sin(T * .1 + i * 2); g.translate(x + (i ? 1 : -1) * (54 + Math.sin(T * .05 + i) * 8), y); g.scale(f.dir, 1); g.drawImage(f.cloneImg, -AX / UP, -AY / UP, SPW / UP, SPH / UP); g.restore(); } g.restore(); }
   const top = y - 140 * f.c.s;
-  if (f.root > 0) for (let i = 0; i < 5; i++) line(g, [x - 40 + i * 20, y + 4, x - 30 + i * 15 + Math.sin(T * .1 + i) * 6, y - 20, x - 18 + i * 9, y - 36 - i % 2 * 12], i % 2 ? "#2f7a2a" : "#7acb3a", 4);
+  if (f.root > 0 && !magic.some((e) => e.k == "mbwrap" && e.v == f)) for (let i = 0; i < 5; i++) line(g, [x - 40 + i * 20, y + 4, x - 30 + i * 15 + Math.sin(T * .1 + i) * 6, y - 20, x - 18 + i * 9, y - 36 - i % 2 * 12], i % 2 ? "#2f7a2a" : "#7acb3a", 4);
   if (f.curse > 0) for (let i = 0; i < 3; i++) mote(g, x + Math.cos(T * .08 + i * 2) * 24, top + Math.sin(T * .08 + i * 2) * 7, 4, "smoke", "#6a2aa8");
   if (f.slow > 0) { ringAt(g, x, top, 11, 11, "#ffe9a0", 2); line(g, [x, top - 8, x, top, x + Math.cos(T * .04) * 7, top + Math.sin(T * .04) * 7], "#ffe9a0", 2); }
   if (f.confuse > 0) for (let i = 0; i < 3; i++) mote(g, x + Math.cos(T * .15 + i * 2.1) * 26, top - 8 + Math.sin(T * .15 + i * 2.1) * 8, 4, "star", i % 2 ? "#ff6ad8" : "#c8fff4");

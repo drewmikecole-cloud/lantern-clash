@@ -58,14 +58,14 @@ try {
   assert.deepEqual(flame, ["legs", "", "head,arms", "legs#3060ffnone"]); step("body flames remember their parts");
   // Every type of every map plays, the choice is remembered, and the picker reaches them
   const types = await page.evaluate(() => { const D = LC.dev, bad = [], n = []; D.ST.forEach((m, i) => { n.push(m.types ? m.types.map((t) => t.n).join("|") : "-"); for (let v = 0; v < (m.types ? m.types.length : 1); v++) { D.mapType(i, v); LC.set("train", [0, 1], [4, 6], i); run(3); if (LC.scene != "fight") bad.push(i + "." + v); } D.mapType(i, 0); }); return { bad, n: n.join() }; });
-  assert.deepEqual(types.bad, []); assert.equal(types.n, "-,-,Normal day|Incursion,Normal night|Incursion,-,-,Normal|Incursion,Incursion|Normal day|Wasteland,Normal|Incursion,Normal day|Incursion,Fight night|Wasteland,-"); step("every type of every map");
+  assert.deepEqual(types.bad, []); assert.equal(types.n, "-,-,Normal day|Incursion,Normal night|Incursion,-,-,Normal|Incursion,Incursion|Normal day|Wasteland,Normal|Incursion,Normal day|Incursion|Wasteland,Fight night|Wasteland,-"); step("every type of every map");
   // The finality follows the weapon and the powers, and every scene plays to the end
   const fins = await page.evaluate(() => {
     const D = LC.dev, n = D.NEWC(), made = (m) => D.makeFighter(D.cleanC({ ...n, moves: { ...n.moves, pw: [], fx: "none", wp: "none", ...m } }), "t"), name = (m) => D.finOf(made(m)).k + "/" + D.finOf(made(m)).el, bad = [];
     D.quiet(true); for (const k of Object.keys(D.SCENES)) { LC.set("arcade", [0, 1], [4, 6], 0); run(130); const f = me(); D.finale(Object.assign({}, D.finOf(made({})), { k })); for (let i = 0; i < 262; i++) { if (i == 100 || i == 152) { D.quiet(false); run(1); D.quiet(true); } else run(1); if (!Number.isFinite(f.x + f.y)) { bad.push(k); break; } } if (Math.abs(f.y) > 1) bad.push(k + " left in the air"); } D.quiet(false);
-    return { bad, names: [name({ wp: "katana", pw: ["fire"] }), name({ wp: "bow", pw: ["ice"] }), name({ pw: ["g_ylash", "g_yspikes"] }), name({ wp: "hammer" }), name({})] };
+    return { bad, names: [name({ wp: "katana", pw: ["fire"] }), name({ wp: "bow", pw: ["ice"] }), name({ pw: ["g_ylash", "g_yspikes"] }), name({ wp: "hammer" }), name({}), name({ pw: ["g_mbgird", "g_mbwrap"] })] };
   });
-  assert.deepEqual(fins.bad, []); assert.deepEqual(fins.names, ["cuts/fire", "volley/ice", "devour/", "crash/", "fists/"]); step("finalities follow weapon and powers");
+  assert.deepEqual(fins.bad, []); assert.deepEqual(fins.names, ["cuts/fire", "volley/ice", "devour/", "crash/", "fists/", "coffin/"]); step("finalities follow weapon and powers");
 
   const box = await page.evaluate(() => { LC.set("train", [0, 1], [4, 6], 0); run(110); document.body.classList.add("touch"); dispatchEvent(new Event("resize")); run(1); return [...document.querySelectorAll("#stick,#btns button")].every((e) => { const r = e.getBoundingClientRect(); return r.width > 30 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }); });
   assert.ok(box, "touch controls are on screen");

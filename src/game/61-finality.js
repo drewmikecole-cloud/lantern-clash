@@ -87,7 +87,7 @@ const FINALITY = {
 // powers colors it all and lands the last blow, so a flaming swordsman and a frozen archer never finish the same way.
 const FINEL = { fire: ["Blazing", "#ff6a1a"], ice: ["Frozen", "#a8f0ff"], storm: ["Thunder", "#5ad0ff"], water: ["Drowning", "#2f9bff"], nature: ["Wild", "#6ad84a"], shadow: ["Midnight", "#8a3aff"], light: ["Radiant", "#ffe9a0"], magic: ["Arcane", "#b06aff"], cosmic: ["Starfall", "#c04aff"], tech: ["Overclocked", "#ff5a3a"] };
 const FINWP = { sword: "cuts", great: "cuts", katana: "cuts", saber: "cuts", axe: "cuts", knife: "cuts", hammer: "crash", grower: "crash", baton: "crash", trident: "ring", spear: "ring", staff: "ring", pistol: "guns", twin: "guns", rifle: "guns", blaster: "guns", armblast: "guns", bow: "volley", boomer: "swarm", star5: "swarm", disc2: "swarm", kunai: "swarm", cards: "swarm", onecard: "swarm", shieldw: "swarm", claws: "maul", webshot: "webs", webline: "webs", relic: "stones", rings: "irons", arms: "grip", shrinker: "stomp", spellbolt: "seal" };
-const FINCLASS = { symb: "devour", elast: "stretch", stone: "stones", brute: "grip", speed: "vortex", prowl: "hunt", feral: "maul", force: "crush", shielder: "swarm", blade: "cuts", archer: "volley" };
+const FINCLASS = { symb: "devour", elast: "stretch", metal: "coffin", stone: "stones", brute: "grip", speed: "vortex", prowl: "hunt", feral: "maul", force: "crush", shielder: "swarm", blade: "cuts", archer: "volley" };
 const finOf = (c) => {
   const d = c.custom; if (!d) { const k = finType(c), F = FINALITY[k] || FINALITY.might; return { k, n: F.n, c: F.c, el: FINEL[k] ? k : "", old: 1 }; }
   const el = {}, cls = {}, add = (o, k, v = 1) => { o[k] = (o[k] || 0) + v; }, plainEl = { lightning: "storm", wind: "storm", earth: "nature", bolt: "storm" };
@@ -98,7 +98,7 @@ const finOf = (c) => {
   const top = (o) => Object.entries(o).sort((x, y) => y[1] - x[1])[0], e = top(el), q = top(cls), E2 = e && FINEL[e[0]] ? e[0] : "";
   // A class with its own weapon keeps its own ending
   let k = d.wp != "none" ? FINWP[d.wp] || "fists" : c.beast ? "beast" : q && q[1] >= 2 ? q[0] == "beast" ? "beast" : FINCLASS[q[0]] : E2 && E2 != "tech" && e[1] >= 1 ? E2 : "fists"; if (d.wp == "claws" && q && q[0] == "prowl") k = "hunt";
-  const old = !SCENES[k], F = old ? FINALITY[k] : SCENES[k], pc = d.pcol || {}, own = { devour: pc.symb || "#1f6a66", stretch: pc.elast || "#ff9ac0", hunt: pc.prowl || "#4ab8ff", maul: pc.feral || "#ffa62a", vortex: pc.speed || "#ffd83a", grip: pc.brute || "#5aa84a" }[k];
+  const old = !SCENES[k], F = old ? FINALITY[k] : SCENES[k], pc = d.pcol || {}, own = { devour: pc.symb || "#1f6a66", stretch: pc.elast || "#ff9ac0", hunt: pc.prowl || "#4ab8ff", maul: pc.feral || "#ffa62a", vortex: pc.speed || "#ffd83a", grip: pc.brute || "#5aa84a", coffin: pc.metal || MAGC }[k];
   return { k, old, el: E2, beast: beast || "wolf", c: E2 ? FINEL[E2][1] : own || (/^#(0|1|2|3|4)/.test(d.wc) || d.wp == "none" ? c.glow : d.wc), own: own || c.glow, n: old ? F.n : (E2 ? FINEL[E2][0] + " " : "") + F.n };
 };
 
@@ -115,6 +115,12 @@ const finRun = (F, w, l, t, t0, len, n) => {
   return i;
 };
 const SCENES = {
+  // Metal: plates close around them on every side, the box folds in on itself, and a small cube is all that is left hanging there
+  coffin: { n: "Iron Coffin", lift: -96, spin: 0, shrink: 1, step: (t, w, l) => { strike(w, t < 50 ? FREADY : t < 104 ? FCAST : t < FHIT - 4 ? FUP : t < 196 ? FAIM : FEASY, .3); if (t > 56 && t < 104 && t % 8 == 0) { shake = 6; S.proj(); } if (t > 104 && t < FHIT) shake = Math.max(shake, 4 + ((t - 104) / 8 | 0)); }, draw: (g, t, q) => {
+    const c = (q.d.pcol || {}).metal2 || STEELC, k = seg(t, 104, FHIT - 2), R0 = lerp(82, 24, k * k), u = t - FHIT, y = u > 0 ? lerp(q.y, FL - 92 + Math.sin(t * .09) * 4, seg(t, FHIT, FHIT + 26)) : q.y; if (t < FHIT) { for (const n of [0, 1]) { const [hx, hy] = handOf2(q.w, n); bloom(g, hx, FL + hy, 30, q.own, .9); if (t > 50) for (let i = 0; i < 3; i++) pullLine(g, hx, FL + hy, q.x, q.y + (i - 1) * 26, q.own, i + n * 3); } fieldAt(g, q.x, q.y, 130, q.own, seg(t, 44, 60)); }
+    const n = 10; if (u < 2) for (let i = 0; i < n; i++) { const a = i * TAU / n + .3, z = seg(t, 52 + i * 4, 62 + i * 4), r = lerp(330, R0 * .72, z * z); if (z) plateAt(g, q.x + Math.cos(a) * r, q.y + Math.sin(a) * r, a + (1 - z) * 5, lerp(34, 19, k), lerp(26, 15, k), i % 2 ? c : shade2(c, -.18)); }
+    if (t > 98 && u < 2) for (let i = 0; i < 5; i++) { const a = i * 1.3 + .5; plateAt(g, q.x + Math.cos(a) * R0 * .3, q.y + Math.sin(a) * R0 * .3, a, R0 * .5, R0 * .42, i % 2 ? shade2(c, -.1) : c); }
+    if (u >= 2) { const s = 23, rot = Math.max(0, 1 - u / 40) * u * .3 + Math.sin(t * .05) * .1; g.save(); g.globalAlpha *= 1 - seg(t, FEND - 12, FEND); g.translate(q.x, y); g.rotate(rot); bloom(g, 0, 0, 40, q.own, Math.max(.2, 1 - u / 30)); box3(g, -s, -s, s * 2, s * 2, c, 2.8); for (let i = 0; i < 5; i++) line(g, [-s + 3, -s + 7 + i * 7, -s * .2, -s + 4 + i * 8, s * .4, -s + 10 + i * 6.4, s - 3, -s + 6 + i * 7.6], shade2(c, -.42), 1.7); pg(g, [-s + 3, -s + 3, 2, -s + 3, -6, -s + 12, -s + 3, -s + 14], "#a8583a", 0); g.restore(); } } },
   // Blades: runs through again and again, then stands with their back turned as every cut opens at once
   cuts: { n: "Thousand Cuts", lift: -46, spin: .02, step: (t, w, l, F) => { if (t < 56) return strike(w, t < 40 ? FREADY : COIL, .3); if (finRun(F, w, l, t, 56, 14, 6) >= 0) return; w.dir = w.x > fin.gx ? 1 : -1; strike(w, t < FHIT ? FREADY : FEASY, .25); }, draw: (g, t, q) => {
     const on = t >= FHIT ? Math.max(0, 1 - (t - FHIT) / 26) : 0; for (const [at, s, i] of q.F.cuts || []) { const a = s > 0 ? [.5, -.45, .9, -.1, .3, -.7][i % 6] : Math.PI - [.5, -.45, .9, -.1, .3, -.7][i % 6]; rake(g, q.x, q.y + (i % 3 - 1) * 14, a, 250, q.c, (t - at) / 16, 1, 0); if (t - at > 12 && t < FHIT + 26) { g.save(); g.globalAlpha *= t < FHIT ? .5 : on; line(g, [q.x - Math.cos(a) * (t < FHIT ? 60 : 260), q.y - Math.sin(a) * (t < FHIT ? 60 : 260), q.x + Math.cos(a) * (t < FHIT ? 60 : 260), q.y + Math.sin(a) * (t < FHIT ? 60 : 260)], t < FHIT ? q.c : "#ffffff", t < FHIT ? 2 : 9 * on + 1); g.restore(); } } } },
