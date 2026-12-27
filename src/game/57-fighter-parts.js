@@ -356,6 +356,12 @@ const drawHead = (g, L, t, w, f, noNeck) => {
 // ----- Body -----
 const cuff = (g, x, y, dx, dy, r, c) => { const l = Math.hypot(dx, dy) || 1, ox = -dy / l * r, oy = dx / l * r; g.lineCap = "butt"; g.strokeStyle = c; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x - ox, y - oy); g.lineTo(x + ox, y + oy); g.stroke(); };
 const BULK = { slim: .55, athletic: .95, strong: 1.2, heavy: 1.35 }, LOOSE = { jacket: 1, suit: 1, shirt: 1, plaid: 1, hoodie: 1, robe: 1, polo: 1 };
+// Where each thigh starts and how thick it is there. Hips never reach past the bottom of the torso, so the waist runs
+// straight into the legs instead of stepping out over them; only the Hips setting adds width.
+const hipAt = (L) => {
+  const [m0, wide] = BUILD[L.build], m = m0 * lerp(1, L.girth, .55) * lerp(1, L.muscle, .22), wl = wide * .5 + .5, hb = (m0 < .9 ? 8.6 : m0 > 1.3 ? 15.4 : m0 > 1.1 ? 11.8 : 10.4) * wl * lerp(1, L.girth, .95), lx = 5 * wl * lerp(1, L.hips, .8) * lerp(1, L.girth, .5);
+  const room = hb * 1.04 + .6 + Math.max(0, L.hips - 1) * 8, top = Math.min(7.6 * wl * m + 1.6, room * .84); return { lx: clamp(room - top, 1.2, lx), top };
+};
 const BUILD = { slim: [.82, .9], athletic: [1, 1], strong: [1.2, 1.16], heavy: [1.34, 1.3] };
 // ---------- Outer layer: coats and jackets over the shirt and any armor ----------
 // [hem drop below the hip as a share of the way to the floor, has sleeves]
@@ -413,7 +419,7 @@ const drawCustom = (g, c, p, t, f) => { const d = dressed(c.look); MATS = d.map;
 const bodyOf = (g, c, p, t, f) => {
   heldShield = null;
   mirrored = f.dir < 0;
-  const L = c.look, C = L.col, d0 = armed(f, c.custom), [m0, wide] = BUILD[L.build], m = m0 * lerp(1, L.girth, .55) * lerp(1, L.muscle, .22), MU = clamp(BULK[L.build] * L.muscle * (L.form == "feminine" ? .7 : 1), .1, 1.8), s = 1.1 * L.tall, T = LEGL * L.leg, A = ARML * L.armlen, N = TORL, wl = wide * .5 + .5, HB = (m0 < .9 ? 8.6 : m0 > 1.3 ? 15.4 : m0 > 1.1 ? 11.8 : 10.4) * wl * lerp(1, L.girth, .95), LX = 5 * wl * lerp(1, L.hips, .8) * lerp(1, L.girth, .5);
+  const L = c.look, C = L.col, d0 = armed(f, c.custom), [m0, wide] = BUILD[L.build], m = m0 * lerp(1, L.girth, .55) * lerp(1, L.muscle, .22), MU = clamp(BULK[L.build] * L.muscle * (L.form == "feminine" ? .7 : 1), .1, 1.8), s = 1.1 * L.tall, T = LEGL * L.leg, A = ARML * L.armlen, N = TORL, wl = wide * .5 + .5, HB = (m0 < .9 ? 8.6 : m0 > 1.3 ? 15.4 : m0 > 1.1 ? 11.8 : 10.4) * wl * lerp(1, L.girth, .95), { lx: LX, top: HT } = hipAt(L);
   g.save(); g.scale(s, s);
   // Skeleton: the same joints and pose angles as the roster
   const lg = (u, l) => [Math.sin(u) * T, Math.cos(u) * T, Math.sin(u) * T + Math.sin(l) * T, Math.cos(u) * T + Math.cos(l) * T, l], F = lg(p[5], p[6]), K = lg(p[7], p[8]);
@@ -478,19 +484,19 @@ const bodyOf = (g, c, p, t, f) => {
   const leg = (q, o, d) => {
     const r = 7.6 * wl * m, kx = o + q[0], ky = hy + q[1], bx = o + q[2], by = hy + q[3], P1 = D(C.pants, d), sk = D(C.skin, d), high = L.legs == "thigh", S1 = D(high ? C.pants : C.shoes, d), bareLeg = L.legs == "shorts" || L.legs == "loin" || L.legs == "ripped" || L.legs == "skirt" && !dress, rk = d ? L.legF : L.legN, FK = footKind(L, rk), u = (k) => [lerp(kx, bx, k), lerp(ky, by, k)], big = L.legs == "hakama" ? 3.4 : L.legs == "cargo" ? 1.6 : L.legs == "fitted" || L.legs == "armored" ? -.8 : 0;
     if (rk != "none") {
-      const R = ROBO[rk] || ROBO.mech; R(g, kx, ky, bx, by - 3, r - .6, C, d); R(g, o, hy, kx, ky, r + 1, C, d);
-      if (L.legs == "shorts" || L.legs == "ripped") tube(g, o, hy - 1, r + 2.6, lerp(o, kx, .7), lerp(hy, ky, .7), r + 2, P1, 1.4);
+      const R = ROBO[rk] || ROBO.mech; R(g, kx, ky, bx, by - 3, r - .6, C, d); R(g, o, hy, kx, ky, Math.min(r + 1, HT), C, d);
+      if (L.legs == "shorts" || L.legs == "ripped") tube(g, o, hy - 1, HT + 1, lerp(o, kx, .7), lerp(hy, ky, .7), r + 2, P1, 1.4);
       g.save(); g.translate(bx, by); g.rotate(footTurn(q[4], -5 - by)); const fz = (.9 + m * .14) * L.footz; if (rk == "beast") FEET2.claw(g, L, D(C.tail, d), fz); else if (rk == "bone") FEET2.claw(g, L, D("#efe4c8", d), fz * .9); else { footOf(g, D(rk == "energy" || rk == "crystal" ? C.glow2 : C.mech, d), "heavy", fz); if (rk == "mech" || rk == "plated") line(g, [-4, 0, 9, 1], C.glow2, 1.8); } g.restore();
       if (!d) emblemAt(g, L, "legN", lerp(o, kx, .5), lerp(hy, ky, .5), 6); else emblemAt(g, L, "legF", lerp(o, kx, .5), lerp(hy, ky, .5), 6, 1); return;
     }
     const mu = MU, loose = L.legs == "hakama" || L.legs == "ripped" ? 1 : L.legs == "cargo" || L.legs == "jeans" || L.legs == "trousers" && LOOSE[L.torso] ? 1 : 0;
-    flesh2(g, ["thigh", o, hy - 1, r + 1.6 + big * .5, kx, ky, r - .4 + big, L.legs == "shorts" || L.legs == "loin" || high ? sk : P1, mu, L.legs == "shorts" || L.legs == "loin" || high ? 0 : loose], ["calf", kx, ky, r - .2 + big, bx, by - 3, r - 1.6 + big * 1.3, bareLeg ? sk : P1, mu, bareLeg ? 0 : loose]);
-    if (L.legs == "shorts") tube(g, o, hy - 1, r + 2.6, lerp(o, kx, .82), lerp(hy, ky, .82), r + 1.4, P1, 1.4);
+    flesh2(g, ["thigh", o, hy - 1, HT + big * .4, kx, ky, r - .4 + big, L.legs == "shorts" || L.legs == "loin" || high ? sk : P1, mu, L.legs == "shorts" || L.legs == "loin" || high ? 0 : loose], ["calf", kx, ky, r - .2 + big, bx, by - 3, r - 1.6 + big * 1.3, bareLeg ? sk : P1, mu, bareLeg ? 0 : loose]);
+    if (L.legs == "shorts") tube(g, o, hy - 1, HT + 1, lerp(o, kx, .82), lerp(hy, ky, .82), r + 1.4, P1, 1.4);
     legMore(g, L, C, d, D, { o, hy, kx, ky, bx, by, r, P1, big, wind, t });
     if (!d) emblemAt(g, L, "legN", lerp(o, kx, .5), lerp(hy, ky, .5), 6); else emblemAt(g, L, "legF", lerp(o, kx, .5), lerp(hy, ky, .5), 6, 1);
     if (high) {
       const hx = lerp(o, kx, .8), hy2 = lerp(hy, ky, .8);
-      tube(g, o, hy - 4, r + 1, o + (kx - o) * .03, hy - 3, r + 1, P1, 1.2); tube(g, hx, hy2, r + .7, kx, ky, r - .6, P1, 1.6); tube(g, kx, ky, r - .6, bx, by - 3, r - 2.6, P1, 1.6);
+      tube(g, o, hy - 4, HT, o + (kx - o) * .03, hy - 3, HT, P1, 1.2); tube(g, hx, hy2, r + .7, kx, ky, r - .6, P1, 1.6); tube(g, kx, ky, r - .6, bx, by - 3, r - 2.6, P1, 1.6);
       cuff(g, lerp(o, kx, .57), lerp(hy, ky, .57), kx - o, ky - hy, r - .2, D(C.top2, d)); g.strokeStyle = D(C.top2, d); g.lineWidth = 2; g.beginPath(); g.moveTo(kx + 3, ky + 2); g.lineTo(bx + 2, by - 7); g.stroke();
     }
     if (L.legs == "jeans") { const [x, y] = u(.8); tube(g, x, y, r - 1.6, ...u(.92), r - 1.4, shade2(P1, .3)[0] == "#" ? P1 : mixHex(C.pants, "#ffffff", d ? .12 : .28), 0); }

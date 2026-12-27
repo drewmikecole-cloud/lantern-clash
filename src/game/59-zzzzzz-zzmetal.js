@@ -14,7 +14,7 @@ const METAL = {
   mbwrap: ["Iron wrap", "Bars bend around them like ribbon and hold on.", 11, 22, 360, (f) => mbmake(f, "mbwrap", 108, { step: (e, o) => { if (lostHold(e, o)) return e.life = e.t; if (e.t < 20) mbpose(e, FAIM); if (e.t == 10) { if (inFront(e, o, 0, 430) && rhit(e, o, 26, { kb: 0 }) === true) { e.v = o; o.root = 92; } else e.life = 28; } if (e.v) { if (e.t % 10 == 0) drain(o, 4); if (o.root <= 0) e.life = Math.min(e.life, e.t + 6); } } })],
   mbwall: ["Steel wall", "Plates stand up in front of you and stop everything. Then they charge.", 7, 14, 420, (f) => mbmake(f, "mbwall", 190, { x: clamp(f.x + f.dir * 66, 40, SW - 40), step: (e, o) => { if (e.t < 14) mbpose(e, FUP); const go = e.t > 130; if (go) { if (e.t == 131) { S.proj(); shake = 7; } e.x += e.dir * 15; if (e.x < -60 || e.x > SW + 60) e.life = e.t; } for (let i = pr.length - 1; i >= 0; i--) if (pr[i].s != e.side && !pr[i].su && Math.abs(pr[i].x - e.x) < 24 + pr[i].r && pr[i].y > -150) { burst2(pr[i].x, pr[i].y, e.mc, 20); pr.splice(i, 1); } if (e.t < 6 || o.y < -140) return; const d = o.x - e.x; if (go) { if (!e.hit && Math.abs(d) < 40) { e.hit = rhit(e, o, 66, { kb: 15 }); shake = 10; } } else if (Math.abs(d) < 30) o.x = clamp(e.x + (d * e.dir > 0 ? 30 : -30) * e.dir, 24, SW - 24); } })],
   mbrebar: ["Rebar field", "Steel rods burst up through the floor in a running line.", 10, 24, 210, (f) => mbmake(f, "mbrebar", 62, { x: f.x, step: (e, o) => { if (e.t < 16) mbpose(e, e.t < 8 ? FDOWN : FUP); if (e.t % 6 == 0 && e.t < 34) shake = Math.max(shake, 4); const u = 50 + (e.t - 8) * 12; if (!e.hit && e.t > 8 && e.t < 46 && !o.air && Math.abs((o.x - e.x) * e.dir - u) < 32) e.hit = rhit(e, o, 78, { la: -12, kb: 3 }); } })],
-  mbfloat: ["Magnetic flight", "Ride the field: jump, then hold Up to fly for a while.", 8, 10, 600, (f) => { transform(f, { fly: true, glow: magC(f), time: 480 }); mbmake(f, "mbfloat", 40); }]
+  mbfloat: ["Magnetic flight", "Tear up a slab of steel and ride it: jump, then hold Up to fly for a while.", 8, 10, 600, (f) => { transform(f, { fly: true, glow: magC(f), gear: "slab", time: 480 }); mbmake(f, "mbfloat", 40); }]
 };
 for (const id in METAL) { const [n, t, s, r, cd, go] = METAL[id]; GADGETS[id] = METAL[id]; SPELLS["g_" + id] = { n, t, s, r, cd, go, gad: true }; ABILITIES["g_" + id] = { n, t, kind: "spell", spell: "g_" + id, gad: true, metal: 1 }; }
 
@@ -96,4 +96,27 @@ GFX.mbrip = (g, e) => {
   if (e.hit) { const back = -d * u * 3.4; g.save(); g.globalAlpha *= 1 - u / 13; if (e.y < -8 || e.big) blastAt(g, e.x, y, u, c, e.big ? 56 : 28); piece(e.x + back, Math.min(FL - 8, y - u * 4 + u * u * .7), a - u * .3 * d); g.restore(); return; }
   if (t <= e.rise) { for (const n of [0, 1]) { const [hx, hy] = handOf2(e.f, n); pullLine(g, hx, FL + hy, e.x0, y, c, n + e.i); } } else if (!low()) for (let i = 1; i < (e.big ? 4 : 3); i++) { g.save(); g.globalAlpha *= .34 - i * .09; piece(e.x - (e.vx || 0) * i * 1.2, y - (e.vy || 0) * i * 1.2, a - i * .3 * d); g.restore(); }
   bloom(g, e.x || e.x0, y, e.big ? 50 : 24, c, .55); piece(e.x || e.x0, y, a);
+};
+
+// ---------- Flying metal, the aura ----------
+// Scrap circles the fighter, behind and in front, and a pulse goes out through it on a steady beat.
+const pulseC = (c) => ((c.custom || {}).pcol || {}).pulse || MAGC, BEAT = 66;
+const metalRing = (g, c, front) => {
+  const mc = ((c.custom || {}).pcol || {}).metal2 || STEELC, pc = pulseC(c), s = (c.look ? 1.1 * (c.look.tall || 1) : c.s || 1), u = T % BEAT, kick = Math.max(0, 1 - Math.abs(u - 9) / 9) * 13, n = low() ? 7 : 11; g.save(); g.scale(s, s);
+  if (!front) { if (u < 46) { const k = u / 46; for (const [r, w, v] of [[0, 6, pc], [-9, 2.4, "#ffffff"]]) if (u * 2.1 + r > 4) ringAt(g, 0, -62, 12 + u * 2.1 + r, 12 + u * 1.75 + r, v, Math.max(.3, w * (1 - k))); } bloom(g, 0, -62, 74, pc, .28 + .5 * Math.max(0, 1 - u / 20)); }
+  else if (u < 40) ringAt(g, 0, 2, 16 + u * 1.9, 4 + u * .42, pc, Math.max(.3, 4 * (1 - u / 40)));
+  for (let i = 0; i < n; i++) { const a = i * TAU / n * 2 + T * (.026 + i % 3 * .006), z = Math.sin(a); if (z > 0 != front) continue; const r = 46 + i % 3 * 11 + kick, x = Math.cos(a) * r, y = -16 - (i * .618 % 1) * 98 + z * 8 + Math.sin(T * .06 + i * 2) * 4, q = [0, 1, 2, 4][i % 4]; if (kick > 5) bloom(g, x, y, 15, pc, .7); scrapAt(g, q, x, y, T * .035 * (i % 2 ? 1 : -1) + i, (q ? .43 : .3) * (1 + z * .16), i % 3 ? mc : shade2(mc, -.2)); }
+  g.restore();
+};
+AURAFX.metal = () => { };
+// ---------- Riding a slab ----------
+// Anyone who bends metal stands on a piece of it to fly, unless they picked some other way through the air
+const metalRider = (c) => { const d = c.custom; if (!d || c.beast) return false; if (c.gear == "slab" || d.air == "metal") return true; return (!d.air || ["none", "flight", "levitate"].includes(d.air)) && (d.fx == "metal" || d.wp == "metalw" || heavyWp(d) == "metalw" || d.pw.some((k) => ABILITIES[k] && ABILITIES[k].metal)); };
+P.slab = [.1, -.75, -.25, 1.05, 1.75, .62, -.16, -.62, -.72];
+const slabAt = (g, c, f) => {
+  const d = c.custom || {}, mc = d.wp == "metalw" ? d.wc : (d.pcol || {}).metal2 || STEELC, pc = (d.pcol || {}).metal || pulseC(c), s = c.look ? 1.1 * (c.look.tall || 1) : 1, tilt = clamp((f.vx || 0) * (f.dir || 1) * .025, -.2, .2), lo = shade2(mc, -.42), hi = mixHex(mc, "#ffffff", .5); g.save(); g.scale(s, s);
+  // The field holding it up, then the slab: a torn floor plate with girders still bolted underneath
+  for (let i = 0; i < 3; i++) { const k = (T * .03 + i / 3) % 1; ringAt(g, 0, 18 + k * 34, 38 * (1 - k * .55), 9 * (1 - k * .5), i % 2 ? "#ffffff" : pc, 3.4 * (1 - k) + .3); } bloom(g, 0, 16, 52, pc, .75);
+  g.translate(0, .5 + Math.sin(T * .1)); g.rotate(tilt); girderAt(g, -9, 13, .05, 58, 5, shade2(mc, -.22)); girderAt(g, 17, 15, -.5, 30, 4, shade2(mc, -.3)); pg(g, [-46, 1, -38, -3, 34, -3, 48, 0, 42, 7, 27, 9, 20, 14, 4, 10, -12, 13, -22, 9, -40, 8], mc, 2.4); pg(g, [-44, 1, -37, -2.4, 34, -2.4, 45, .4, 30, 1.6, -30, 2], hi, 0); pg(g, [-39, 7.4, -22, 8.4, -12, 12, 4, 9.4, 20, 13, 27, 8.4, 41, 6.4, 38, 4.6, -36, 5], lo, 0); for (const x of [-34, -14, 8, 29]) { dot(g, x, 3.4, 2, lo); dot(g, x - .5, 3, 1, hi); } pg(g, [12, -2.4, 23, -2.4, 19, 3], "#a8583a", 0);
+  for (let i = 0; i < 4; i++) { const k = (T * .02 + i / 4) % 1; pg(g, [-30 + i * 20, 16 + k * 40, -26 + i * 20, 14 + k * 40, -24 + i * 20, 19 + k * 40], i % 2 ? mc : lo, 1.1); } g.restore();
 };

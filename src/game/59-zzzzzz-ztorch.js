@@ -13,30 +13,55 @@ const torchOf = (c) => { const L = c.look; return L && L.burn && L.burn.length ?
 // Knocked down or flipping: the limbs turn with the body, the flames still rise
 const turnLimbs = (b, rot, air) => { const z = 48 * b.s, dy = -z + Math.min(1, Math.abs(rot) / 1.5) * (air ? 0 : 34) * b.s, C = Math.cos(rot), S = Math.sin(rot), t = ([x, y]) => [x * C - (y + z) * S, dy + x * S + (y + z) * C]; for (const k of ["head", "hip", "neck"]) b[k] = t(b[k]); for (const k of ["near", "far", "legN", "legF"]) b[k] = b[k].map(t); return b; };
 const limbsOf = (c, p) => {
-  const j = jointsOf(c, p), s = j.s, n = reachLen(c) * s, L = c.look || {}, T0 = LEGL * (L.leg || 1) * s, down = Math.max(Math.cos(p[5]) + Math.cos(p[6]), Math.cos(p[7]) + Math.cos(p[8])), hy = -down * T0 - 5 * s, lx = (L.build ? 5 * (BUILD[L.build][1] * .5 + .5) * lerp(1, L.hips ?? 1, .8) * lerp(1, L.girth || 1, .5) : 5) * s;
+  const j = jointsOf(c, p), s = j.s, n = reachLen(c) * s, L = c.look || {}, T0 = LEGL * (L.leg || 1) * s, down = Math.max(Math.cos(p[5]) + Math.cos(p[6]), Math.cos(p[7]) + Math.cos(p[8])), hy = -down * T0 - 5 * s, lx = (L.build ? hipAt(L).lx : 5) * s;
   const run = (x, y, a, b, l) => [[x, y], [x + Math.sin(a) * l, y + Math.cos(a) * l], [x + (Math.sin(a) + Math.sin(b)) * l, y + (Math.cos(a) + Math.cos(b)) * l]];
   return { s, r: j.r, head: [j.head[0] + 3.5 * s, j.head[1] - 12 * s], near: run(...j.near, p[1], p[2], n), far: run(...j.far, p[3], p[4], n), hip: [0, hy], neck: j.neck, legN: run(-lx, hy, p[7], p[8], T0), legF: run(lx, hy, p[5], p[6], T0) };
 };
 const FIRESET = new Map(), fireSet = (c) => { let v = FIRESET.get(c); if (!v) FIRESET.set(c, v = parseInt(c.slice(1, 3), 16) >= parseInt(c.slice(5, 7), 16) ? [shade2(c, -.48), c, mixHex(c, "#ffc83a", .62), "#fff3b8"] : [shade2(c, -.48), c, mixHex(c, "#c8f4ff", .55), "#f4fdff"]); return v; };
 // One upright tongue of flame in three hard-edged colors
 const tongue = (g, x, y, h, w, lean, cols, i) => { const t = Math.floor(T / 3), f = .72 + .28 * Math.sin(t * 1.9 + i * 2.3), H = h * f, X = x + lean + Math.sin(t * 1.3 + i) * w * .5; for (const [k, c] of [[1, cols[1]], [.68, cols[2]], [.34, cols[3]]]) { g.fillStyle = c; g.beginPath(); g.moveTo(x - w * k, y + w * .3); g.quadraticCurveTo(x - w * k * 1.1, y - H * k * .45, lerp(x, X, k), y - H * k); g.quadraticCurveTo(x + w * k * 1.1, y - H * k * .4, x + w * k, y + w * .3); g.fill(); } };
-// Tongues licking up off a limb
-const burnLimb = (g, pts, r, cols, lean, seed, from = 0, N = 6) => { const at = (k) => { const n = (pts.length - 1) * k, i = Math.min(pts.length - 2, Math.floor(n)); return [lerp(pts[i][0], pts[i + 1][0], n - i), lerp(pts[i][1], pts[i + 1][1], n - i)]; }; for (let i = 0; i <= N; i++) { const [x, y] = at(lerp(from, 1, i / N)), q = i % 2 ? 1 : -1; tongue(g, x + q * r * .75, y, r * (2.2 + (i % 3) * .7), r * .72, lean * (.6 + i * .06), cols, seed + i); } };
-// The fighter's own sprite turned to living fire, whole or only inside the chosen parts
-let emberL = null;
-const emberBody = (g, c, p, f, b, on, cols) => {
-  const m = g.getTransform(), sx = Math.hypot(m.a, m.b), sy = Math.hypot(m.c, m.d); if (sy < .1 || sy > 3) return; const d = clamp(Math.round(sy * 20) / 20, .2, 3), v = sprite(c, p, T, f, d), w = v.width, h = v.height; emberL ||= document.createElement("canvas"); if (emberL.width != w || emberL.height != h) { emberL.width = w; emberL.height = h; }
-  const q = emberL.getContext("2d"), ox = Math.round(AX / UP * d), oy = Math.round(AY / UP * d), k = b.s * d, t = Math.floor(T / 3); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "source-over"; q.globalAlpha = 1; q.clearRect(0, 0, w, h);
-  if (on.length < 4) {
-    q.lineCap = q.lineJoin = "round"; q.strokeStyle = q.fillStyle = "#fff"; const run = (pts, z, from = 0) => { q.lineWidth = z * k; q.beginPath(); pts.forEach(([x, y], i) => { if (!i && from) { x = lerp(x, pts[1][0], from); y = lerp(y, pts[1][1], from); } q.lineTo(ox + x * d, oy + y * d); }); q.stroke(); }, fat = b.r / b.s / 5.6;
-    if (on.includes("arms")) { run(b.near, 21 * fat); run(b.far, 21 * fat); } if (on.includes("legs")) { run(b.legN, 25 * fat, .16); run(b.legF, 25 * fat, .16); }
-    if (on.includes("body")) run([[b.hip[0], b.hip[1] - 2 * b.s], [b.neck[0], b.neck[1] + 5 * b.s]], 33 * fat); if (on.includes("head")) { q.beginPath(); q.arc(ox + (b.head[0] - 2 * b.s) * d, oy + (b.head[1] - 4 * b.s) * d, 23 * k, 0, TAU); q.fill(); }
-    q.globalCompositeOperation = "source-in";
+// Fire grown from the drawing itself. Every burning pixel is fuel: flames climb from whatever outline is there (hair,
+// shoulders, fists, boots), sway as they rise and thin out to nothing, so they follow any pose, outfit or haircut.
+let NOISE = null;
+const noiseTile = () => { const rn = rng(77), n = 32, L = Array.from({ length: n * n }, () => rn()), o = NOISE = new Float32Array(65536), ez = (v) => v * v * (3 - 2 * v); for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const i = x >> 3, j = y >> 3, u = ez((x & 7) / 8), v = ez((y & 7) / 8), q = (a, b) => L[((j + b) % n) * n + (i + a) % n]; o[y << 8 | x] = lerp(lerp(q(0, 0), q(1, 0), u), lerp(q(0, 1), q(1, 1), u), v); } };
+const nz = (u, v) => NOISE[(v & 255) << 8 | u & 255];
+/* q: context holding the art, w x h with room above it. d: pixels per unit. head: [x, y, radius] burns taller, or null.
+   keepHead: a face to leave clear when the head itself isn't burning. own: leave the art's own colors alone. */
+const ignite = (q, w, h, d, t, { cols, lean = 0, head, keepHead, own, seed = 0 }) => {
+  if (!NOISE) noiseTile(); const im = q.getImageData(0, 0, w, h), px = im.data, n = w * h, D = new Uint8Array(n), hot = new Uint8Array(n), k = PX / d, C = cols.map((c) => [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) / 17) * 17)), base = 25 * d, most = Math.ceil(base * 2.7);
+  const put = (i, c, a = 255) => { px[i] = C[c][0]; px[i + 1] = C[c][1]; px[i + 2] = C[c][2]; px[i + 3] = a; }, hr = head ? head[2] ** 2 : 0, kr = keepHead ? keepHead[2] ** 2 : 0;
+  // How far below each empty pixel the fuel is
+  for (let x = 0; x < w; x++) { let last = -1, tag = 0; for (let y = h - 1; y >= 0; y--) { const i = y * w + x; if (px[i * 4 + 3] > 100) { last = y; tag = head && (x - head[0]) ** 2 + (y - head[1]) ** 2 < hr ? 2 : 1; D[i] = 0; } else D[i] = last < 0 ? 255 : Math.min(255, last - y); hot[i] = tag; } }
+  for (let y = 0; y < h; y++) for (let x = 6; x < w - 6; x++) {
+    const i = y * w + x, j = i * 4;
+    if (!D[i] && hot[i]) {
+      // The body: its own light and shade, seen through fire running up it
+      const L = (px[j] * .3 + px[j + 1] * .59 + px[j + 2] * .11) / 255, up = nz(x * 2.3 * k + seed, (y * .8 * k + t * 4.2) | 0), v = hot[i] == 2 ? L * .95 + up * .42 : L * .74 + up * .62 + (y && D[i - w] ? .16 : 0);
+      if (own) { if (up < .8) px[j + 3] = 0; else put(j, up > .9 ? 3 : 2); } else put(j, v < .3 ? 0 : v < .66 ? 1 : v < .98 ? 2 : 3); continue;
+    }
+    const near = Math.min(D[i], D[i - 1] + 1, D[i + 1] + 1, D[i - 2] + 3, D[i + 2] + 3, D[i - 3] + 5, D[i + 3] + 5, D[i - 6] + 9, D[i + 6] + 9, x > 9 ? D[i - 10] + 15 : 255, x < w - 10 ? D[i + 10] + 15 : 255); if (near > most) continue; if (keepHead && (x - keepHead[0]) ** 2 + (y - keepHead[1]) ** 2 < kr) continue;
+    const sway = (nz(x * .9 * k + seed, (y * 1.1 * k + t * 5) | 0) - .5) * Math.min(near, 15 * d) * 1.15 + lean * near / base * d * .5, X = clamp(Math.round(x + sway), 2, w - 3), I = y * w + X, dd = Math.min(D[I], D[I - 1] + 1, D[I + 1] + 1, D[I - 2] + 3, D[I + 2] + 3) + Math.abs(X - x) * 1.25;
+    const tall = base * (.2 + 1.55 * nz(X * 1.9 * k + seed, (t * 3.1 + 90) | 0) ** 1.7) * ((hot[I] || hot[i]) == 2 ? 1.5 : 1), v = 1 - dd / tall + (nz(x * 1.7 * k, (y * 1.3 * k + t * 7.5) | 0) - .5) * .5 * Math.min(1, dd / (6 * d));
+    if (v > .04) put(j, dd < 1.4 ? 3 : v > .6 ? 2 : v > .24 ? 1 : 0);
   }
-  q.drawImage(v, 0, 0); q.globalCompositeOperation = "source-atop"; q.globalAlpha = .66; q.fillStyle = cols[1]; q.fillRect(0, 0, w, h);
-  // Molten patches climb the body
-  for (const [n, v2, z, a, sp] of [[30, cols[2], 11, .8, 1.5], [22, cols[3], 5.5, .85, 2.1], [14, cols[0], 5, .55, 1.1]]) { q.fillStyle = v2; q.globalAlpha = a; for (let i = 0; i < n; i++) { const y = h - ((i * 61.8 + t * sp * 3) % 100) / 100 * h, x = ox + Math.sin(i * 12.9 + n) * w * .24 + Math.sin(t * .4 + i) * 3, r = z * d * (.6 + (i % 4) * .2); q.beginPath(); q.moveTo(x, y - r * 2.1); q.quadraticCurveTo(x + r * 1.1, y - r * .2, x + r * .6, y + r * .7); q.quadraticCurveTo(x, y + r * 1.3, x - r * .6, y + r * .7); q.quadraticCurveTo(x - r * 1.1, y - r * .2, x, y - r * 2.1); q.fill(); } }
-  g.save(); g.imageSmoothingEnabled = false; const thin = sx / sy; g.setTransform(Math.sign(m.a) * (Math.abs(thin - 1) < .06 ? 1 : thin), 0, 0, 1, Math.round(m.e), Math.round(m.f)); g.drawImage(emberL, -ox, -oy); g.restore(); return { v, ox, oy };
+  q.putImageData(im, 0, 0);
+};
+// The fighter's sprite, whole or only the chosen parts, set alight. Held for three steps like any other drawing.
+const lit = new WeakMap(); let partL = null;
+const emberBody = (g, c, p, f, b, on, cols, lean) => {
+  const m = g.getTransform(), sx = Math.hypot(m.a, m.b), sy = Math.hypot(m.c, m.d); if (sy < .1 || sy > 3) return; const d = clamp(Math.round(sy * 20) / 20, .2, 3), v = sprite(c, p, T, f, d), w = v.width, pad = Math.ceil(44 * d), h = v.height + pad, t = Math.floor(T / (low() ? 5 : 3)), ox = Math.round(AX / UP * d), oy = Math.round(AY / UP * d) + pad, all = on.length > 3, hide = (magic.find((e) => e.hide && e.f == f) || {}).hide || "";
+  let e = lit.get(c); if (!e) { const o = document.createElement("canvas"); lit.set(c, e = { o, q: o.getContext("2d", { willReadFrequently: true }), id: "" }); } const id = [v.sid, t, d, on, cols[1], Math.round(lean / 3)].join();
+  if (e.id != id) {
+    e.id = id; const q = e.q, k = b.s * d; if (e.o.width != w || e.o.height != h) { e.o.width = w; e.o.height = h; } q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "source-over"; q.clearRect(0, 0, w, h); const head = [ox + b.head[0] * d, oy + (b.head[1] - 3 * b.s) * d, 24 * k * (c.look ? c.look.head || 1 : 1)];
+    if (!all) {
+      q.lineCap = q.lineJoin = "round"; q.strokeStyle = q.fillStyle = "#fff"; const run = (pts, z, from = 0) => { q.lineWidth = z * k; q.beginPath(); pts.forEach(([x, y], i) => { if (!i && from) { x = lerp(x, pts[1][0], from); y = lerp(y, pts[1][1], from); } q.lineTo(ox + x * d, oy + y * d); }); q.stroke(); }, fat = b.r / b.s / 5.6;
+      if (on.includes("arms")) { run(b.near, 21 * fat); run(b.far, 21 * fat); } if (on.includes("legs")) { run(b.legN, 25 * fat, .16); run(b.legF, 25 * fat, .16); }
+      if (on.includes("body")) run([[b.hip[0], b.hip[1] - 2 * b.s], [b.neck[0], b.neck[1] + 5 * b.s]], 33 * fat); if (on.includes("head")) { q.beginPath(); q.arc(head[0] - 2 * k, head[1], head[2], 0, TAU); q.fill(); }
+      q.globalCompositeOperation = "source-in";
+    }
+    q.drawImage(v, 0, pad); q.globalCompositeOperation = "source-over"; const burns = on.includes("head") && !hide.includes("h"); ignite(q, w, h, d, t, { cols, lean, head: burns ? head : null, keepHead: burns ? null : [head[0], head[1] + 2 * k, head[2] * .72], seed: (sheets.get(c) || 0) * 31 & 255 });
+  }
+  g.save(); g.imageSmoothingEnabled = false; const thin = sx / sy; g.setTransform(Math.sign(m.a) * (Math.abs(thin - 1) < .06 ? 1 : thin), 0, 0, 1, Math.round(m.e), Math.round(m.f)); g.drawImage(e.o, -ox, -oy); g.restore(); return { v, ox, oy: oy - pad };
 };
 // Eyes of white fire, set exactly where this drawing put the head and to the eye settings chosen in the creator
 const emberEyes = (g, at, cols) => {
@@ -49,29 +74,25 @@ const emberEyes = (g, at, cols) => {
 };
 // Called in the fighter's own space, once behind the sprite and once in front
 const torchFx = (g, c, p, back, f = {}, src = c) => {
-  const q = torchOf(c); if (!q || c.beast) return; const st = (f.real || {}).st ?? "", rest3 = c.look && (!st || st == "idle" || st == "walk"), b = limbsOf(c, rest3 ? p.map((v, i) => v - (i == 1 ? .42 : i == 2 ? .62 : 0)) : p), rot = Math.round(((f.real || {}).rot || 0) / .2) * .2, cols = fireSet(q.c), has = (k) => q.on.includes(k), hide = f.hide || "", lean = -4 + clamp(-(f.vx || 0) * (f.dir || 1) * 2.4, -16, 12), r = b.r * 1.25, all = q.on.length == 4;
+  const q = torchOf(c); if (!q || c.beast) return; const st = (f.real || {}).st ?? "", rest3 = c.look && (!st || st == "idle" || st == "walk"), b = limbsOf(c, rest3 ? p.map((v, i) => v - (i == 1 ? .42 : i == 2 ? .62 : 0)) : p), rot = Math.round(((f.real || {}).rot || 0) / .2) * .2, cols = fireSet(q.c), has = (k) => q.on.includes(k), hide = f.hide || "", lean = -4 + clamp(-(f.vx || 0) * (f.dir || 1) * 2.4, -16, 12), all = q.on.length == 4;
   if (rot) turnLimbs(b, rot, f.real.air); g.save();
-  if (back) {
-    bloom(g, 0, (b.hip[1] + b.neck[1]) / 2, all ? 92 * b.s : 52 * b.s, q.c, .55);
-    if (has("body")) for (let i = 0; i < 7; i++) tongue(g, lerp(b.hip[0], b.neck[0], i / 6) + (i % 2 ? 15 : -16) * b.s, lerp(b.hip[1], b.neck[1], i / 6) + 6, (34 + i % 3 * 7) * b.s, 9 * b.s, lean * 1.6, cols, i);
-    if (has("head") && !hide.includes("h")) for (let i = 0; i < 8; i++) tongue(g, b.head[0] - (15 - i * 4) * b.s, b.head[1] + (4 - Math.sin(i / 7 * Math.PI) * 12) * b.s, (36 + (i % 3) * 10) * b.s, 8 * b.s, lean * 1.6, cols, i + 30);
-    if (has("arms")) { if (!hide.includes("f")) burnLimb(g, b.far, r * 1.25, cols, lean, 11, .1); if (!hide.includes("n")) burnLimb(g, b.near, r * 1.25, cols, lean, 15, .1); }
-    if (has("legs")) { burnLimb(g, b.legF, r * 1.35, cols, lean, 21, .1); burnLimb(g, b.legN, r * 1.35, cols, lean, 41, .1); }
-    g.restore(); return;
-  }
-  const drawn = emberBody(g, src, p, f.real || { side: 0, st: "", dir: f.dir || 1 }, b, q.on, cols);
-  if (has("legs")) { burnLimb(g, b.legF, r * .8, cols, lean, 25, .3, 4); burnLimb(g, b.legN, r * .8, cols, lean, 45, .3, 4); }
-  if (has("body")) for (let i = 0; i < 4; i++) tongue(g, lerp(b.hip[0], b.neck[0], i / 3) + (i % 2 ? 9 : -9) * b.s, lerp(b.hip[1], b.neck[1], i / 3) + 5, 17 * b.s, 5 * b.s, lean, cols, i + 50);
-  // Hair of fire, and burning eyes in a face that still reads
-  if (has("head") && !hide.includes("h")) { const [x, y] = b.head, z = b.s * (c.look ? c.look.head || 1 : 1); for (let i = 0; i < 8; i++) tongue(g, x + (i * 3.9 - 17) * z, y - (5 + Math.sin(i / 7 * Math.PI) * 8) * z, (25 + (i * 5 % 3) * 8) * z, 5.8 * z, lean * 1.4, cols, i + 60); }
-  if (has("arms")) { if (!hide.includes("n")) burnLimb(g, b.near, r * .8, cols, lean, 1, .2, 4); if (!hide.includes("f")) burnLimb(g, [b.far[1], b.far[2]], r * .8, cols, lean, 5, .4, 2); }
-  if (has("head")) emberEyes(g, drawn, cols);
+  if (back) { bloom(g, 0, (b.hip[1] + b.neck[1]) / 2, all ? 96 * b.s : 54 * b.s, q.c, .5 + .08 * Math.sin(T * .3)); g.restore(); return; }
+  const drawn = emberBody(g, src, p, f.real || { side: 0, st: "", dir: f.dir || 1 }, b, q.on, cols, lean);
+  if (has("head") && !hide.includes("h")) emberEyes(g, drawn, cols);
   // Embers drift up and away
-  const a0 = g.globalAlpha; for (let i = 0; i < 12; i++) { const k = (T * (.011 + i % 4 * .003) + i * .377) % 1, z = 2 + (i % 3); g.globalAlpha = a0 * (1 - k); g.fillStyle = i % 3 ? cols[2] : q.c; g.fillRect(Math.sin(i * 5.3 + k * 4) * 46 * b.s, -120 * b.s * (.2 + k * 1.1), z, z); }
+  const a0 = g.globalAlpha; for (let i = 0; i < 12; i++) { const k = (T * (.011 + i % 4 * .003) + i * .377) % 1, z = 2 + (i % 3); g.globalAlpha = a0 * (1 - k); g.fillStyle = i % 3 ? cols[2] : q.c; const y0 = all || has("body") ? -70 : has("head") ? b.head[1] / b.s : has("arms") ? -76 : -24; g.fillRect((Math.sin(i * 5.3) * 26 + Math.sin(T * .07 + i) * 7) * b.s, (y0 + Math.cos(i * 3.1) * (all ? 44 : 16) - k * 74) * b.s, z, z); }
   g.restore();
 };
 // Draws a figure with its fire, for every screen that shows one
-const burning = (g, c, p, how, draw, src = c) => { const on = torchOf(c); if (on) torchFx(g, c, p, true, how); draw(); if (on) torchFx(g, c, p, false, how, src); };
-// Animal shapes keep burning too: tongues along the back, whatever the animal
-const SPINE = { bear: -92, wolf: -64, hawk: -66, gorilla: -104, panther: -64, bull: -90 };
-const beastFire = (g, f, back) => { const q = torchOf(f.c); if (!q) return; const cols = fireSet(q.c), y0 = SPINE[f.c.beast] ?? -70, lean = clamp(-(f.vx || 0) * f.dir * 2.4, -16, 12) - 6; g.save(); if (back) { bloom(g, 0, y0, 84, q.c, .55); for (let i = 0; i < 12; i++) tongue(g, -46 + i * 8, y0 + 12 - Math.sin(i / 11 * Math.PI) * 14, 38 + (i * 5 % 3) * 11, 9, lean, cols, i); } else for (let i = 0; i < 8; i++) tongue(g, -36 + i * 10, y0 + 22 + (i % 3) * 11, 20 + i % 3 * 6, 6, lean, cols, i + 20); g.restore(); };
+const burning = (g, c, p, how, draw, src = c) => {
+  const on = torchOf(c), f = how.real, ring = f && c.fx == "metal", ride = f && f.flying && metalRider(c);
+  if (ring) metalRing(g, c, false); if (ride) slabAt(g, c, f); if (on) torchFx(g, c, p, true, how); draw(); if (on) torchFx(g, c, p, false, how, src); if (ring) metalRing(g, c, true);
+};
+// Animal shapes burn the same way, over their own coat
+let beastL = null;
+const beastFire = (g, f, back) => {
+  const q = torchOf(f.c); if (!q) return; if (back) return bloom(g, 0, -60, 90, q.c, .55); const m = g.getTransform(), d = Math.min(2, Math.hypot(m.c, m.d)), w = Math.ceil(330 * d), h = Math.ceil(270 * d), ox = Math.round(w / 2), oy = Math.round(h - 26 * d); if (d < .1) return;
+  beastL ||= (() => { const o = document.createElement("canvas"); return { o, q: o.getContext("2d", { willReadFrequently: true }) }; })(); if (beastL.o.width != w || beastL.o.height != h) { beastL.o.width = w; beastL.o.height = h; }
+  const x = beastL.q; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); x.setTransform(d, 0, 0, d, ox, oy); x.save(); beastForm(x, f); x.restore(); x.setTransform(1, 0, 0, 1, 0, 0); ignite(x, w, h, d, Math.floor(T / 3), { cols: fireSet(q.c), lean: clamp(-(f.vx || 0) * f.dir * 2.4, -16, 12) - 4, own: true });
+  g.save(); g.imageSmoothingEnabled = false; g.setTransform(Math.sign(m.a) || 1, 0, 0, 1, Math.round(m.e), Math.round(m.f)); g.drawImage(beastL.o, -ox, -oy); g.restore();
+};

@@ -8,6 +8,7 @@ const AIRS = {
   rocket: ["Rocket flight", "Very fast. Turns wide and burns fuel quickly.", "#ff8a2a"],
   blaze: ["Flaming flight", "Your fire trail burns the rival. Medium fuel.", "#ff5a14"],
   energy: ["Energy flight", "Quick and precise, stops on a dime. Medium fuel.", "#b060ff"],
+  metal: ["Metal lift", "Stand on a slab of steel and steer it through the air. Medium fuel.", "#b45aff"],
   levitate: ["Levitation", "Hang in the air a long time. Very slow.", "#c8a8ff"],
   wind: ["Wind propulsion", "Press Up in the air for gusts, three per jump.", "#7ad8b8"],
   superjump: ["Super jump", "Leaps far higher. You cannot turn back once airborne.", "#ffe04a"],
@@ -32,7 +33,7 @@ const airOf = (f) => { const k = (f.c.custom || {}).air; return AIRS[k] && k != 
 const dashOf = (f) => { const k = (f.c.custom || {}).dash; return DASHES[k] && k != "none" ? k : ""; };
 
 // Flying kinds: speed, climb, turn sharpness, fuel used per step
-const WINGS = { flight: [1.3, 4.2, .2, 1], rocket: [2.4, 6.4, .07, 2.2], blaze: [1.6, 4.6, .16, 1.5], energy: [1.7, 5, .45, 1.4], levitate: [.65, 2, .2, .45] };
+const WINGS = { flight: [1.3, 4.2, .2, 1], rocket: [2.4, 6.4, .07, 2.2], blaze: [1.6, 4.6, .16, 1.5], energy: [1.7, 5, .45, 1.4], levitate: [.65, 2, .2, .45], metal: [1.4, 4.4, .24, 1.1] };
 
 // Web swinging is its own trait. "Auto" gives it to anyone holding webs who has no other air power.
 const swings = (f) => { const m = f.c.custom; return !!m && (m.swing == "on" || m.swing == "auto" && [m.wp, heavyWp(m)].some((w) => w == "webshot" || w == "webline") && (!airOf(f) || airOf(f) == "web")); };

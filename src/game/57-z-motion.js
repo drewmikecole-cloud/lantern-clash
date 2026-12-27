@@ -20,6 +20,7 @@ for (const k in VICS) if (VICS[k][1]) VICS[k][1].forEach((p, i) => { P[k + i] = 
 // Which drawn pose stands in for a named one, for this fighter
 const poseFor = (f, n) => {
   const m = f.c.custom; if (!m || f.c.beast) return n;
+  if ((n == "fly" || f.flying && ["rise", "drop", "jump"].includes(n)) && metalRider(f.c)) return "slab";
   if (n == "win" && VICS[m.vic] && VICS[m.vic][1]) return m.vic + (T / 22 | 0) % VICS[m.vic][1].length;
   if (n == "fly" && FLIES[m.flyp] && FLIES[m.flyp][1]) return m.flyp;
   if (f.st == "atk" && ATTACKS[m.atk] && !(f.mv && (f.mv.sh || f.mv.sup || f.mv.sp)) && ATTACKS[m.atk][1][n]) return ATTACKS[m.atk][1][n];
