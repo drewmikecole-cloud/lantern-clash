@@ -83,6 +83,9 @@ try {
   assert.deepEqual(trick, []); step("illusions and trick weapons");
   const wear = await page.evaluate(() => { const D = LC.dev, n = D.NEWC(), q = (l) => { const c = D.cleanC({ ...n, look: { ...n.look, ...l, col: { ...n.look.col, ...l.col } } }).look; return [c.smoke, c.smokeat, c.col.smoke, c.bubz, c.col.bubble].join(); }; return [q({}), q({ smoke: 9, smokeat: "x", bubz: 7 }), q({ smoke: 1, smokeat: "ground", bubz: .5, col: { smoke: "#102030", bubble: "#ff0000" } })]; });
   assert.deepEqual(wear, ["0,both,#7fe0a0,0,#6a5aff", "2.5,both,#7fe0a0,0,#6a5aff", "1,ground,#102030,0.5,#ff0000"]); step("smoke and glass tint save");
+  // A swipe that starts on a picture in the creator has to scroll the list
+  const swipe = await page.evaluate(() => { const p = document.getElementById("cpane"), c = document.createElement("canvas"), b = document.createElement("button"); b.className = "ctile"; b.append(c); p.append(b); const v = [getComputedStyle(c).touchAction, getComputedStyle(b).touchAction, getComputedStyle(document.querySelector("body > canvas, #c")).touchAction]; b.remove(); return v; });
+  assert.deepEqual(swipe, ["manipulation", "manipulation", "none"]); step("creator pictures scroll");
   // Your own fighters: favorites first, then A to Z, without moving the saved order
   const shelf = await page.evaluate(() => { const D = LC.dev, had = localStorage.getItem("lanternclash.custom.v1"); return { ids: D.sortTest([["zed"], ["Bo"], ["mia", 1], ["ada"], ["Kit", 1]]), had: had === localStorage.getItem("lanternclash.custom.v1"), sheet: D.mapSheetOk }; });
   assert.deepEqual(shelf, { ids: ["Kit", "mia", "ada", "Bo", "zed"], had: true, sheet: true }); step("roster order and ready-made map previews");
