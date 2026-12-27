@@ -221,12 +221,14 @@ let camY = 0;
 const buildScene = (s) => { const wide = [0, 1, 2].map((k) => spanK(LAYK[k])); return [s.sky, s.far, s.mid].map((fn, k) => sceneLayer(wide[k], fn, [.05, .22, .46][k], s.haze, [0, .3, 0][k])).concat(sceneLayer(SW + 260, s.floor, .5)); };
 // Screen x of a layer's left edge for the current camera
 const layerX = (L, k) => Math.round((VW / 2 - L.w / 2 - (cam - (SW - VW) / 2) * k) * PX) / PX;
+let thumbing = false;
 const drawScene = (g) => {
   const s = ST[stI].scene, up = camY; if (!s || !bgL[0] || !bgL[0].c) return;
   g.imageSmoothingEnabled = false; const put = (i, k, v) => { const L = bgL[i]; g.drawImage(L.c, layerX(L, k), Math.round((-TOPX + up * v) * PX) / PX, L.w, L.c.height / PX); };
   put(0, LAYK[0], .25); if (s.back) s.back(g); put(1, LAYK[1], .5); put(2, LAYK[2], .8);
   const w = bgL[2].w, X = (x, k) => VW / 2 - (k > .5 ? bgL[2].w : k > .2 ? bgL[1].w : bgL[0].w) / 2 - (cam - (SW - VW) / 2) * k + (k > .5 ? x : k > .2 ? x / w * bgL[1].w : x / w * bgL[0].w);
-  if (s.live && !low()) { fxBegin(); const l = W; l.save(); l.translate(0, up * .8); s.live(l, w, X); l.restore(); fxEnd(); }
+  // Previews draw the moving parts straight on; low graphics keeps only what the place can't do without (still)
+  if (s.live && thumbing) { g.save(); s.live(g, w, X); g.restore(); } else if (s.still && low()) { g.save(); g.translate(0, up * .8); s.still(g, w, X); g.restore(); } else if (s.live && !low()) { fxBegin(); const l = W; l.save(); l.translate(0, up * .8); s.live(l, w, X); l.restore(); fxEnd(); }
   // The floor slides faster the nearer it is, which is what makes it read as ground
   const F = bgL[3], top = Math.floor((HZ - 4) * PX), rows = Math.ceil(VH * PX) - top + 1, mid = (cam - (SW - VW) / 2); g.save(); g.imageSmoothingEnabled = false; g.scale(1 / PX, 1 / PX); for (let i = 0; i < rows; i += 2) { const y = (top + i) / PX, k = 1 + (y - FL) * .0078; g.drawImage(F.c, 0, top + i + TOPX * PX, F.c.width, 2, Math.round(((VW - F.w) / 2 - mid * k) * PX), top + i + Math.round(up * PX), F.c.width, 2); } g.restore();
   if (up > 0) { g.fillStyle = "#0a0612"; }

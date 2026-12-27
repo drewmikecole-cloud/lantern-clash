@@ -130,7 +130,7 @@ const wasteland = {
       for (let i = 4; i < p.length - 4; i += 4) { const d = q() < .5 ? -1 : 1, h = 7 + q() * 13; line(g, [p[i], p[i + 1] + 4, p[i] + d, p[i + 1] - h, p[i] + d * 7, p[i + 1] - h - 2], INK1, 2.8); line(g, [p[i], p[i + 1] + 4, p[i] + d, p[i + 1] - h, p[i] + d * 7, p[i + 1] - h - 2], "#a8583a", 1.2); }
     };
     ruin(-8, w * .16, 74, "#7a4a42", 5); ruin(w * .165, w * .09, 150, "#8a6a5c", 11); ruin(w * .3, w * .065, 186, "#6a4a4c", 17); ruin(w * .7, w * .1, 140, "#7e5c54", 23); ruin(w * .84, w * .17, 58, "#6e4440", 31);
-    const heap = (x, q, h) => { for (let i = 0; i < 46; i++) { const u = (rn() + rn() - 1) * q, top = h * (1 - Math.abs(u) / q), y = 275 - rn() * top, s = 6 + rn() * 15; g.save(); g.translate(x + u, y); g.rotate(rn() * 6); const c = jitter(["#7a5a54", "#8a6a5c", "#5e4448", "#94786a"][i % 4], rn, .16); pg(g, [-s * .6, -s * .4, s * .5, -s * .5, s * .7, s * .3, -s * .3, s * .5], c, 1.5); pg(g, [-s * .5, -s * .34, s * .4, -s * .42, s * .3, -s * .2, -s * .4, -s * .12], shade2(c, .3), 0); g.restore(); } for (let i = 0; i < 5; i++) { const u = x + (rn() - .5) * q, d = rn() < .5 ? -1 : 1, H = h * .5 + 10 + rn() * 20; line(g, [u, 268, u + d * 5, 270 - H, u + d * 16, 264 - H], INK1, 3.2); line(g, [u, 268, u + d * 5, 270 - H, u + d * 16, 264 - H], "#a8583a", 1.5); } };
+    const heap = (x, q, h) => { heapAt(g, rn, x, q, h, ["#7a5a54", "#8a6a5c", "#5e4448", "#94786a"]); for (let i = 0; i < 5; i++) { const u = x + (rn() - .5) * q, d = rn() < .5 ? -1 : 1, H = h * .5 + 10 + rn() * 20; line(g, [u, 268, u + d * 5, 270 - H, u + d * 16, 264 - H], INK1, 3.2); line(g, [u, 268, u + d * 5, 270 - H, u + d * 16, 264 - H], "#a8583a", 1.5); } };
     heap(w * .13, 78, 46); heap(w * .28, 66, 34); heap(w * .42, 50, 20); heap(w * .66, 72, 40); heap(w * .83, 90, 58); heap(w * .97, 60, 40);
     // A girder frame picked clean, a signal bent over, a cab the dust is covering
     for (const [a, b] of [[[0, 0], [8, -112]], [[46, 0], [50, -86]], [[5, -40], [48, -44]], [[7, -78], [49, -76]], [[0, 0], [48, -44]], [[46, 0], [5, -40]]]) { const o = w * .385, p = [o + a[0], 272 + a[1], o + b[0], 272 + b[1]]; line(g, p, INK1, 7); line(g, p, "#7a4438", 4.2); line(g, p, "#b06a50", 1.2); }
@@ -156,8 +156,7 @@ const wasteland = {
     // The signal still swings on its last wire
     const sx = M(.565), a = Math.sin(T * .026) * .34; g.save(); g.translate(sx, 172); g.rotate(a); line(g, [0, 0, 0, 14], INK1, 1.8); box3(g, -5.5, 14, 11, 27, "#5a4a2a", 1.6); for (let i = 0; i < 3; i++) dot(g, 0, 19 + i * 8.4, 2.8, i == 0 && T % 160 < 7 ? "#ff5a3a" : "#1a0c12"); g.restore();
     // Wind: sheets of dust, grit, and one piece of paper
-    for (let i = 0; i < 7; i++) { const L = VW + 500, x = (rnd1(i) * L + T * (1.6 + rnd1(i + 2) * 1.8)) % L - 250, y = 226 + i * 13; brush(g, x - 170, y, x, y - 12 + Math.sin(T * .02 + i) * 7, x + 170, y + 3, 5 + i, i % 2 ? "#e0986a22" : "#ffc08a1c"); }
-    for (let i = 0; i < 40; i++) { const L = VW + 80, v = 2 + rnd1(i) * 3.4, x = (rnd1(i + 9) * L + T * v) % L - 40, y = 150 + rnd1(i + 3) * 160 + Math.sin(T * .03 + i) * 9; rect(g, x, y, 2 + v, 1.4, i % 6 ? "#e8b08a" : "#ff8a3a"); }
+    dustWind(g);
     const L = VW + 700, px2 = (T * 1.9) % L - 60, py = 262 - Math.abs(Math.sin(T * .021)) * 54, r = T * .09; g.save(); g.translate(px2, py); g.rotate(r); const q = Math.max(.25, Math.abs(Math.cos(T * .07))); pg(g, [-7, -5 * q, 6, -6 * q, 7, 5 * q, -6, 6 * q], "#e8dcc8", 1); rect(g, -4, -2 * q, 8, 1, "#6a5a5a"); rect(g, -4, 1 * q, 6, 1, "#6a5a5a"); g.restore();
   }
 };

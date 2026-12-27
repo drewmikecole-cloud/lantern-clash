@@ -155,6 +155,6 @@ const mapThumb = (i, v = ST[i].v || 0) => {
   const id = i + "_" + v; if (mapThumbs[id]) return mapThumbs[id]; const v0 = ST[i].v; if (ST[i].types) ST[i].v = v;
   const keep = bgL, was = [stI, cam, camY, T]; stage2(i); stI = i; cam = (SW - VW) / 2; camY = 0;
   const c = document.createElement("canvas"); c.width = 320; c.height = 180; const g = c.getContext("2d");
-  g.scale(.5, .5); g.translate((640 - VW) / 2, 0); drawScene(g);
-  bgL = keep; [stI, cam, camY] = was; ST[i].v = v0; return mapThumbs[id] = c;
+  g.scale(.5, .5); g.translate((640 - VW) / 2, 0); thumbing = true; T = 420; drawScene(g); thumbing = false;
+  bgL = keep; [stI, cam, camY, T] = was; ST[i].v = v0; return mapThumbs[id] = c;
 };
