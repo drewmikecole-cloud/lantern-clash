@@ -6,7 +6,7 @@ const POWERS = Object.fromEntries(Object.entries(ABILITIES).filter(([, a]) => !a
 const PASSIVE = ["fly", "speed", "strong", "tough", "heal", "energy", "rubber"], ACTIVE = Object.keys(POWERS).filter((k) => !PASSIVE.includes(k));
 const SPELLKEYS = ACTIVE.filter((k) => ABILITIES[k].magic), RINGKEYS = ACTIVE.filter((k) => ABILITIES[k].ring), ELEMKEYS = ACTIVE.filter((k) => ABILITIES[k].elem), GADKEYS = ACTIVE.filter((k) => ABILITIES[k].gad), HUMKEYS = ACTIVE.filter((k) => ABILITIES[k].hum), FORMKEYS = ACTIVE.filter((k) => ABILITIES[k].form);
 const SLOT = ["Special", "Forward + Special", "Down + Special", "Back + Special", "Air: Special", "Air: Forward + Special", "Air: Down + Special", "Air: Back + Special"];
-const WEAPONS = { none: ["Bare hands"], ...Object.fromEntries(Object.keys(TOSS).map((k) => [k, [TOSSN[k], 0, 1, 0, 0, 6]])), sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3], bow: ["Bow and arrow", 0, 1, 0, 0, 4], katana: ["Katana", 34, 1.22, 0, 1], saber: ["Energy sword", 34, 1.25, 0, 1], relic: ["Six-stone gauntlet", 0, 1, 0, 0, 5], rings: ["Ten iron rings", 14, 1.15, 0, 0], cards: ["Throwing cards", 0, 1, 0, 0, 6], onecard: ["Single card", 0, 1, 0, 0, 6], staff: ["Energy staff", 50, 1.12, 1, 2], baton: ["Shock baton", 16, 1.1, 0, 0], knife: ["Knife", 6, .95, -2, -3], claws: ["Claws", 10, 1.05, -1, -2], arms: ["Mechanical arms", 42, 1.15, 2, 3], webshot: ["Web blasters", 0, 1, 0, 0, 7], webline: ["Web strings", 50, 1.05, 0, 2], blaster: ["Laser blaster", 0, 1, 0, 0, 8], armblast: ["Arm blasts", 0, 1, 0, 0, 8], spellbolt: ["Spell hands", 0, 1, 0, 0, 8], shrinker: ["Shrink strike", 0, 1, 0, 0, 9], grower: ["Giant fist", 0, 1, 0, 0, 10], shieldw: ["Throwing shield", 0, 1, 0, 0, 11] };
+const WEAPONS = { none: ["Bare hands"], ...Object.fromEntries(Object.keys(TOSS).map((k) => [k, [TOSSN[k], 0, 1, 0, 0, 6]])), sword: ["Sword", 24, 1.15, 0, 1], great: ["Greatsword", 38, 1.4, 3, 4], hammer: ["War hammer", 28, 1.55, 4, 6], axe: ["Battle axe", 30, 1.45, 3, 5], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3], bow: ["Bow and arrow", 0, 1, 0, 0, 4], katana: ["Katana", 34, 1.22, 0, 1], saber: ["Energy sword", 34, 1.25, 0, 1], relic: ["Six-stone gauntlet", 0, 1, 0, 0, 5], rings: ["Ten iron rings", 14, 1.15, 0, 0], cards: ["Throwing cards", 0, 1, 0, 0, 6], onecard: ["Single card", 0, 1, 0, 0, 6], staff: ["Energy staff", 50, 1.12, 1, 2], baton: ["Shock baton", 16, 1.1, 0, 0], knife: ["Knife", 6, .95, -2, -3], claws: ["Claws", 10, 1.05, -1, -2], arms: ["Mechanical arms", 42, 1.15, 2, 3], webshot: ["Web blasters", 0, 1, 0, 0, 7], webline: ["Web strings", 50, 1.05, 0, 2], blaster: ["Laser blaster", 0, 1, 0, 0, 8], armblast: ["Arm blasts", 0, 1, 0, 0, 8], spellbolt: ["Spell hands", 0, 1, 0, 0, 8], shrinker: ["Shrink strike", 0, 1, 0, 0, 9], grower: ["Giant fist", 0, 1, 0, 0, 10], shieldw: ["Throwing shield", 0, 1, 0, 0, 11], metalw: ["Ground metal", 0, 1, 0, 0, 12] };
 // Weapons that can be carried one or two at a time
 const PAIRED = { katana: 1, saber: 1, sword: 1, knife: 1, baton: 1 };
 const ELEM = { plain: ["Plain", ""], fire: ["Flaming", "#ff7a1f"], bolt: ["Electric", "#5ad0ff"], ice: ["Ice", "#a8f0ff"], water: ["Water", "#2f9bff"] };
@@ -106,8 +106,8 @@ const slotPick = (act, i, air) => (air && act[4 + i]) || act[i] || (act.length <
 const buttonList = (m) => {
   const s = slotsOf(m), nm = (i) => s[i] ? ABILITIES[s[i]].n : "Also " + ABILITIES[slotPick(s, i % 4, i > 3)].n;
   const hk = heavyWp(m), split = hk != m.wp, kind = (k) => [WEAPONS[k], k != "none" && WEAPONS[k][5]];
-  const light = ([w, gun], k) => gun == 11 ? "Shield bash" : gun > 8 ? "Punch" : gun == 8 ? "Blast" : gun == 6 ? "Throw a card" : k == "none" || gun ? "Punch" : w[0] + " swing";
-  const heavy = ([w, gun], k) => gun == 11 ? "Throw the shield" : gun == 9 ? "Shrink, then punch" : gun == 10 ? "Giant punch" : gun == 8 ? "Big blast" : gun == 7 ? "Web shot" : gun == 6 && split ? "Throw a card" : gun && gun != 6 ? w[0] + " shot" : k == "none" || gun ? "Heavy hit" : w[0] + " heavy swing";
+  const light = ([w, gun], k) => gun == 12 ? "Hurl scrap" : gun == 11 ? "Shield bash" : gun > 8 ? "Punch" : gun == 8 ? "Blast" : gun == 6 ? "Throw a card" : k == "none" || gun ? "Punch" : w[0] + " swing";
+  const heavy = ([w, gun], k) => gun == 12 ? "Hurl a huge piece" : gun == 11 ? "Throw the shield" : gun == 9 ? "Shrink, then punch" : gun == 10 ? "Giant punch" : gun == 8 ? "Big blast" : gun == 7 ? "Web shot" : gun == 6 && split ? "Throw a card" : gun && gun != 6 ? w[0] + " shot" : k == "none" || gun ? "Heavy hit" : w[0] + " heavy swing";
   return [["Light", light(kind(m.wp), m.wp)], ["Heavy", heavy(kind(hk), hk)],
     ["Down + Heavy", "Launcher"], ...SLOT.map((n, i) => [n, nm(i), i]), ["Super", SUPERS[m.su]], ["Tag", "Swap partner"], ["Light + Heavy", "Throw"], ["Hold away", "Block"]];
 };
@@ -210,6 +210,7 @@ const drawWeapon = (g, d, t, f) => {
     for (const [q, c] of [[3.6, "#160d14"], [1.7, m]]) for (let i = -1; i < 2; i++) { g.strokeStyle = c; g.lineWidth = q; g.lineCap = "round"; g.beginPath(); g.moveTo(i * 2, 2); g.quadraticCurveTo(i * 9 + Math.sin(t * .1 + i) * 6, L2 * .6, i * 5 + Math.sin(t * .13 + i * 2) * 9, L2 + i * 4); g.stroke(); }
     return;
   }
+  if (w == "metalw") return drawPull(g, d, t, f);
   if (w == "shieldw") { if (f.ro != "shield" && !f.sw) heldShield = { at: g.getTransform(), d, atk: f.st == "atk" }; return; }
   if (w == "onecard") { g.save(); g.translate(1, 9); g.rotate(.15); drawCard(g, d.card, 1.05); g.restore(); bloom(g, 0, 10, f.st == "atk" ? 26 : 13, d.card, f.st == "atk" ? .9 : .45); return; }
   if (w == "cards") { for (const [a, x] of [[-.45, -5], [0, 0], [.45, 5]]) { g.save(); g.translate(x, 9 - Math.abs(x) * .3); g.rotate(a); drawCard(g, d.card, .85); g.restore(); } if (f.st == "atk") bloom(g, 0, 10, 26, d.card, .8); return; }
@@ -397,6 +398,8 @@ const tune = (f, m) => {
     else if (W0[5] == 8) { const big = m == M.H || m == M.FH || m == M.AH; if (big || m == M.L || m == M.CL || m == M.AL) n = { ...m, s: big ? 8 : 3, a: big ? 5 : 3, r: big ? 18 : 10, re: 0, w: "cast", p: "cast", keep: 1, sh: { vx: big ? 15 : 17, vy: 0, r: big ? 11 : 7, d: big ? 50 : 24, life: 60, kind: d.wp == "spellbolt" ? "sbolt" : d.wp == "armblast" ? el == "fire" ? "fireball" : el == "water" ? "water" : "blast" : "laser", n: 1, low: m == M.CL, el, c: d.laser } };
       // Blasts can leave from the eyes or chest instead of the hand
       if (n.sh && d.borig != "hands") n = { ...n, w: d.borig, p: d.borig, sh: { ...n.sh, from: d.borig, low: false } }; }
+    // Ground metal: every Light and Heavy tears something out of the floor and throws it
+    else if (W0[5] == 12) n = ripMove(f, m, d);
     // Shrink strike: Heavy shrinks you; the next punch pops you back to full size and hits hard
     else if (W0[5] == 9) { const big = m == M.H || m == M.FH || m == M.AH; if (c.tiny) n = { ...m, d: m.d * 1.9, la: m.la || -9, kb: (m.kb || 4) + 4, pop: 1 }; else if (big) n = { ...m, s: 6, a: 1, r: 6, d: 0, re: 0, w: "castW", p: "cast", keep: 1, form: TINY }; }
     // Giant fist: Heavy makes you huge as the punch lands
@@ -411,7 +414,7 @@ const tune = (f, m) => {
   // A second blade recovers faster and hits a little harder
   if (base && d.wq == 2 && PAIRED[d.wp]) n = { ...n, r: Math.max(4, n.r - 3), d: n.d * 1.08 };
   if (base && d.wp != "none") n = { ...n, s: Math.max(2, n.s), r: Math.max(4, n.r) };
-  if (m == M.L && f.ch == 3 && (W0 || [])[5] != 6 && d.wp != "shieldw") n = finisher(f, n);
+  if (m == M.L && f.ch == 3 && (W0 || [])[5] != 6 && d.wp != "shieldw" && d.wp != "metalw") n = finisher(f, n);
   const rub = base && c.rubber && d.wp == "none";
   if (rub) n = { ...n, re: n.re + (m == M.CH ? 20 : 105), y1: n.y1 + (m == M.CH ? 40 : 0), s: n.s + 1, p: m == M.CL ? n.p : m == M.CH ? "up" : "jab" };
   if (c.fast) n = { ...n, s: Math.max(2, Math.round(n.s * .65)), r: Math.round(n.r * .65) };

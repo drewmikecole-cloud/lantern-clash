@@ -61,6 +61,9 @@ try {
   // Every type of every map plays, the choice is remembered, and the picker reaches them
   const types = await page.evaluate(() => { const D = LC.dev, bad = [], n = []; D.ST.forEach((m, i) => { n.push(m.types ? m.types.map((t) => t.n).join("|") : "-"); for (let v = 0; v < (m.types ? m.types.length : 1); v++) { D.mapType(i, v); LC.set("train", [0, 1], [4, 6], i); run(3); if (LC.scene != "fight") bad.push(i + "." + v); } D.mapType(i, 0); }); return { bad, n: n.join() }; });
   assert.deepEqual(types.bad, []); assert.equal(types.n, "-,-,Normal day|Incursion,Normal night|Incursion,-,-,Normal|Incursion,Incursion|Normal day|Wasteland,Normal|Incursion,Normal day|Incursion|Wasteland,Fight night|Wasteland,-"); step("every type of every map");
+  // The ground metal weapon throws on both buttons, from well outside arm's reach
+  const rip = await page.evaluate(() => ["KeyF", "KeyG"].map((k) => { const D = LC.dev, n = D.NEWC(); n.moves.wp = "metalw"; LC.set("train", [0, 1], [4, 6], 0); D.quiet(true); run(130); const f = me(), o = D.A(1); f.c = D.makeFighter(D.cleanC(n), "t"); o.x = f.x + 260; let hit = 0; key(k, 1); for (let i = 0; i < 60; i++) { if (i == 3) key(k, 0); LC.tick(); if (o.st == "hit" || o.st == "fall") hit = 1; } D.quiet(false); return hit; }));
+  assert.deepEqual(rip, [1, 1]); step("ground metal hits from range on Light and Heavy");
   // The finality follows the weapon and the powers, and every scene plays to the end
   const fins = await page.evaluate(() => {
     const D = LC.dev, n = D.NEWC(), made = (m) => D.makeFighter(D.cleanC({ ...n, moves: { ...n.moves, pw: [], fx: "none", wp: "none", ...m } }), "t"), name = (m) => D.finOf(made(m)).k + "/" + D.finOf(made(m)).el, bad = [];

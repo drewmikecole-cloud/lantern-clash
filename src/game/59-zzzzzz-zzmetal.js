@@ -30,6 +30,28 @@ SUPERFX.polarstorm = (f) => { place(f, "mbsuper", 182, { st: { ...sst(f, magC(f)
 } }); };
 SUPERFX.polarstorm.len = 160;
 
+// ---------- Ground metal, the class weapon ----------
+// Light rips up scrap, Heavy something the size of a person. The piece breaks through the floor, then flies.
+const ripMove = (f, m, d) => {
+  const big = m == M.H || m == M.FH || m == M.AH, up = m == M.CH, air = m == M.AL || m == M.AH; if (!big && !up && m != M.L && m != M.CL && !air) return m;
+  const three = m == M.L && f.ch == 3;
+  return { ...m, s: big ? 7 : up ? 6 : 3, a: 2, r: big ? 19 : up ? 20 : three ? 17 : 10, d: 0, re: 0, go: 0, w: big || up ? "castW" : "cast", p: up ? "up" : "cast", keep: 1, bfx: (q) => { for (let i = 0; i < (three ? 3 : 1); i++) ripOut(q, d, { big, up, air, low: m == M.CL, i, three }); } };
+};
+const ripOut = (f, d, o) => {
+  const n = f.rips = (f.rips || 0) + 1, rise = o.up ? 5 : o.big ? 9 : 5 + o.i * 2, r = o.big || o.up ? 40 : 21, spd = o.big ? 16 : 18;
+  place(f, "mbrip", 90, { st: { ...sst(f, magC(f)), c1: magC(f), sup: false }, mc: d.wc, z: d.wsz || 1, n, ...o, x0: f.x + f.dir * (o.up ? 78 : 46 - o.i * 15), rise, y: 30, el: d.el == "plain" ? "" : d.el, step: (e, v) => {
+    const q = e.f, t = e.t, hy = o.low ? -26 : o.air ? q.y - 70 : -78 - (o.three ? (o.i - 1) * 24 : 0);
+    if (t == 1) { shake = Math.max(shake, o.big || o.up ? 6 : 2); spark2(e.x0, -4, o.big ? 9 : 4, "#8a7a6a", 4); }
+    if (e.hit) { if (t - e.hit > 11) e.life = t; return; }
+    if (!o.up && t <= rise) { if (hurtNow(q)) { e.hit = t; return; } const k = t / rise; e.x = e.x0; e.y = lerp(34, hy, 1 - (1 - k) ** 2); if (t == rise) { S.proj(); e.vx = e.dir * spd; e.vy = o.air ? 7 : 0; } return; }
+    if (o.up) { e.x = e.x0; e.y = -64 * Math.min(1, t / 5); if (t > 16) { e.life = t; return; } } else { e.x += e.vx; e.y += e.vy; if (e.x < -50 || e.x > SW + 50) { e.life = t; return; } if (e.y > -6) { e.hit = t; e.y = -6; shake = Math.max(shake, 3); return; } }
+    // Heavy pieces plow through shots; scrap trades with them
+    for (let i = pr.length - 1; i >= 0; i--) if (pr[i].s != e.side && !pr[i].su && Math.abs(pr[i].x - e.x) < r + pr[i].r && Math.abs(pr[i].y - e.y) < r + pr[i].r) { burst2(pr[i].x, pr[i].y, e.mc, 20); pr.splice(i, 1); if (!o.big && !o.up) { e.hit = t; return; } }
+    const tall = (v.st == "crouch" ? 72 : 112) * v.c.s; if (Math.abs(v.x - e.x) > r * .8 + 17 * v.c.w || e.y - r > v.y || e.y + r * .5 < v.y - tall) return;
+    const got = rhit(e, v, o.up ? 46 : o.big ? 66 : o.three ? 19 : 25, { kb: o.up ? 2 : o.big ? 11 : 3, la: o.up ? -12 : o.big ? -3 : 0, st: o.big ? 26 : 18, el: e.el }); if (got) { e.hit = t; if (o.big) shake = Math.max(shake, 9); }
+  } });
+};
+
 // ---------- Drawing ----------
 // A steel beam: two flanges, a web with cut-outs, rust and a torn end
 const girderAt = (g, x, y, a, len, z, c) => { const l = len / 2, lo = shade2(c, -.38), hi = mixHex(c, "#ffffff", .5); g.save(); g.translate(x, y); g.rotate(a); pg(g, [-l, -z, l, -z, l + z * .5, -z * .3, l - z * .3, 0, l + z * .3, z * .5, l, z, -l, z, -l + z * .4, 0], lo, 2.6); pg(g, [-l, -z, l, -z, l + z * .2, -z * .52, -l + z * .2, -z * .52], c, 1); pg(g, [-l + z * .2, z * .5, l + z * .2, z * .5, l, z, -l, z], c, 1); rect(g, -l, -z, len, Math.max(1.4, z * .16), hi); for (let i = 0; i < len / (z * 2.2) - 1; i++) { const u = -l + z * 1.4 + i * z * 2.2; dot(g, u, 0, z * .34, "#1c1a26"); dot(g, u + z * 1.05, -z * .76, 1.3, hi); } rect(g, -l * .5, -z, len * .12, z * .42, "#a8583a"); rect(g, l * .3, z * .6, len * .16, z * .36, "#8a4630"); g.restore(); };
@@ -63,3 +85,15 @@ Object.assign(GFX, {
     if (o && t > P0.press && t < P0.hit) { ringAt(g, bx, by, rad * 1.25, rad * 1.2, c, 4); bloom(g, bx, by, rad * 1.7, c, .5); } if (o) slamFx(g, bx, t - P0.hit, c, 2);
   }
 });
+// What the hands look like while nothing is in the air: the field, and a few bits caught in it
+const drawPull = (g, d, t, f) => { const c = (d.pcol || {}).metal || MAGC, hot = f.st == "atk"; bloom(g, 0, 8, hot ? 20 : 12, c, .8); ringAt(g, 0, 8, hot ? 13 : 10, (hot ? 13 : 10) * .5, c, 1.6, t * .1, t * .1 + 4.4); for (let i = 0; i < 4; i++) { const a = t * .08 + i * TAU / 4, r = hot ? 16 : 11; g.save(); g.translate(Math.cos(a) * r, 8 + Math.sin(a) * r * .7); g.rotate(a * 2 + i); pg(g, i % 2 ? [-3.4, -2, 3, -2.6, 3.6, 2, -2.6, 2.6] : [-4, -1.2, 4, -1.2, 4, 1.2, -4, 1.2], i % 2 ? d.wc : shade2(d.wc, -.2), 1.3); g.restore(); } };
+GFX.mbrip = (g, e) => {
+  const t = e.t, c = e.st.c1, z = e.z, y = FL + e.y, u = e.hit ? t - e.hit : 0, k = e.n % 3, d = e.dir;
+  // The hole it came out of
+  if (t < 30) { cracks(g, e.x0, e.big || e.up ? 40 : 20, 1 - t / 30); debris(g, e.x0, t, e.big || e.up ? 7 : 3); }
+  if (e.up) { const h = Math.min(1, t / 4) * (t > 11 ? Math.max(0, 1 - (t - 11) / 9) : 1); bloom(g, e.x0, FL - 50, 60, c, .5 * h); for (const [dx, H, a] of [[-19, 84, -.2], [17, 98, .18], [0, 136, .03]]) { const x = e.x0 + dx, l = H * h * z, X = x + Math.sin(a) * l; pg(g, [x - 13, FL + 6, X - 7, FL - l * .82, X + 2, FL - l, X + 9, FL - l * .74, x + 13, FL + 6], dx ? shade2(e.mc, -.18) : e.mc, 2.4); pg(g, [x - 10, FL + 5, X - 5, FL - l * .8, X, FL - l * .9, x - 3, FL + 5], mixHex(e.mc, "#ffffff", .5), 0); pg(g, [x + 3, FL + 2, x + 9, FL + 2, X + 5, FL - l * .5], "#a8583a", 0); } return; }
+  const a = e.big ? (k == 0 ? t * .3 * d : t <= e.rise ? -.5 * d : t * .16 * d) : t * .5 * d + e.i, piece = (x, Y, r) => { if (!e.big) return scrapAt(g, [1, 2, 4][k], x, Y, r, .82 * z, e.mc); if (k == 0) girderAt(g, x, Y, r, 104 * z, 11 * z, e.mc); else if (k == 1) scrapAt(g, 3, x, Y, r, 1.75 * z, e.mc); else plateAt(g, x, Y, r, 40 * z, 32 * z, e.mc); };
+  if (e.hit) { const back = -d * u * 3.4; g.save(); g.globalAlpha *= 1 - u / 13; if (e.y < -8 || e.big) blastAt(g, e.x, y, u, c, e.big ? 56 : 28); piece(e.x + back, Math.min(FL - 8, y - u * 4 + u * u * .7), a - u * .3 * d); g.restore(); return; }
+  if (t <= e.rise) { for (const n of [0, 1]) { const [hx, hy] = handOf2(e.f, n); pullLine(g, hx, FL + hy, e.x0, y, c, n + e.i); } } else if (!low()) for (let i = 1; i < (e.big ? 4 : 3); i++) { g.save(); g.globalAlpha *= .34 - i * .09; piece(e.x - (e.vx || 0) * i * 1.2, y - (e.vy || 0) * i * 1.2, a - i * .3 * d); g.restore(); }
+  bloom(g, e.x || e.x0, y, e.big ? 50 : 24, c, .55); piece(e.x || e.x0, y, a);
+};
