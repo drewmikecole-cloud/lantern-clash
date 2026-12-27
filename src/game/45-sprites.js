@@ -11,6 +11,9 @@ const LOOK = {
   gnomon: { skin: "#2a2f3d", hair: "#2a2f3d", top: "#2a2f3d", sl: "#363c4e", fo: "#e0aa3c", gl: "#2a2f3d", pa: "#2c3242", bo: "#e0aa3c", tr: "#e0aa3c", coat: "#92242f", eye: "#fff0a0" },
   lou: { skin: "#57a85c", hair: "#eaf29a", top: "#57a85c", sl: "#57a85c", fo: "#eadfc6", gl: "#e0452f", pa: "#7c3320", bo: "#3f261b", tr: "#f7c64e", coat: "#c4502c", eye: "#fff08a" }
 };
+// The same fighter in other clothes: every cloth and metal color turned a third of the way round, skin, hair and eyes kept
+const turnHue = (h, by = .38) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m, l = (M + m) / 2; if (d < .07) return l > .5 ? shade2(h, -.45) : mixHex(h, "#ffffff", .42); let u = M == r ? ((g - b) / d + 6) % 6 : M == g ? (b - r) / d + 2 : (r - g) / d + 4; u = (u / 6 + by) % 1; const s = d / (1 - Math.abs(2 * l - 1) || 1), q = s * Math.min(l, 1 - l), f = (n) => { const k = (n + u * 12) % 12; return Math.round(clamp(l - q * Math.max(-1, Math.min(k - 3, 9 - k, 1)), 0, 1) * 255).toString(16).padStart(2, "0"); }; return "#" + f(0) + f(8) + f(4); };
+const ALTS = {}, altLook = (id) => ALTS[id] ||= Object.fromEntries(Object.entries(LOOK[id]).map(([k, v]) => [k, typeof v == "string" && !["skin", "hair", "eye"].includes(k) && v != LOOK[id].skin ? turnHue(v) : v]));
 // Lines inside a sprite are deep shades of the part itself; only the outer outline is near black
 const ink = (h) => shade2(h, glowQ ? -.62 : -.76);
 // fur: animals are drawn with rounded outlines and brushed coats
@@ -160,7 +163,7 @@ const kneeOf = (g, x, y, r, c) => { curve(g, x - r, y + 1, x, y + 4, x + r, y + 
 const yoke = (g, q, r, c, cx, cy) => { const x = q[0], y = q[1]; blob(g, [[x - r * .95, y - r * .1], [x - r * .6, y - r * .95], [cx - 7, cy - 1.6], [cx - 3, cy + 1.6], [x + r * .5, y - r * .2], [x + r * .3, y + r * .5]]); g.fillStyle = c; g.fill(); brush(g, x - r * .7, y - r * .3, x - r * .1, y - r * .9, cx - 6, cy + .4, 1.5, shade2(c, .32)); };
 const spriteC = {}, UP = PX, SPW = 258, SPH = 243, AX = 129, AY = 192;
 const drawHero = (g, c, p, t, f) => {
-  const K = LOOK[c.id], s = c.s * 1.1, T = LEGL, A = ARML, L = TORL, sl = SLIM[c.id], big = c.id == "kettle" || c.id == "grobb", wl = c.w * .5 + .5, m = sl ? .84 : big ? 1.2 : 1;
+  const K = c.alt ? altLook(c.id) : LOOK[c.id], s = c.s * 1.1, T = LEGL, A = ARML, L = TORL, sl = SLIM[c.id], big = c.id == "kettle" || c.id == "grobb", wl = c.w * .5 + .5, m = sl ? .84 : big ? 1.2 : 1;
   const g0 = g; g.save(); g.scale(s, s);
   const lg = (u, l) => [Math.sin(u) * T, Math.cos(u) * T, Math.sin(u) * T + Math.sin(l) * T, Math.cos(u) * T + Math.cos(l) * T, l], F = lg(p[5], p[6]), N = lg(p[7], p[8]);
   const br = f.air ? 0 : Math.sin(t * .09), hy = -Math.max(F[3], N[3], f.air ? 46 : 0) - 5 + br * .8;

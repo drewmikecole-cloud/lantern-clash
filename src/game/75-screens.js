@@ -129,7 +129,7 @@ const SC = {
     const dim = (rival ? !two && !full(0) : !pick[0].length || size < 2) ? .84 * ease(clamp(kz * 1.6 - .5, 0, 1)) : 0;
     const c = scenery(null), k = ease(clamp((kz - .5) / .5, 0, 1));
     actor(L, c.cx - c.half, c.feet, c.s, 1);
-    actor(RT, c.cx + c.half, c.feet, c.s, -1, dim);
+    actor(rival ? dressId(RT) : RT, c.cx + c.half, c.feet, c.s, -1, dim);
     // Roster rises from the bottom; with many fighters it is split into pages
     const N = rosterLen(), room = VW - 2 * HM - 12, one = (room - 8 - (N - 1) * 4) / N, rows = one < 40 ? 2 : 1;
     let per = Math.ceil(N / rows), cw = rows > 1 ? Math.min(40, room / per - 4) : Math.min(62, one);
@@ -187,14 +187,13 @@ const SC = {
       const p = !full(0) ? 0 : 1;
       if (onRnd[two ? p : side]) pickRandom(two ? p : side); else choose2(p, cs[p]);
     }, 32);
-    // Custom fighters with more than one outfit can change before the fight
-    {
-      const p = !full(0) ? 0 : 1, i = cs[two ? p : side], d = customs[i - BASE];
-      if (ready && !onRnd[two ? p : side] && d && d.fits && d.fits.length > 1 && k > .8) {
-        const next = () => { wearFit(d, (d.wear + 1) % d.fits.length); saveC(); install(); S.move(); };
-        item2(d.fits[d.wear].n + "  >", VW / 2, gy - 80, 190, false, next, 30);
-        if (ed[0].t || two && ed[1].t) next();
-      }
+    // Outfits change before the fight. Yours is saved with the fighter; the rival's is only for this match, so the same
+    // fighter can stand on both sides in different clothes.
+    for (const p of two ? [0, 1] : [side]) {
+      const i = cs[p], d = customs[i - BASE], many = d && d.fits && d.fits.length > 1; if (full(p) || onRnd[p] || k <= .8 || !(many || p && pick[0].includes(i))) continue;
+      const L2 = fitsOf(i), next = p ? () => { fitSel[i] = L2[(L2.indexOf(rivalFit(i)) + 1) % L2.length]; S.move(); } : () => { wearFit(d, (d.wear + 1) % d.fits.length); saveC(); install(); S.move(); };
+      item2((p ? fitName(i, rivalFit(i)) : d.fits[d.wear].n) + "  >", two ? VW / 2 + (p ? 1 : -1) * Math.min(104, VW * .24) : VW / 2, gy - 80, two ? Math.min(196, VW * .46) : 220, false, next, 30);
+      if (ed[two ? p : 0].t) next();
     }
     const back = () => { openSetup(); kz = Math.min(kz, 1); S.move(); };
     item2("Back", VW - HM - 46, 8 + TM, 74, false, back, 30);
@@ -226,7 +225,7 @@ const SC = {
           save();
         }
         pick[1] = op[0];
-      }
+      } else pick[1] = pick[1].map(dressId);
       scene = "stage"; typeFor = -1;
       T = 0;
     }

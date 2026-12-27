@@ -161,6 +161,7 @@ function toSelect() {
   if (pick[0].length && pick[0].length < match.size) cs[0] = 0;
   while (pick[0].length < match.size && pick[0].includes(cs[0])) cs[0] = (cs[0] + 1) % CH.length;
   onRnd[0] = onRnd[1] = false;
+  for (const k in fitSel) delete fitSel[k];
   usedRnd = false;
   scene = "select";
   S.ok();
