@@ -150,6 +150,7 @@ const world2 = () => {
   if (!low()) for (const p of motes) { p.y -= p.v; p.x += Math.sin(T * .02 + p.s) * .5; if (p.y < -5) { p.y = 330; p.x = R() * SW; } g.fillStyle = mc; g.globalAlpha = .35 + .4 * Math.sin(T * .06 + p.s); g.fillRect(p.x, p.y, p.z * 1.5, p.z * 1.5); } g.globalAlpha = 1;
   const fl = [A(0), A(1)].sort((a, b) => (a.st == "atk") - (b.st == "atk"));
   for (const f of fl) if (!f.gone) castShadow(g, f);
+  for (const e of magic) if (BACKFX[e.k]) { g.save(); BACKFX[e.k](g, e); g.restore(); }
   g.imageSmoothingEnabled = false; for (const h of ghosts) { if (!paused && !stop) h.l--; g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = Math.max(0, h.l / 14) * .5 * h.a; g.translate(h.x, h.y + FL); g.scale(h.d, 1); g.drawImage(h.c, -AX / UP, -AY / UP, SPW / UP, SPH / UP); g.restore(); } ghosts = ghosts.filter((h) => h.l > 0); g.imageSmoothingEnabled = false;
   for (const f of fl) {
     if (f.gone) continue; const m = f.st == "atk" ? f.mv : null, pw = pow[f.side], hot = pw > .5, active = m && f.t >= m.s && f.t < m.s + m.a;

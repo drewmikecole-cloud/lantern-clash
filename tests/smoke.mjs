@@ -33,6 +33,15 @@ try {
   for (let a = 0; a < 8; a++) await page.evaluate((a) => { LC.set("demo", [a, (a + 1) % 8], [(a + 3) % 8, (a + 5) % 8], a % 3); run(500); }, a);
   step("all eight fighters in computer fights");
 
+  // Savage frenzy must cross the ground on foot, both ways, never jumping; Phoenix burst must reach a rival at the far wall
+  const sup = await page.evaluate(() => ["maul", "phoenix"].map((k) => {
+    LC.set("train", [0, 1], [4, 6], 0); run(150); const f = me(), o = LC.s.teams[1].m[LC.s.teams[1].a], was = f.c.su; f.c.su = { k, n: k }; f.x = k == "maul" ? 300 : 40; o.x = k == "maul" ? 420 : 5000; run(3);
+    let far = 0, turns = 0, dir = 0, x = f.x, low = o.hp; key("KeyT", 1); run(2); key("KeyT", 0); for (let i = 0; i < 330; i++) { run(1); const d = f.x - x; x = f.x; far = Math.max(far, Math.abs(d)); if (Math.abs(d) > 3 && Math.sign(d) != dir) { dir = Math.sign(d); turns++; } low = Math.min(low, o.hp); }
+    f.c.su = was; return { far, turns, hurt: o.hp - low, y: f.y };
+  }));
+  assert.ok(sup[0].far < 45 && sup[0].turns >= 5 && sup[0].hurt > 100 && sup[0].y == 0, "Savage frenzy " + JSON.stringify(sup[0]));
+  assert.ok(sup[1].hurt > 100 && sup[1].y == 0, "Phoenix burst " + JSON.stringify(sup[1])); step("claw charges and phoenix fire");
+
   const box = await page.evaluate(() => { LC.set("train", [0, 1], [4, 6], 0); run(110); document.body.classList.add("touch"); dispatchEvent(new Event("resize")); run(1); return [...document.querySelectorAll("#stick,#btns button")].every((e) => { const r = e.getBoundingClientRect(); return r.width > 30 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }); });
   assert.ok(box, "touch controls are on screen");
   for (const b of ["l", "h", "s", "u", "t"]) {

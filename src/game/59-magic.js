@@ -94,6 +94,8 @@ const portalAt = (g, x, y, r, st, open) => {
 
 // ---------- The effects a spell leaves in the world ----------
 const magic = [];
+// Effects drawn behind the fighters, by kind
+const BACKFX = {};
 const magicClear = () => { magic.length = 0; };
 const place = (f, k, life, more = {}) => { const e = { k, f, side: f.side, t: 0, life, st: mstyle(f), x: f.x, y: f.y, dir: f.dir, ...more }; magic.push(e); if (magic.length > 24) magic.shift(); return e; };
 // A spell hit: blockable like a shot, and carries the school rule

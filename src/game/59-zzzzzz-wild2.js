@@ -31,14 +31,42 @@ const PROWL = {
 };
 for (const [set2, tag] of [[FERAL, "feral"], [PROWL, "prowl"]]) for (const id in set2) { const [n, t, s, r, cd, go] = set2[id]; GADGETS[id] = set2[id]; SPELLS["g_" + id] = { n, t, s, r, cd, go, gad: true }; ABILITIES["g_" + id] = { n, t, kind: "spell", spell: "g_" + id, gad: true, [tag]: 1 }; }
 
-// Super: nine passes through the rival, then a last cross cut
-SUPERFX.maul = (f) => { place(f, "smaul", 130, { st: { ...sst(f, furyCol(f)), c1: furyCol(f) }, cuts: [], step: (e, o) => {
-  const t = e.t, q = e.f; if (e.v && (e.v != o || o.hp <= 0)) { e.life = Math.min(e.life, t + 6); return; }
-  if (t == 16) { q.x = clamp(o.x - e.dir * 60, 28, SW - 28); if (o.y < -150 || rhit(e, o, 24, { rk: 5, kb: 0, st: 60 }) !== true) { e.life = t + 10; return; } e.v = o; e.cx = clamp(o.x, 120, SW - 120); }
-  if (!e.v) return; q.inv = Math.max(q.inv, 4); q.vx = 0;
-  if (t < 96) { holdAt(o, lerp(o.x, e.cx, .2), lerp(o.y, -34, .2)); if (t > 20 && t % 8 == 0) { const s = t / 8 % 2 ? 1 : -1; q.x = clamp(o.x + s * 88, 28, SW - 28); q.dir = -s; e.cuts.push([t, s]); shake = 6; rhit(e, o, 17, { rk: 5, kb: 0, st: 40 }); } }
-  if (t == 104) { q.x = clamp(o.x - e.dir * 70, 28, SW - 28); q.dir = e.dir; shake = 20; burst2(o.x, o.y - 60, e.st.c1, 80); rhit(e, o, 130, { rk: 5, kb: 14, la: -9, st: 34 }); }
+// Super: charges through the rival, skids, turns and charges back, clawing on every pass, then leaps in with both hands.
+// The body really covers the ground: it runs on its own legs from one side to the other.
+const runPose = (ph, k, odd) => {
+  const s = Math.sin(ph), c = Math.cos(ph), q = [.78, 0, 0, 0, 0, .25 + s * .95, 0, .25 - s * .95, 0]; q[6] = q[5] - .25 - Math.max(0, c) * 1.35; q[8] = q[7] - .25 - Math.max(0, -c) * 1.35;
+  // Claws trail behind, rip across on the way through, and finish low
+  const back = [-1.15, -.75], cut = [1.95, 1.3], done = [.5, -.35], u = clamp((k - .3) / .22, 0, 1), v = clamp((k - .6) / .3, 0, 1), arm = [0, 1].map((i) => lerp(lerp(back[i], cut[i], u), done[i], v)), off = [-.9 + s * .3, -.5 + s * .3];
+  [q[1], q[2], q[3], q[4]] = odd ? [...off, ...arm] : [...arm, ...off]; return q;
+};
+const SKID = [-.34, 1.1, 1.9, -1.25, -.4, 1.15, .5, -.35, -1.15], COIL = [.72, -.9, .3, -.7, .5, 1.55, -.55, .5, -1.45], DIVE = [.62, 2.6, 2.2, 2.4, 2.0, 1.3, -.5, -.6, -1.5], RIP = [.95, .7, -.2, .5, -.4, 1.3, -.2, -.75, -1.25];
+const PASS = 17, PASSES = 6, MAUL0 = 8, MAULEND = MAUL0 + PASS * PASSES;
+SUPERFX.maul = (f) => { place(f, "smaul", MAULEND + 44, { st: { ...sst(f, furyCol(f)), c1: furyCol(f) }, cuts: [], trail: [], ph: 0, s: f.dir, step: (e, o) => {
+  const t = e.t, q = e.f; if (e.v && (e.v != o || o.hp <= 0)) { e.life = Math.min(e.life, t + 8); q.y = 0; return; }
+  const go = (x) => { const was = q.x; q.x = clamp(x, 28, SW - 28); e.ph += Math.abs(q.x - was) / 21; q.actV = q.x - was; }; q.vx = 0; q.inv = Math.max(q.inv, 4);
+  e.trail.push([q.x, q.y, q.dir]); if (e.trail.length > 9) e.trail.shift();
+  if (t < MAUL0) { q.act = COIL; e.px = q.x; return; }
+  if (t < MAULEND) {
+    const i = Math.floor((t - MAUL0) / PASS), u = (t - MAUL0) % PASS; if (i && !e.v) { q.act = SKID; e.life = Math.min(e.life, t + 12); return; }
+    // Far away: sprint in at a steady pace first, with the clock held
+    if (!i && !u && (o.x - q.x) * e.s > 165 && (e.far = (e.far || 0) + 1) < 60) { q.dir = e.s; go(q.x + e.s * 21); q.act = runPose(e.ph, 0, 0); if (e.far % 5 == 1) puff2(q.x - e.s * 16, 0, 2, 6, 1.4); if (e.far % 4 == 0) ghost(q, .5); e.t--; q.t--; return; }
+    if (!u) { e.px = q.x; q.dir = e.s; e.hitK = 0; }
+    const mid = e.v ? e.cx : o.x, to = clamp(mid + e.s * 122, 28, SW - 28);
+    if (u < 13) { const k = (u + 1) / 13; go(lerp(e.px, to, k * k * (3 - 2 * k) * .45 + k * .55)); q.act = runPose(e.ph, clamp(.5 + (q.x - o.x) * e.s / 230, 0, 1), i % 2); if (u % 4 == 1) puff2(q.x - e.s * 16, 0, 2, 6, 1.4); if (u % 3 == 0) ghost(q, .5); }
+    else { go(q.x + e.s * (17 - u) * 2.2); q.act = u < 16 ? SKID : COIL; if (u == 13) puff2(q.x + e.s * 20, 0, 6, 9, 3); if (u == PASS - 1) e.s = -e.s; }
+    if (!e.hitK && u < 14 && (q.x - o.x) * e.s > -26) { e.hitK = 1;
+      if (!e.v) { if (o.y < -150 || rhit(e, o, 24, { rk: 5, kb: 0, st: 60 }) !== true) { e.miss = 1; return; } e.v = o; e.cx = clamp(o.x, 170, SW - 170); } else rhit(e, o, 28, { rk: 5, kb: 0, st: 40 });
+      e.cuts.push([t, e.s, i]); shake = 8; e.kick = e.s * 16; }
+  } else if (e.v) {
+    // Last pass: off the ground, over the top and down through them
+    const u = t - MAULEND, k = clamp(u / 17, 0, 1); if (!u) { e.px = q.x; q.dir = e.s; e.tx = clamp(e.cx - e.s * 44, 28, SW - 28); puff2(q.x, 0, 7, 9, 3); }
+    if (u <= 17) { q.x = lerp(e.px, e.tx, k); q.y = u < 17 ? Math.min(-.1, -Math.sin(Math.PI * k ** .8) * 128) : 0; q.air = false; q.vy = 0; q.act = k < .55 ? DIVE : RIP; if (u % 3 == 0) ghost(q, .6); }
+    else { q.act = u < 32 ? RIP : null; if (u < 24) go(q.x + e.s * (24 - u) * .8); }
+    if (u == 16) { shake = 20; burst2(o.x, o.y - 60, e.st.c1, 80); e.cuts.push([t, e.s, 9]); rhit(e, o, 130, { rk: 5, kb: 14, la: -9, st: 34, vx: e.s }); e.v = null; e.done = 1; }
+  } else if (e.done) { const u = t - MAULEND; if (u <= 17) q.y = 0; q.act = u < 32 ? RIP : null; if (u < 24) go(q.x + e.s * (24 - u) * .8); return; }
+  if (e.v && t < MAULEND + 16) { e.kick = (e.kick || 0) * .72; holdAt(o, lerp(o.x, e.cx, .2) + e.kick * .4, lerp(o.y, -22, .2)); }
 } }); };
+SUPERFX.maul.len = MAULEND + 38;
 // Super: moonlight goes out, a giant spirit cat pounces, and the stored force goes off
 SUPERFX.nighthunt = (f) => { place(f, "snight", 140, { st: { ...sst(f, moonCol(f)), c1: moonCol(f) }, step: (e, o) => {
   const t = e.t; if (e.v && (e.v != o || o.hp <= 0)) { e.life = Math.min(e.life, t + 8); return; } if (t < 40) e.f.fadeT = Math.max(e.f.fadeT || 0, 4);
@@ -75,7 +103,12 @@ Object.assign(GFX, {
   fheal: (g, e) => { const f = e.f, a = Math.min(1, e.t / 8, (e.life - e.t) / 14); g.save(); g.globalAlpha *= Math.max(0, a); for (let i = 0; i < 5; i++) { const k = (e.t * .018 + i * .2) % 1, x = f.x + Math.sin(i * 2.7) * 32, y = FL + f.y - 20 - k * 96, z = 6 * (1 - k * .5); for (const [q, c] of [[z + 1.8, "#160d14"], [z, "#6aff8a"]]) { g.fillStyle = c; g.fillRect(x - q, y - q * .36, q * 2, q * .72); g.fillRect(x - q * .36, y - q, q * .72, q * 2); } } g.restore(); },
   ffury: (g, e) => { const f = e.f; if (e.t < 22) { rake(g, f.x, FL + f.y - 76, .8, 170, e.st.c1, e.t / 22); rake(g, f.x, FL + f.y - 76, 2.34, 170, e.st.c1, e.t / 22); } motesZ(g, f.x, FL + f.y - 20, 40, e.t, e.st.c1, 7); if (f.st == "atk" && f.mv && !f.mv.spell && f.t >= f.mv.s && f.t < f.mv.s + 8) rake(g, f.x + f.dir * 66, FL + f.y - 76, f.dir > 0 ? .5 : 2.64, 96, e.st.c1, (f.t - f.mv.s + 1) / 9); },
   fcross: (g, e) => { const x = e.f.x + e.dir * 40, y = FL + e.f.y - 78; if (!e.a) { const s = 34 + Math.sin(e.t * .5) * 2; for (const q of [1, -1]) for (let i = -1; i < 2; i++) { const u = i * 7; pg(g, [x - s + u, y + q * s, x + u, y - 2, x + s * .8 + u, y - q * s, x + u, y + 3], i ? "#aab4cc" : "#eef2fa", 1.6); } if (e.t % 8 < 4) bloom(g, x, y, 40, e.st.c1, .5); } else { rake(g, x + e.dir * 24, y, .75, 160, e.st.c1, (e.t - e.a - 3) / 13); rake(g, x + e.dir * 24, y, 2.39, 160, e.st.c1, (e.t - e.a - 3) / 13); } },
-  smaul: (g, e) => { const o = e.v; if (!o) { if (e.t < 16) { const f = e.f; bloom(g, f.x, FL - 70, 90, e.st.c1, .5); for (let i = 0; i < 6; i++) line(g, [f.x - e.dir * (20 + i * 9), FL - 20 - i * 18, f.x - e.dir * (70 + i * 13), FL - 16 - i * 18], e.st.c1, 3); } return; } const y = FL + o.y - 60; for (const [t, s] of e.cuts) { cutLine(g, o.x, y + (t % 5 - 2) * 9, s * .16, 190, e.st.c1, (e.t - t) / 10); rake(g, o.x + s * 6, y + (t / 8 % 3 - 1) * 14, s > 0 ? .5 + t % 7 * .1 : 2.6 - t % 7 * .1, 124, e.st.c1, (e.t - t) / 13); } if (e.t > 96) { const k = (e.t - 101) / 20; rake(g, e.cx, FL - 94, .82, 300, e.st.c1, k, 3, 26); rake(g, e.cx, FL - 94, 2.32, 300, e.st.c1, k, 3, 26); blastAt(g, e.cx, FL - 94, e.t - 104, e.st.c1, 110); } },
+  smaul: (g, e) => {
+    const f = e.f, c = e.st.c1, n = e.trail.length;
+    // Three claw streaks follow the hands along the path they really took
+    if (n > 3 && e.t > MAUL0 && Math.abs(e.trail[n - 1][0] - e.trail[n - 4][0]) > 14) for (let i = 0; i < 3; i++) { const pt = e.trail.map(([x, y, d], j) => [x + d * 26, FL + y - 62 - i * 11 + Math.sin(j * .8) * 3]), up = [], dn = []; for (const [w, v] of [[4.6, "#160d14"], [3.2, c], [1.2, "#ffffff"]]) { up.length = dn.length = 0; pt.forEach(([x, y], j) => { const h = w * j / (n - 1); up.push(x, y - h); dn.unshift(x, y + h); }); pg(g, [...up, ...dn], v, 0); } }
+    for (const [t, s, i] of e.cuts) { const x = e.cx + s * 8, y = FL - 78, k = (e.t - t) / (i == 9 ? 22 : 17); if (i == 9) { rake(g, x, y - 8, .85, 280, c, k, 3, 25); rake(g, x, y - 8, 2.29, 280, c, k, 3, 25); blastAt(g, x, y, e.t - t, c, 110); } else rake(g, x, y + (i % 3 - 1) * 13, s > 0 ? [.45, -.4, .8][i % 3] : Math.PI - [.45, -.4, .8][i % 3], 150, c, k, 3, 16); }
+  },
   nclaws: (g, e, x) => { const y = FL + e.y - 76, k = Math.min(1, e.t / 5), s = 40 * k; for (let j = 2; j >= 0; j--) { g.save(); g.globalAlpha *= [1, .45, .2][j]; g.translate(x - e.dir * j * 20, y); g.scale(e.dir, 1); for (const q of [1, -1]) for (let i = 0; i < 3; i++) { const u = (i - 1) * 11; for (const [w, c] of j ? [[4, e.st.c1]] : [[8, "#160d14"], [5, e.st.c1], [1.8, "#ffffff"]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(-s + u, q * s); g.quadraticCurveTo(s * .7 + u, q * s * .4, s * .4 + u, -q * s); g.stroke(); } } g.restore(); } },
   nstep: (g, e) => { const smoke = (x, k) => nightSmoke(g, x, FL - 56, k, e.t, e.st.c1); smoke(e.x0, e.t / 18); if (e.x1 != null) { smoke(e.x1, (e.t - 6) / 16); const f = e.f; rake(g, f.x + f.dir * 58, FL + f.y - 78, f.dir > 0 ? .7 : 2.44, 136, e.st.c1, (e.t - 12) / 14); if (e.t < 13) for (const s of [-4, 5]) { g.fillStyle = "#ffffff"; g.fillRect(f.x + f.dir * 6 + s, FL + f.y - 116, 4, 3); } } },
   nstore: (g, e) => { const f = e.f, q = clamp(e.got / 130, 0, 1), y = FL + f.y - 64; if (e.out) { const k = (e.t - e.out) / 24; for (let i = 0; i < 3; i++) { const r = Math.max(0, k * 210 - i * 26); if (r > 4 && r < 200) { g.strokeStyle = i ? e.st.c1 : "#ffffff"; g.lineWidth = 8 * (1 - k) + 1; g.beginPath(); for (let j = 0; j <= 12; j++) { const a = j * TAU / 12 + i * .2, u = r * (j % 2 ? 1 : .86); g.lineTo(f.x + Math.cos(a) * u, y + Math.sin(a) * u * .8); } g.stroke(); } } blastAt(g, f.x, y, e.t - e.out, e.st.c1, 100); return; } weave(g, f, e.t, e.st.c1, 1); if (q) bloom(g, f.x, y, 40 + q * 50, e.st.c1, .2 + q * .4); if (e.lit && e.t - e.lit < 10) ringAt(g, f.x, y, 70 - (e.t - e.lit) * 5, 86 - (e.t - e.lit) * 5, e.st.c1, 3); },

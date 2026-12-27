@@ -74,7 +74,7 @@ function superM2(f) {
   const t = teams[f.side];
   t.mt -= 100;
   const k = f.c.su.k, big = !!SUPERFX[k], sky = k == "rain" || k == "water" || big;
-  start2(f, { s: 6, a: big ? 92 : k == "flurry" ? 70 : 64, r: 24, d: k == "flurry" ? 24 : 21, re: k == "beam" ? 460 : 86, y0: k == "beam" ? 50 : 0, y1: k == "beam" ? 125 : 150, st: 22, kb: k == "beam" ? 1.4 : 0.5, w: "castW", p: k == "flurry" ? "jab" : sky ? "win" : beamOrig(f) == "hands" ? "cast" : beamOrig(f), rk: 5, multi: sky ? 0 : k == "flurry" ? 10 : 11, ev: 6, sup: k, go: k == "flurry" ? 3.4 : 0, none: sky });
+  start2(f, { s: 6, a: big ? SUPERFX[k].len || 92 : k == "flurry" ? 70 : 64, r: 24, d: k == "flurry" ? 24 : 21, re: k == "beam" ? 460 : 86, y0: k == "beam" ? 50 : 0, y1: k == "beam" ? 125 : 150, st: 22, kb: k == "beam" ? 1.4 : 0.5, w: "castW", p: k == "flurry" ? "jab" : sky ? "win" : beamOrig(f) == "hands" ? "cast" : beamOrig(f), rk: 5, multi: sky ? 0 : k == "flurry" ? 10 : 11, ev: 6, sup: k, go: k == "flurry" ? 3.4 : 0, none: sky });
   f.inv = 26;
   zoom = { f, t: 46 };
   flash = 5;
@@ -397,6 +397,8 @@ function move2(f) {
 // Wind-ups lean the wrong way first, strikes snap past the target, recoveries settle.
 const STRIKE3 = { 2: "cross", 3: "hook" };
 function pose2(f) {
+  // A power can pose the body itself, one tick at a time
+  if (f.act) { const q = f.act; f.act = null; if (f.st != "hit" && f.st != "fall" && f.st != "down") { f.p = f.p.map((o, i) => o + (q[i] - o) * .62); f.kfK = ""; f.wv = (f.wv || 0) * .84 + ((f.actV || 0) - (f.wnd || 0)) * .09; f.wnd = clamp((f.wnd || 0) + f.wv, -9, 9); f.rot = 0; return; } }
   let n = "idle";
   const m = f.st == "atk" ? f.mv : null;
   if (m) {
