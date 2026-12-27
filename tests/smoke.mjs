@@ -178,6 +178,10 @@ try {
   await page.click("#h-look"); await page.click("#b-body");
   const size = await page.evaluate(() => { const r = document.getElementById("r-tall"), read = (v) => { r.value = v; r.dispatchEvent(new Event("input")); return document.getElementById("meas-tall").textContent; }; return [read(.8), read(1.22)]; });
   assert.match(size[0], /^4'\d+" . \d+ cm$/); assert.match(size[1], /^7'\d+" . \d+ cm$/); step("height shows in feet and cm");
+  // Spell hand looks can be changed whether the weapon is on Light or only on Heavy
+  const hands = () => page.evaluate(() => { const d = JSON.parse(localStorage.getItem("lanternclash.custom.v1")).at(-1).moves; return [d.shand, ...[...document.querySelectorAll('[id^="m-shand-"][aria-pressed="true"]')].map((b) => b.id.slice(8))].join(); });
+  await page.click("#h-moves"); await page.click("#b-weapon"); await page.click("#m-wp-spellbolt"); for (const k of ["star", "eye"]) { await page.click("#m-shand-" + k); assert.equal(await hands(), k + "," + k); }
+  await page.click("#m-wph-spellbolt"); await page.click("#m-wp-sword"); await page.click("#m-shand-book"); assert.equal(await hands(), "book,book"); await page.click("#m-wph-same"); await page.click("#h-look"); step("spell hands change on Light and Heavy");
   // Stacked pieces: added, recolored, taken off, and kept in the save
   const stack = () => page.evaluate(() => JSON.parse(localStorage.getItem("lanternclash.custom.v1")).at(-1).look.layers.filter((q) => q.s == "hat").map((q) => q.k).join());
   await page.click("#b-gear"); await page.click("#p-hat-cap"); await page.click("#st2-hat"); await page.click("#p-hat-crown"); await page.click("#p-hat-phones"); assert.equal(await stack(), "crown,phones");
