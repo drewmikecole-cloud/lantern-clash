@@ -6,7 +6,7 @@ const POWERS = Object.fromEntries(Object.entries(ABILITIES).filter(([, a]) => !a
 const PASSIVE = ["fly", "speed", "strong", "tough", "heal", "energy", "rubber"], ACTIVE = Object.keys(POWERS).filter((k) => !PASSIVE.includes(k));
 const SPELLKEYS = ACTIVE.filter((k) => ABILITIES[k].magic), RINGKEYS = ACTIVE.filter((k) => ABILITIES[k].ring), ELEMKEYS = ACTIVE.filter((k) => ABILITIES[k].elem), GADKEYS = ACTIVE.filter((k) => ABILITIES[k].gad), HUMKEYS = ACTIVE.filter((k) => ABILITIES[k].hum), FORMKEYS = ACTIVE.filter((k) => ABILITIES[k].form);
 const SLOT = ["Special", "Forward + Special", "Down + Special", "Back + Special", "Air: Special", "Air: Forward + Special", "Air: Down + Special", "Air: Back + Special"];
-const WEAPONS = { none: ["Bare hands"], ...Object.fromEntries(Object.keys(TOSS).map((k) => [k, [TOSSN[k], 0, 1, 0, 0, 6]])), sword: ["Sword", 24, 1.28, 0, 1], great: ["Greatsword", 38, 1.5, 3, 4], hammer: ["War hammer", 28, 1.65, 4, 6], axe: ["Battle axe", 30, 1.52, 3, 5], crowbar: ["Crowbar", 26, 1.38, 1, 1], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3], bow: ["Bow and arrow", 0, 1, 0, 0, 4], katana: ["Katana", 34, 1.3, 0, 1], saber: ["Energy sword", 34, 1.32, 0, 1], relic: ["Six-stone gauntlet", 0, 1, 0, 0, 5], rings: ["Ten iron rings", 14, 1.15, 0, 0], cards: ["Throwing cards", 0, 1, 0, 0, 6], onecard: ["Single card", 0, 1, 0, 0, 6], staff: ["Energy staff", 50, 1.12, 1, 2], baton: ["Shock baton", 16, 1.2, 0, 0], knife: ["Knife", 6, 1.08, -2, -3], claws: ["Claws", 10, 1.18, -1, -2], arms: ["Mechanical arms", 42, 1.15, 2, 3], webshot: ["Web blasters", 0, 1, 0, 0, 7], webline: ["Web strings", 50, 1.05, 0, 2], blaster: ["Laser blaster", 0, 1, 0, 0, 8], armblast: ["Arm blasts", 0, 1, 0, 0, 8], spellbolt: ["Spell hands", 0, 1, 0, 0, 8], shrinker: ["Shrink strike", 0, 1, 0, 0, 9], grower: ["Giant fist", 0, 1, 0, 0, 10], shieldw: ["Throwing shield", 0, 1, 0, 0, 11], metalw: ["Ground metal", 0, 1, 0, 0, 12], fireblast: ["Fire blast", 0, 1, 0, 0, 8], firebeam: ["Fire beam", 0, 1, 0, 0, 13], tentw: ["Back tentacles", 0, 1, 0, 0, 14], sigilw: ["Palm sigils", 0, 1, 0, 0, 15], smokeb: ["Smoke bombs", 0, 1, 0, 0, 15] };
+const WEAPONS = { none: ["Bare hands"], ...Object.fromEntries(Object.keys(TOSS).map((k) => [k, [TOSSN[k], 0, 1, 0, 0, 6]])), sword: ["Sword", 24, 1.28, 0, 1], great: ["Greatsword", 38, 1.5, 3, 4], hammer: ["War hammer", 28, 1.65, 4, 6], axe: ["Battle axe", 30, 1.52, 3, 5], crowbar: ["Crowbar", 26, 1.38, 1, 1], trident: ["Trident", 48, 1.2, 1, 3], spear: ["Spear", 52, 1.1, 1, 2], pistol: ["Blaster", 0, 1, 0, 0, 1], twin: ["Twin blasters", 0, 1, 0, 0, 2], rifle: ["Blast rifle", 0, 1, 0, 0, 3], bow: ["Bow and arrow", 0, 1, 0, 0, 4], katana: ["Katana", 34, 1.3, 0, 1], saber: ["Energy sword", 34, 1.32, 0, 1], relic: ["Six-stone gauntlet", 0, 1, 0, 0, 5], rings: ["Ten iron rings", 14, 1.15, 0, 0], cards: ["Throwing cards", 0, 1, 0, 0, 6], onecard: ["Single card", 0, 1, 0, 0, 6], staff: ["Energy staff", 50, 1.12, 1, 2], baton: ["Shock baton", 16, 1.2, 0, 0], knife: ["Knife", 6, 1.08, -2, -3], claws: ["Claws", 10, 1.18, -1, -2], arms: ["Mechanical arms", 42, 1.15, 2, 3], webshot: ["Web blasters", 0, 1, 0, 0, 7], webline: ["Web strings", 50, 1.05, 0, 2], blaster: ["Laser blaster", 0, 1, 0, 0, 8], armblast: ["Arm blasts", 0, 1, 0, 0, 8], spellbolt: ["Spell hands", 0, 1, 0, 0, 8], shrinker: ["Shrink strike", 0, 1, 0, 0, 9], grower: ["Giant fist", 0, 1, 0, 0, 10], shieldw: ["Throwing shield", 0, 1, 0, 0, 11], metalw: ["Ground metal", 0, 1, 0, 0, 12], fireblast: ["Fire blast", 0, 1, 0, 0, 8], firebeam: ["Fire beam", 0, 1, 0, 0, 13], tentw: ["Back tentacles", 0, 1, 0, 0, 14], sigilw: ["Palm sigils", 0, 1, 0, 0, 15], smokeb: ["Smoke bombs", 0, 1, 0, 0, 15], rod: ["Starheart rod", 18, 1.14, 0, 1] };
 // Weapons that can be carried one or two at a time
 const PAIRED = { katana: 1, saber: 1, sword: 1, knife: 1, baton: 1, crowbar: 1 };
 const ELEM = { plain: ["Plain", ""], fire: ["Flaming", "#ff7a1f"], bolt: ["Electric", "#5ad0ff"], ice: ["Ice", "#a8f0ff"], water: ["Water", "#2f9bff"] };
@@ -109,7 +109,7 @@ const buttonList = (m) => {
   const s = slotsOf(m), nm = (i) => s[i] ? ABILITIES[s[i]].n : "Also " + ABILITIES[slotPick(s, i % 4, i > 3)].n;
   const hk = heavyWp(m), split = hk != m.wp, kind = (k) => [WEAPONS[k], k != "none" && WEAPONS[k][5]];
   const light = ([w, gun], k) => gun == 15 ? k == "smokeb" ? "Smoke bomb" : "Trick bolt" : gun == 14 ? "Tentacle stab" : gun == 12 ? "Hurl scrap" : gun == 13 ? "Fire jet" : k == "fireblast" ? "Fire blast" : gun == 11 ? "Shield bash" : gun > 8 ? "Punch" : gun == 8 ? "Blast" : gun == 6 ? "Throw a card" : k == "none" || gun ? "Punch" : w[0] + " swing";
-  const heavy = ([w, gun], k) => gun == 15 ? k == "smokeb" ? "Dream bomb" : "Watching sigil" : gun == 14 ? "Tentacle smash" : gun == 12 ? "Hurl a huge piece" : gun == 13 ? "Fire beam" : k == "fireblast" ? "Big fire blast" : gun == 11 ? "Throw the shield" : gun == 9 ? "Shrink, then punch" : gun == 10 ? "Giant punch" : gun == 8 ? "Big blast" : gun == 7 ? "Web shot" : gun == 6 && split ? "Throw a card" : gun && gun != 6 ? w[0] + " shot" : k == "none" || gun ? "Heavy hit" : w[0] + " heavy swing";
+  const heavy = ([w, gun], k) => k == "rod" ? "Star blast" : gun == 15 ? k == "smokeb" ? "Dream bomb" : "Watching sigil" : gun == 14 ? "Tentacle smash" : gun == 12 ? "Hurl a huge piece" : gun == 13 ? "Fire beam" : k == "fireblast" ? "Big fire blast" : gun == 11 ? "Throw the shield" : gun == 9 ? "Shrink, then punch" : gun == 10 ? "Giant punch" : gun == 8 ? "Big blast" : gun == 7 ? "Web shot" : gun == 6 && split ? "Throw a card" : gun && gun != 6 ? w[0] + " shot" : k == "none" || gun ? "Heavy hit" : w[0] + " heavy swing";
   return [["Light", light(kind(m.wp), m.wp)], ["Heavy", heavy(kind(hk), hk)],
     ["Down + Heavy", "Launcher"], ...SLOT.map((n, i) => [n, nm(i), i]), ["Super", SUPERS[m.su]], ["Tag", "Swap partner"], ["Light + Heavy", "Throw"], ["Hold away", "Block"], ["Dodge", "Any way, ground or air"]];
 };
@@ -187,9 +187,29 @@ const drawCard = (g, c, q) => { pg(g, [-8 * q, -12 * q, 8 * q, -12 * q, 8 * q, 1
 // A shield held as a weapon is noted here and painted after both arms, so the fist stays behind it
 let heldShield = null;
 const paintHeldShield = (g) => { const h = heldShield; if (!h) return; heldShield = null; g.save(); g.setTransform(h.at); g.translate(3, 4); g.rotate(h.atk ? -.3 : 0); g.scale(.85, 1); drawShield(g, shieldDef({ c: { custom: h.d } }), h.atk ? 25 : 21); g.restore(); };
+// The Starheart rod: a short scepter whose open prongs hold a small star that never touches them
+const drawRod = (g, d, t, hot, len) => {
+  const m = d.wc, c = d.bc, hi = mixHex(c, "#ffffff", .6), lit = shade2(m, .5), lo = shade2(m, -.4), k = d.wshape == "broad" ? 5 : 3.6, y = len - 5, r = (hot ? 7.4 : 5.6) + Math.sin(t * .16) * .6, out = d.wshape == "curved" ? 15 : 11;
+  pg(g, [-k, -17, k, -17, k, len - 19, -k, len - 19], m, 1.4); pg(g, [-k * .7, -16, -k * .1, -16, -k * .1, len - 20, -k * .7, len - 20], lit, 0); pg(g, [k * .4, -16, k, -16, k, len - 20, k * .4, len - 20], lo, 0);
+  g.fillStyle = "#241a26"; for (let i = 0; i < 3; i++) g.fillRect(-k, -11 + i * 5, k * 2, 2.4);
+  // A slit down the shaft shows the light inside, climbing toward the star
+  g.fillStyle = shade2(c, -.3); g.fillRect(-1.2, 7, 2.4, len - 28); g.fillStyle = hi; g.fillRect(-1.2, 7 + (t * .5) % (len - 33), 2.4, 5);
+  diamond(g, 0, -20, 4, 6, 0, c); pg(g, [-k - 2.4, len - 22, k + 2.4, len - 22, k + 1.4, len - 16, -k - 1.4, len - 16], d.c3, 1.2);
+  bloom(g, 0, y, hot ? 30 : 19, c, hot ? 1 : .7);
+  for (const s of [-1, 1]) { pg(g, [s * 2, len - 18, s * out, y - 4, s * out, y + 5, s * (out - 4), y + 15, s * (out - 2.6), y + 4, s * (out - 2.6), y - 2, s * 2, len - 13], s < 0 ? m : lo, 1.2); if (d.wshape == "jagged") pg(g, [s * (out - 1), y - 4, s * (out + 7), y - 1, s * (out - 1), y + 3], lit, 1); }
+  // Solid color with a small white heart, so it reads as a star and not as more metal
+  dot(g, 0, y + 1, r, c); spark4(g, 0, y + 1, r * 1.1, hi); dot(g, 0, y + 1, r * .36, "#ffffff");
+};
+// What it fires: a star with a ring round it, dragging a tail of smaller stars
+const rodShot = (g, r, t, c) => {
+  const hi = mixHex(c, "#ffffff", .6); bloom(g, 0, 0, r * 3.2, c, .8);
+  pg(g, [-r * 4.4, Math.sin(t * .5) * 3, -r * .4, -r * .85, r * .5, 0, -r * .4, r * .85], shade2(c, -.3), 0); pg(g, [-r * 3, Math.sin(t * .5 + 1) * 2, -r * .3, -r * .5, r * .4, 0, -r * .3, r * .5], c, 0);
+  for (let i = 0; i < 6; i++) { const u = (t * .07 + i / 6) % 1; spark4(g, -r * (1 + u * 4), Math.sin(i * 2.4 + t * .2) * r * (.4 + u * .7), r * .42 * (1 - u) + 1, i % 2 ? "#ffffff" : hi); }
+  dot(g, 0, 0, r * .8, c); g.save(); g.rotate(t * .12); spark4(g, 0, 0, r * 1.6, hi); g.restore(); dot(g, 0, 0, r * .42, "#ffffff"); g.save(); g.rotate(-.4); ringAt(g, 0, 0, r * 1.5, r * .5, hi, 1.8); g.restore();
+};
 const drawWeapon = (g, d, t, f) => {
   if (TOSS[d.wp]) { g.save(); g.translate(0, 9); g.rotate(d.wp == "kunai" ? Math.PI / 2 : .6); TOSS[d.wp](g, d.wc, d.c3); g.restore(); return; }
-  const w = d.wp, m = d.wc, e = d.el, tr = d.c3, wood = "#7a4a2c", lit = shade2(m, .5), len = { sword: 52, great: 70, hammer: 36, axe: 56, trident: 68, spear: 74, katana: 62, saber: 62, staff: 66, baton: 34, knife: 28, crowbar: 50 }[w];
+  const w = d.wp, m = d.wc, e = d.el, tr = d.c3, wood = "#7a4a2c", lit = shade2(m, .5), len = { sword: 52, great: 70, hammer: 36, axe: 56, trident: 68, spear: 74, katana: 62, saber: 62, staff: 66, baton: 34, knife: 28, crowbar: 50, rod: 46 }[w];
   if (w == "bow") {
     // The limbs stand upright in the fist; the string draws back while aiming
     const pull = f.st == "atk" && f.mv && f.mv.sh && f.mv.sh.kind == "arrow" && f.t < f.mv.s ? Math.min(1, f.t / f.mv.s) : 0, hi = (d.pcol || {}).weapon || ELEM[e][1];
@@ -257,6 +277,7 @@ const drawWeapon = (g, d, t, f) => {
     g.fillStyle = tr; for (let i = 0; i < 4; i++) g.fillRect(-k, -13 + i * 4.6, k * 2, 2.6); g.fillStyle = lo; for (const [a, b] of [[-1, 16], [1, 27], [-2, 35]]) g.fillRect(a, b, 2, 1.6);
     if (d.wshape == "jagged") for (const q of [-1, 1]) for (const b of [len - 30, len - 20]) pg(g, [q * k, b - 4, q * (k + 8), b + 3, q * k, b + 3], m, 1);
   }
+  else if (w == "rod") drawRod(g, d, t, f.st == "atk", len);
   else if (w == "staff") {
     const k = d.wshape == "broad" ? 4.4 : 2.8, bend = d.wshape == "curved" ? 12 : 0;
     pg(g, [-k, -44, k, -44, k + bend * .2, 10, k + bend, len - 8, -k + bend, len - 8, -k + bend * .2, 10], m, 1.4); g.fillStyle = tr; for (const y of [-30, -4, 24]) g.fillRect(-k, y, k * 2, 4);
@@ -419,12 +440,14 @@ const tune = (f, m) => {
   if (c.kick && (m == M.H || m == M.FH)) n = { ...m, re: m.re + 14, y0: 30, w: "kickW", p: "kick" };
   if (c.jab && (m == M.L || m == M.CL || m == M.AL)) n = { ...m, s: 3, r: 6, re: m.re - 5, d: m.d * 1.1 };
   if (base && d.wp != "none") {
-    const col = (d.wp == "saber" || d.wp == "relic" || d.wp == "staff" || d.wp == "baton" ? d.bc : (d.pcol || {}).weapon) || ELEM[d.el][1] || undefined, el = d.el == "plain" ? "" : d.el;
+    const col = (d.wp == "saber" || d.wp == "relic" || d.wp == "staff" || d.wp == "baton" || d.wp == "rod" ? d.bc : (d.pcol || {}).weapon) || ELEM[d.el][1] || undefined, el = d.el == "plain" ? "" : d.el;
     // Web blasters fire a glob that snares; web strings lash at range and snare too
     if (W0[5] == 7) { if (m == M.H || m == M.FH || m == M.AH) n = { ...m, s: 7, a: 6, r: 14, re: 0, w: "cast", p: "cast", keep: 1, sh: { vx: 14, vy: 0, r: 10, d: 34, life: 55, kind: "web", n: 1, el: "web", c: d.wc } }; }
     else if (d.wp == "webline") n = { ...m, re: m.re + W0[1], d: m.d * W0[2], r: m.r + 2, y0: m.y0 - 6, y1: m.y1 + 10, el: "web", col: d.wc, p: m == M.L || m == M.H || m == M.FH ? "swing" : m.p };
     // Throwing shield: Light bashes with it, Heavy throws it
     else if (W0[5] == 11) n = m == M.H || m == M.FH || m == M.AH ? { ...m, s: 8, a: 2, r: 16, d: 0, re: 0, w: "hvW", p: "cast", keep: 1, bfx: throwShield } : magic.some((e) => e.away == "shield" && e.f == f) ? m : m == M.L ? f.ch == 3 ? { ...m, s: 11, a: 7, r: 20, go: 6, re: m.re + 66, d: m.d * 2, y0: 0, y1: m.y1 + 40, kb: 11, la: -10, w: "upW", p: "asmash", sw: 3 } : { ...m, s: 5, a: 6, re: m.re + 42, d: m.d * 1.25, kb: 1, go: 4, y1: m.y1 + 20, w: f.ch == 2 ? "low" : "hvW", p: f.ch == 2 ? "up" : "swing", sw: f.ch == 2 ? 2 : 1 } : { ...m, re: m.re + 16, d: m.d * 1.2, kb: (m.kb || 4) + 3 };
+    // Starheart rod: Light and the launcher swing it, every other Heavy fires its star
+    else if (d.wp == "rod" && (m == M.H || m == M.FH || m == M.AH)) n = { ...m, s: 10, a: 5, r: 19, re: 0, w: "cast", p: "cast", keep: 1, sh: { vx: 12, vy: m == M.AH ? 4 : 0, r: 13, d: 58, life: 75, kind: "cosmo", n: 1, el, c: d.bc } };
     else if (d.wp == "rings") n = { ...m, re: m.re + 70, d: m.d * W0[2], y0: m.y0 - 10, y1: m.y1 + 18, el: "", col: d.wc, p: m == M.L || m == M.H || m == M.FH ? "swing" : m.p };
     // Blasters, arm blasts and spell hands: every Light or Heavy press fires exactly one bolt
     else if (W0[5] == 8) { const big = m == M.H || m == M.FH || m == M.AH; if (big || m == M.L || m == M.CL || m == M.AL) n = { ...m, s: big ? 8 : 3, a: big ? 5 : 3, r: big ? 18 : 10, re: 0, w: "cast", p: "cast", keep: 1, sh: { vx: big ? 15 : 17, vy: 0, r: (big ? 11 : 7) * (d.wp == "fireblast" ? 1.6 : 1), d: big ? 50 : 24, life: 60, kind: d.wp == "fireblast" ? "fireball" : d.wp == "spellbolt" ? "sbolt" : d.wp == "armblast" ? el == "fire" ? "fireball" : el == "water" ? "water" : "blast" : "laser", n: 1, low: m == M.CL, el: d.wp == "fireblast" ? "fire" : el, c: d.wp == "fireblast" ? fireCol(d) : d.laser } };
@@ -509,6 +532,7 @@ const newShots = (g, p, d) => {
   const r = p.r, t = p.t, k = p.k;
   if (shapedShot(g, p, d)) return true;
   if (k == "toss") { const z = p.tz || 1; g.scale(d * z, z); g.rotate(p.tw == "kunai" ? Math.atan2(p.vy, Math.abs(p.vx)) : p.t * .55); (TOSS[p.tw] || TOSS.star5)(g, p.c, p.h || "#3a2430"); return true; }
+  if (k == "cosmo") { g.scale(d, 1); rodShot(g, r, t, p.c); return true; }
   if (k == "blast") { SHOTART.blast(g, r, t, p.c); return true; }
   if (k == "fireball") { g.scale(d, 1); SHOTART.fireball(g, r, t, p.tint || p.c); return true; }
   if (k == "water") { g.scale(d, 1); SHOTART.water(g, r, t, p.tint || "#2f9bff"); return true; }

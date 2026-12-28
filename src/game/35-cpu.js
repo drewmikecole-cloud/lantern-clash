@@ -6,7 +6,7 @@ const CPUWAY = {
   guard: { want: 110, press: .45, dodge: .12, block: .9, spec: .35, trick: .05 }, blade: { want: 80, press: .8, dodge: .55, block: .42, spec: .3, trick: .15 }, grab: { want: 150, press: .6, dodge: .3, block: .4, spec: .5, trick: .15, thr: .2 }
 };
 const CPUTAG = { trick: "trick", symb: "grab", metal: "caster", stone: "caster", elast: "grab", brute: "brute", speed: "rush", feral: "rush", prowl: "trick", force: "caster", shielder: "guard", blade: "blade", archer: "archer", ring: "caster", magic: "caster", elem: "caster" }, CPUBUILT = { kettle: "brute", grobb: "brute", quill: "blade", luma: "caster", tempo: "rush", gnomon: "trick", lou: "brute", brinna: "even" };
-const CPUWEP = { bow: "archer", rifle: "archer", pistol: "archer", twin: "archer", blaster: "archer", armblast: "archer", spellbolt: "caster", sigilw: "trick", smokeb: "trick", metalw: "caster", tentw: "grab", firebeam: "caster", fireblast: "caster", great: "brute", hammer: "brute", axe: "brute", crowbar: "brute", grower: "brute", claws: "rush", knife: "rush", arms: "grab", shieldw: "guard", webline: "grab", webshot: "trick" };
+const CPUWEP = { bow: "archer", rifle: "archer", pistol: "archer", twin: "archer", blaster: "archer", armblast: "archer", spellbolt: "caster", sigilw: "trick", smokeb: "trick", metalw: "caster", tentw: "grab", firebeam: "caster", fireblast: "caster", great: "brute", hammer: "brute", axe: "brute", crowbar: "brute", grower: "brute", rod: "caster", claws: "rush", knife: "rush", arms: "grab", shieldw: "guard", webline: "grab", webshot: "trick" };
 const wayOf = (c) => {
   if (c.way) return c.way; const d = c.custom, n = {}, add = (k, v) => { if (k) n[k] = (n[k] || 0) + v; }; if (!d) return c.way = CPUBUILT[c.id] || "even"; if (c.beast) return "brute";
   for (const k of d.pw) { const q = ABILITIES[k]; if (!q) continue; for (const t in CPUTAG) if (q[t]) add(CPUTAG[t], 1); if (/^(laser|chest|fists|eblast|lblast|tblast|fire|bolt|water|tide)$/.test(k)) add("caster", .6); }
@@ -47,7 +47,7 @@ function cpu2(side) {
     // Keep to the favorite distance: close in, or back away and shoot
     else if (d > W3.want + 60) { if (r < W3.spec && spec()); else if (W3.want < 130 && d < 300 && r < W3.spec + .28 * sharp && canDodge(f)) dodge(fw, R() < .3 ? -1 : 0); else if (r < W3.spec + .14) set3(fw, -1, 5); else a.x = fw; }
     else if (d < W3.want - 70 && W3.want > 150) { r < .3 ? dodge(-fw, r < .12 ? -1 : 0) : r < .5 ? (b.h = 5, a.y = 1) : r < .62 ? b.l = 5 : r < .8 && spec() ? 0 : a.x = -fw; if (a.x == -fw) a.t += 10; }
-    else if (d > 100) { if (r < W3.spec * 1.1 && spec()); else if (r < .3 + W3.press * .5) a.x = fw; else if (r < .92) { if (W3.want > 150) (WEAPONS[(f.c.custom || {}).wp] || [])[5] ? b[R() < .6 ? "l" : "h"] = 5 : a.x = 0; else set3(fw, -1, 5); } else a.x = -fw; }
+    else if (d > 100) { if (r < W3.spec * 1.1 && spec()); else if (r < .3 + W3.press * .5) a.x = fw; else if (r < .92) { if (W3.want > 150) heavyWp(f.c.custom || {}) == "rod" ? b.h = 5 : (WEAPONS[(f.c.custom || {}).wp] || [])[5] ? b[R() < .6 ? "l" : "h"] = 5 : a.x = 0; else set3(fw, -1, 5); } else a.x = -fw; }
     else if (R() < [0.5, 0.75, 0.95][lv]) { if (R() < (W3.thr || .06) + (o.st == "block" ? .3 : 0)) b.th = 5; else r < 0.38 ? b.l = 5 : r < 0.56 ? b.h = 5 : r < 0.68 ? (a.y = 1, b.l = 5) : r < 0.78 ? (a.y = 1, b.h = 5) : r < .78 + W3.spec * .5 ? spec() || (b.l = 5) : a.x = -fw; }
     if (f.hp < f.c.hp * 0.28 && R() < 0.12) b.t = 5;
   }
