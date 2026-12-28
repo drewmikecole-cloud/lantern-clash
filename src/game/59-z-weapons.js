@@ -104,6 +104,7 @@ const trailOf = (g, st, d, vy, t) => {
 };
 const gadShot = (g, p, d) => {
   const st = p.st, t = p.t, s = p.shape;
+  if (s == "wzap") return wandBolt(g, p.r, t, d, st.c1);
   if (s == "gfall") { const i = p.n2 % 3; trailOf(g, st, 0, p.vy, t); if (i == 0) { pg(g, [-6, -30, 6, -30, 5, 12, 0, 24, -5, 12], "#cfd8e6"); pg(g, [-13, -32, 13, -32, 11, -26, -11, -26], st.c1); } else if (i == 1) { pg(g, [-3, -34, 3, -34, 3, 10, -3, 10], "#7a4a2c"); pg(g, [3, -4, 20, -12, 22, 14, 3, 8], "#cfd8e6"); } else { pg(g, [-2.5, -34, 2.5, -34, 2.5, 12, -2.5, 12], "#7a4a2c"); pg(g, [-9, 8, 0, 28, 9, 8, 0, 14], st.c1); } return; }
   trailOf(g, st, d, p.vy, t);
   if (s == "gring") { for (const [w, c] of [[6, "#160d14"], [3.6, st.c1], [1.2, "#ffffff"]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, 0, 9, 11 + Math.sin(t * .5) * 2, t * .2, 0, TAU); g.stroke(); } bloom(g, 0, 0, 20, st.c1, .5); }

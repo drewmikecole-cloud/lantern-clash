@@ -22,6 +22,7 @@ Every push to `main` is built, tested and published to the same address by `.git
 | Elemental powers | `src/game/59-z-elements.js` |
 | Movement powers (air and double-tap) | `src/game/59-z-movement.js` |
 | Gadgets, weapon materials, shapes and finishers | `src/game/59-z-weapons.js` |
+| The wand and the Wizard class | `src/game/59-zzzzzz-zzzwand.js` |
 | Superhuman powers and transformations | `src/game/59-zz-superhuman.js` |
 | Earth hurl and deep-sea supers, sonar and bat auras | `src/game/59-zz-supers.js` |
 | Cinematic supers | `src/game/59-zzz-cinema.js` |

@@ -22,3 +22,5 @@ Win rates, first run then last:
 
 Expect about 6 points of noise. Much of what is left is how the computer plays: with identical playing styles the illusionist is average.
 Supers: 121 to 296 damage before, 159 to 234 after.
+
+The Wizard (wand class) was added later and checked separately: about 64% over 107 matches against nine other classes, after its wand bolts and spells were turned down from 68%.

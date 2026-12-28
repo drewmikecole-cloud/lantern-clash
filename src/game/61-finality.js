@@ -4,7 +4,7 @@ const finType = (c) => {
   const d = c.custom; if (!d) return BUILTIN_TYPE[c.id] || "might";
   const n = {}, add = (k, v = 1) => { n[k] = (n[k] || 0) + v; };
   for (const k of d.pw) { const a = ABILITIES[k]; if (!a) continue; if (a.elem) add({ lightning: "storm" }[a.elem] || a.elem); else if (a.ring) add("light"); else if (a.magic) add("magic"); else if (a.gad) add("tech"); else if (a.hum) add("might"); }
-  if (d.wp != "none") add(d.el != "plain" ? { bolt: "storm" }[d.el] || d.el : d.wp == "spellbolt" ? "magic" : d.wp == "rod" ? "cosmic" : d.wp == "shrinker" || d.wp == "grower" ? "might" : /bow|pistol|rifle|cannon|webshot|blast/.test(d.wp) ? "tech" : "blade", 2);
+  if (d.wp != "none") add(d.el != "plain" ? { bolt: "storm" }[d.el] || d.el : d.wp == "spellbolt" || d.wp == "wand" ? "magic" : d.wp == "rod" ? "cosmic" : d.wp == "shrinker" || d.wp == "grower" ? "might" : /bow|pistol|rifle|cannon|webshot|blast/.test(d.wp) ? "tech" : "blade", 2);
   const best = Object.entries(n).filter(([k]) => FINALITY[k]).sort((x, y) => y[1] - x[1])[0];
   return best ? best[0] : { shadow: "shadow", bats: "shadow", cosmic: "cosmic", holy: "light", flames: "fire", water: "water", bolt: "storm", ice: "ice", petals: "nature", rune: "magic", ...MAGFIN }[d.fx] || "might";
 };
@@ -86,8 +86,8 @@ const FINALITY = {
 // The weapon in hand decides the scene. With bare hands the class or powers decide it. The strongest element among the
 // powers colors it all and lands the last blow, so a flaming swordsman and a frozen archer never finish the same way.
 const FINEL = { fire: ["Blazing", "#ff6a1a"], ice: ["Frozen", "#a8f0ff"], storm: ["Thunder", "#5ad0ff"], water: ["Drowning", "#2f9bff"], nature: ["Wild", "#6ad84a"], shadow: ["Midnight", "#8a3aff"], light: ["Radiant", "#ffe9a0"], magic: ["Arcane", "#b06aff"], cosmic: ["Starfall", "#c04aff"], tech: ["Overclocked", "#ff5a3a"] };
-const FINWP = { sword: "cuts", great: "cuts", katana: "cuts", saber: "cuts", axe: "cuts", knife: "cuts", hammer: "crash", crowbar: "crash", grower: "crash", baton: "crash", trident: "ring", spear: "ring", staff: "ring", pistol: "guns", twin: "guns", rifle: "guns", blaster: "guns", armblast: "guns", bow: "volley", boomer: "swarm", star5: "swarm", disc2: "swarm", kunai: "swarm", cards: "swarm", onecard: "swarm", shieldw: "swarm", metalw: "coffin", sigilw: "seal", smokeb: "seal", tentw: "devour", fireblast: "guns", firebeam: "guns", claws: "maul", webshot: "webs", webline: "webs", relic: "stones", rings: "irons", arms: "grip", shrinker: "stomp", spellbolt: "seal", rod: "cosmic" };
-const FINCLASS = { trick: "seal", symb: "devour", elast: "stretch", metal: "coffin", stone: "stones", brute: "grip", speed: "vortex", prowl: "hunt", feral: "maul", force: "crush", shielder: "swarm", blade: "cuts", archer: "volley" };
+const FINWP = { sword: "cuts", great: "cuts", katana: "cuts", saber: "cuts", axe: "cuts", knife: "cuts", hammer: "crash", crowbar: "crash", grower: "crash", baton: "crash", trident: "ring", spear: "ring", staff: "ring", pistol: "guns", twin: "guns", rifle: "guns", blaster: "guns", armblast: "guns", bow: "volley", boomer: "swarm", star5: "swarm", disc2: "swarm", kunai: "swarm", cards: "swarm", onecard: "swarm", shieldw: "swarm", metalw: "coffin", sigilw: "seal", smokeb: "seal", tentw: "devour", fireblast: "guns", firebeam: "guns", claws: "maul", webshot: "webs", webline: "webs", relic: "stones", rings: "irons", arms: "grip", shrinker: "stomp", spellbolt: "seal", rod: "cosmic", wand: "seal" };
+const FINCLASS = { trick: "seal", wiz: "seal", symb: "devour", elast: "stretch", metal: "coffin", stone: "stones", brute: "grip", speed: "vortex", prowl: "hunt", feral: "maul", force: "crush", shielder: "swarm", blade: "cuts", archer: "volley" };
 const finOf = (c) => {
   const d = c.custom; if (!d) { const k = finType(c), F = FINALITY[k] || FINALITY.might; return { k, n: F.n, c: F.c, el: FINEL[k] ? k : "", old: 1 }; }
   const el = {}, cls = {}, add = (o, k, v = 1) => { o[k] = (o[k] || 0) + v; }, plainEl = { lightning: "storm", wind: "storm", earth: "nature", bolt: "storm" };
@@ -98,7 +98,7 @@ const finOf = (c) => {
   const top = (o) => Object.entries(o).sort((x, y) => y[1] - x[1])[0], e = top(el), q = top(cls), E2 = e && FINEL[e[0]] ? e[0] : "";
   // A class with its own weapon keeps its own ending
   let k = d.wp != "none" ? FINWP[d.wp] || "fists" : c.beast ? "beast" : q && q[1] >= 2 ? q[0] == "beast" ? "beast" : FINCLASS[q[0]] : E2 && E2 != "tech" && e[1] >= 1 ? E2 : "fists"; if (d.wp == "claws" && q && q[0] == "prowl") k = "hunt";
-  const old = !SCENES[k], F = old ? FINALITY[k] : SCENES[k], pc = d.pcol || {}, own = { devour: d.wp == "tentw" ? tentCol(c) : pc.symb || "#1f6a66", stretch: pc.elast || "#ff9ac0", hunt: pc.prowl || "#4ab8ff", maul: pc.feral || "#ffa62a", vortex: pc.speed || "#ffd83a", grip: pc.brute || "#5aa84a", coffin: pc.metal || MAGC, seal: d.wp == "sigilw" || d.wp == "smokeb" || q && q[0] == "trick" ? pc.trick || TRICKC : 0 }[k];
+  const old = !SCENES[k], F = old ? FINALITY[k] : SCENES[k], pc = d.pcol || {}, own = { devour: d.wp == "tentw" ? tentCol(c) : pc.symb || "#1f6a66", stretch: pc.elast || "#ff9ac0", hunt: pc.prowl || "#4ab8ff", maul: pc.feral || "#ffa62a", vortex: pc.speed || "#ffd83a", grip: pc.brute || "#5aa84a", coffin: pc.metal || MAGC, seal: d.wp == "wand" ? wandCol(d) : d.wp == "none" && q && q[0] == "wiz" ? pc.wiz1 || WIZC.wiz1 : d.wp == "sigilw" || d.wp == "smokeb" || q && q[0] == "trick" ? pc.trick || TRICKC : 0 }[k];
   return { k, old, el: E2, beast: beast || "wolf", c: E2 ? FINEL[E2][1] : own || (/^#(0|1|2|3|4)/.test(d.wc) || d.wp == "none" ? c.glow : d.wc), own: own || c.glow, n: old ? F.n : (E2 ? FINEL[E2][0] + " " : "") + F.n };
 };
 
