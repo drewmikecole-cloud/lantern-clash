@@ -51,12 +51,13 @@ const ABILITIES = {
 };
 const cast = (f, id) => {
   let a = ABILITIES[id];
-  const c = ((f.c.custom || {}).pcol || {})[id];
+  const c = ((f.c.custom || {}).pcol || {})[id] || (a.ember ? fireCol(f.c.custom) : "");
+  if (a.ember) a = { ...a, move: { ...a.move, el: "fire" } };
   if (c) a = { ...a, move: { ...a.move, col: c, tint: c }, shot: a.shot && { ...a.shot, c, tint: c } };
   const was = f.mv, k = powBal(id) * (a.kind == "spell" ? 1 : wornK(f, id)); KINDS[a.kind](f, a);
   if (f.mv && f.mv != was) { const m = f.mv; m.powK = a.spell ? k : 1; if (k != 1 && !a.spell) { m.d *= k; if (m.sh) m.sh = { ...m.sh, d: m.sh.d * k }; } }
   // Each family of powers has its own voice
-  const v = a.elem || (/fire|flame|burn/i.test(id + a.n) ? "fire" : /ice|frost|freez/i.test(id + a.n) ? "ice" : /bolt|light|shock|thunder/i.test(id + a.n) ? "bolt" : /water|tid|wave/i.test(id + a.n) ? "water" : ""); if (v) S.el(v == "lightning" ? "bolt" : v);
+  const v = a.ember ? "fire" : a.elem || (/fire|flame|burn/i.test(id + a.n) ? "fire" : /ice|frost|freez/i.test(id + a.n) ? "ice" : /bolt|light|shock|thunder/i.test(id + a.n) ? "bolt" : /water|tid|wave/i.test(id + a.n) ? "water" : ""); if (v) S.el(v == "lightning" ? "bolt" : v);
 };
 
 // ---------- Status effects ----------

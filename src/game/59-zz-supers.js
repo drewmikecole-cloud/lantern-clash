@@ -35,6 +35,30 @@ const SUPERFX = {
     if (t == 66) { e.hitX = [o.x]; shake = 13; burst2(o.x, -6, "#d8c8a8", 40); spark2(o.x, 0, 22, "#ffffff", 7); rhit(e, o, 56, { rk: 5, kb: 0, st: 30 }); }
     if (t == 98) { o.x = b[1]; o.y = -2; (e.hitX || (e.hitX = []))[1] = o.x; shake = 18; burst2(o.x, -6, "#d8c8a8", 70); burst2(o.x, -20, "#ffffff", 50); rhit(e, o, 112, { rk: 5, kb: 4, la: -8, st: 30 }); }
   } }); },
+  electricweb: (f) => {
+    place(f, "selectricweb", 90, { st: sst(f, "#71ddff"), webColor: f.c.custom?.wc || "#f0f4ff", step: (e, o) => {
+      const t = e.t;
+      if (e.v && (e.v != o || o.hp <= 0)) { e.life = t; return; }
+      if (t == 1) {
+        e.x = clamp(o.x, f.x - 440, f.x + 440);
+        e.y = o.y - 70;
+      }
+      if (t == 18) {
+        if (Math.abs(o.x - e.x) > 55 || Math.abs(o.y - 70 - e.y) > 65 ||
+            rhit(e, o, 28, { rk: 5, kb: 0, st: 24 }) !== true) {
+          e.life = 30;
+          return;
+        }
+        e.v = o;
+        o.webbed = Math.max(o.webbed || 0, 125);
+      }
+      if (!e.v || t < 28 || t > 76 || (t - 28) % 12) return;
+      const last = t == 76;
+      rhit(e, o, last ? 80 : 24, { rk: 5, kb: last ? 9 : 0, la: last ? -8 : 0, st: last ? 28 : 16, el: "bolt" });
+      spark2(o.x, o.y - 66, last ? 22 : 9, e.st.c1, last ? 8 : 5);
+      shake = Math.max(shake, last ? 13 : 4);
+    } });
+  },
   // The whole deck: cards spiral up around the thrower, then pour into the rival
   fulldeck: (f) => { const k = (f.c.custom || {}).card || "#e83a9a"; shake = 6; place(f, "sdeck", 118, { st: sst(f, k), step: (e, o) => {
     if (e.t < 44) shake = Math.max(shake, 2);
@@ -158,6 +182,23 @@ const tenStorm = (g, e) => {
 Object.assign(GFX, {
   sten: tenStorm,
   sweb: webSlam,
+  selectricweb: (g, e) => {
+    const t = e.t;
+    const [hx, hy] = handOf2(e.f, 0);
+    const aim = clamp(t / 18, 0, 1);
+    const x = e.v ? e.v.x : lerp(hx, e.x, aim);
+    const y = FL + (e.v ? e.v.y - 70 : lerp(hy, e.y, aim));
+    g.globalAlpha *= Math.min(1, (e.life - t) / 12);
+    webStrand(g, hx, FL + hy, x, y, e.webColor, t * 2, 1.25);
+    webNet(g, x, y, e.v ? 47 : 10 + 28 * aim, e.webColor, .2, 10, 4);
+    if (e.v && t >= 24) {
+      const pulse = clamp(1 - ((t - 24) % 12) / 12, 0, 1);
+      g.globalAlpha *= .4 + .6 * pulse;
+      bloom(g, x, y, 66, e.st.c1, .6 * pulse);
+      bolt2(g, hx, FL + hy, x, y, e.st, Math.floor(t / 4));
+      bolt2(g, x - 28, y + 34, x + 22, y - 37, e.st, Math.floor(t / 4) + 7);
+    }
+  },
   sdeck: deckStorm,
   sabyss: deepOne,
   squake: (g, e) => {

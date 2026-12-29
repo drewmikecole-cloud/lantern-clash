@@ -1,5 +1,48 @@
 // Fire as a weapon. Fire blast throws a fireball on each press (see tune in 60-creator.js); fire beam pours out of the hands.
-const FIREWP = { fireblast: 1, firebeam: 1 }, fireCol = (d) => (d.pcol || {}).firew || "#ff6a1a";
+const FIREWP = { fireblast: 1, firebeam: 1, firefists: 1 }, fireCol = (d) => d?.pcol?.firew || "#ff6a1a";
+const emberShot = { vx: 13, vy: 0, r: 15, d: 53, life: 58, n: 1, kind: "fireball", el: "fire" };
+const emberMove = (m, d) => {
+  if (m == M.H || m == M.FH || m == M.AH) return { ...m, s: 9, a: 4, r: 18, re: 0, w: "cast", p: "cast", keep: 1, sh: { ...emberShot, c: fireCol(d) } };
+  return { ...m, el: "fire", col: fireCol(d) };
+};
+const EMBER_SKILLS = {
+  emberflurry: { n: "Cinder Combo", t: "Three quick punches that burn.", kind: "melee", move: { s: 6, a: 16, r: 18, d: 23, re: 66, kb: 1, multi: 3, ev: 5, w: "castW", p: "jab" } },
+  emberrush: { n: "Blazing Rush", t: "Dash forward with a flaming punch.", kind: "melee", move: { s: 9, a: 14, r: 20, d: 69, re: 58, go: 9, kb: 8, p: "dash" } },
+  emberrise: { n: "Fire Uppercut", t: "Rise with a punch that launches the rival.", kind: "melee", move: { s: 6, a: 12, r: 24, d: 68, re: 57, rise: 1, la: -10, kb: 3, y1: 150, w: "upW", p: "up" } },
+  emberspread: { n: "Ember Spread", t: "Fire three small flames at different heights.", kind: "projectile", move: { s: 11, a: 3, r: 24 }, shot: { ...emberShot, vx: 10, r: 10, d: 23, n: 3, fan: 2.2 } }
+};
+for (const [id, ability] of Object.entries(EMBER_SKILLS)) ABILITIES[id] = { ...ability, ember: true };
+
+const FURNACE_BEATS = [14, 26, 38, 50], furnaceBeat = (t) => FURNACE_BEATS.findLast((at) => t >= at);
+const furnaceReach = (beat) => beat == 50 ? 285 : 205;
+SUPERFX.furnace = (f) => {
+  place(f, "furnace", 72, { st: sst(f, fireCol(f.c.custom)), step: (e, o) => {
+    const beat = furnaceBeat(e.t);
+    if (!beat) return;
+    const last = beat == 50, q = e.f, a = last ? 1.35 : 1.5, b = beat == 26 ? 1.4 : -.6;
+    strike(q, [.16, beat == 26 ? b : a, beat == 26 ? 1 : a, beat == 26 || last ? a : b, last || beat == 26 ? a : 1, .7, -.05, -.6, -.8]);
+    if (e.t != beat) return;
+    shake = Math.max(shake, last ? 12 : 4);
+    const dx = (o.x - q.x) * q.dir;
+    if (dx > -12 && dx < furnaceReach(beat) && Math.abs(o.y - q.y) < 115) {
+      rhit(e, o, last ? 126 : 34, { rk: 5, kb: last ? 9 : 1, la: last ? -10 : 0, st: 20, el: "fire" });
+    }
+  } });
+};
+GFX.furnace = (g, e) => {
+  const beat = furnaceBeat(e.t);
+  if (!beat || e.t - beat > 13) return;
+  const last = beat == 50, fade = 1 - (e.t - beat) / 14;
+  const [hx, hy] = handOf2(e.f, beat == 26 ? 1 : 0);
+  const c = e.st.c1, cols = fireSet(c);
+  g.globalAlpha *= fade;
+  for (let i = 0; i < (last ? 9 : 5); i++) {
+    const u = (i + 1) / (last ? 9 : 5), x = lerp(hx, e.f.x + e.dir * furnaceReach(beat), u * (1 - fade * .6));
+    const y = FL + hy + Math.sin(i * 2.4) * 14 + (last ? u * 17 : 0);
+    tongue(g, x, y + 15, (last ? 80 : 42) * (.55 + u * .45), last ? 20 : 13, e.dir * 20, cols, i);
+    bloom(g, x, y, last ? 52 : 30, c, .55);
+  }
+};
 const jetMove = (f, m, d) => {
   const big = m == M.H || m == M.FH || m == M.AH; if (!big && m != M.L && m != M.CL && m != M.AL) return m;
   return { ...m, s: big ? 9 : 4, a: big ? 26 : 8, r: big ? 14 : 8, d: 0, re: 0, go: 0, w: "cast", p: "cast", keep: 1, bfx: (q) => jetOut(q, d, { big, low: m == M.CL, air: m == M.AL || m == M.AH }) };
