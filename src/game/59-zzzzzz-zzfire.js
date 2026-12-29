@@ -3,7 +3,7 @@ const FIREWP = { fireblast: 1, firebeam: 1, firefists: 1 }, fireCol = (d) => d?.
 const emberShot = { vx: 13, vy: 0, r: 15, d: 53, life: 58, n: 1, kind: "fireball", el: "fire" };
 const emberMove = (m, d) => {
   if (m == M.H || m == M.FH || m == M.AH) return { ...m, s: 9, a: 4, r: 18, re: 0, w: "cast", p: "cast", keep: 1, sh: { ...emberShot, c: fireCol(d) } };
-  return { ...m, el: "fire", col: fireCol(d) };
+  return { ...m, el: "fire", col: fireCol(d), bfx: (f) => emberPunchFx(f, d, m == M.CH) };
 };
 const EMBER_SKILLS = {
   emberflurry: { n: "Cinder Combo", t: "Three quick punches that burn.", kind: "melee", move: { s: 6, a: 16, r: 18, d: 23, re: 66, kb: 1, multi: 3, ev: 5, w: "castW", p: "jab" } },
@@ -55,6 +55,56 @@ const jetOut = (f, d, o) => { const c = fireCol(d); S.proj(); place(f, "firejet"
   if (!o.big) { if (!e.hit) e.hit = rhit(e, v, 27, { kb: 3, st: 18, el: "fire" }); } else if (e.t >= (e.next || 0)) { e.next = e.t + 7; e.n = (e.n || 0) + 1; rhit(e, v, e.n > 3 ? 26 : 15, { kb: e.n > 3 ? 10 : 1, st: 20, el: "fire" }); }
 } }); };
 // Hands that are already alight
+const emberPlume = (g, length, width, t, cols) => {
+  const flicker = Math.sin(t * .53), curl = Math.cos(t * .37);
+  for (const [s, w, c] of [[1, 1, cols[0]], [.91, .86, cols[1]], [.65, .61, cols[2]], [.38, .38, cols[3]]]) {
+    const l = length * s, r = width * w;
+    pg(g, [-r * .58, -r * .37, 0, -r, l * .34, -r * 1.06, l * .58, -r * (1.21 + .18 * flicker),
+      l * .53, -r * .49, l, r * (-.21 + .44 * curl), l * .63, r * .49,
+      l * .74, r * .98, l * .35, r * 1.18, 0, r, -r * .61, r * .42], c, 0);
+  }
+};
+const drawEmberFist = (g, d, t, f) => {
+  const cols = fireSet(fireCol(d)), m = g.getTransform(), hot = f.st == "atk";
+  g.save();
+  // Use the wrist origin and hold the fire upright as the arm turns.
+  g.rotate(-Math.atan2(m.b, m.a) - Math.PI / 2);
+  bloom(g, 5, 0, hot ? 39 : 31, cols[1], .66);
+  emberPlume(g, (hot ? 47 : 35) + Math.sin(t * .38) * 5, hot ? 13 : 11, t, cols);
+  for (let i = 0; i < 4; i++) {
+    const u = (t * .025 + i * .247) % 1, r = 2.7 - u * 1.5;
+    g.fillStyle = i % 2 ? cols[2] : cols[1];
+    g.fillRect(10 + u * 34, Math.sin(t * .18 + i * 2.1) * (8 + u * 10), r, r);
+  }
+  g.restore();
+};
+const emberPunchFx = (f, d, up) => {
+  const hand = () => {
+    const a = handOf2(f, 0), b = handOf2(f, 1);
+    return (up ? a[1] < b[1] : (a[0] - b[0]) * f.dir > 0) ? a : b;
+  };
+  const [x, y] = hand();
+  place(f, "emberpunch", 17, { x, y, up, color: fireCol(d), step: (e) => {
+    if (e.f.st == "atk" && e.t <= 6) [e.x, e.y] = hand();
+  } });
+};
+GFX.emberpunch = (g, e, x, y) => {
+  const t = e.t, fade = 1 - clamp((t - 5) / 12, 0, 1), cols = fireSet(e.color);
+  g.globalAlpha *= fade;
+  g.translate(x, y);
+  g.scale(e.dir, 1);
+  // X runs back from the knuckles so the taper reads as a motion trail.
+  g.rotate(e.up ? 1.15 : Math.PI + .19);
+  const reach = (e.up ? 74 : 92) * Math.min(1, .44 + t * .13);
+  bloom(g, 1, 0, 47, cols[1], .76 * fade);
+  emberPlume(g, reach, 16 * (.55 + fade * .45), t, cols);
+  line(g, [-8, -8, -14, -3, -15, 5, -9, 10], cols[3], 3 * fade);
+  for (let i = 0; i < 9; i++) {
+    const u = (i + 1) / 10, r = 2.4 + (i % 3) * .85;
+    const px = (u * reach + t * 1.2), py = (i % 2 ? -1 : 1) * (9 + u * 21 + t * .8);
+    line(g, [px, py, px + 5 + u * 7, py + 2], cols[i % 2 ? 2 : 1], r * fade);
+  }
+};
 const drawFireHand = (g, d, t, f) => { const cols = fireSet(fireCol(d)), m = g.getTransform(), hot = f.st == "atk"; g.save(); g.translate(0, 7); bloom(g, 0, 0, hot ? 24 : 15, cols[1], .85); g.rotate(-Math.atan2(m.b, m.a)); for (let i = 0; i < 5; i++) { const k = .74 + .26 * Math.sin(t * .22 + i * 2.1), x = (i - 2) * 3.6, h = (hot ? 25 : 17) * k * (1 - Math.abs(i - 2) * .16); for (const [z, c] of [[1, cols[1]], [.66, cols[2]], [.32, cols[3]]]) pg(g, [x - 4.4 * z, 4 * z, x - 3 * z, -h * .4 * z, x + Math.sin(t * .15 + i) * 3, -h * z, x + 3.4 * z, -h * .35 * z, x + 4.4 * z, 4 * z], c, 0); } g.restore(); };
 GFX.firejet = (g, e) => {
   const f = e.f, [hx, hy] = handOf2(f, 0), x = hx + e.dir * 8, y = FL + (e.low ? f.y - 34 : hy), a = Math.min(1, (e.life - e.t) / 6), cols = fireSet(e.st.c1), L = Math.max(24, e.len - 30), R1 = (e.big ? 25 : 15) * e.z * (.3 + .7 * a), t = e.t; if (a <= 0) return;

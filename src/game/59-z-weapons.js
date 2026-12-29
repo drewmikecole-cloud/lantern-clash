@@ -5,8 +5,62 @@ const WMATS = { steel: ["Steel", "#cfd8e6"], gold: ["Gold", "#ffcf3a"], obsidian
 const WSHAPES = { standard: "Standard", broad: "Broad", curved: "Curved", jagged: "Jagged" };
 const GTRAILS = { spark: "Sparks", smoke: "Smoke", glow: "Glow", none: "Clean" };
 
+const WEAPON_PALETTES = {
+  crescent: [
+    ["csShaft", "Scepter shaft", "#915038"], ["csHead", "Crescent head", "#bdc7dd"],
+    ["csBand", "Scepter fittings", "#e6a349"], ["csGem", "Crystal and bolt", "#4ab5ff"]
+  ],
+  twinsteel: [
+    ["tsFirst", "First steel blade", "#c5d1df"], ["tsSecond", "Second steel blade", "#9aacc4"],
+    ["tsEdge", "Blade inlays", "#6c7d98"], ["tsGuard", "Steel guards", "#daa04b"], ["tsGrip", "Steel grip", "#4b3341"]
+  ],
+  dualenergy: [
+    ["deFirst", "First energy blade", "#36ddff"], ["deSecond", "Second energy blade", "#b961ff"],
+    ["deBody", "Energy hilt", "#68758e"], ["deRing", "Emitter rings", "#e4c785"], ["deGrip", "Energy grip", "#313048"]
+  ]
+};
+const paletteColor = (d, [key, , fallback]) => d.pcol?.[key] || fallback;
+const drawPaletteWeapon = (g, d, t) => {
+  const [a, b, c, trim, grip] = WEAPON_PALETTES[d.wp].map((row) => paletteColor(d, row));
+  if (d.wp == "crescent") {
+    pg(g, [-4, -40, 5, -39, 4, 28, -3, 32], a, 1.4);
+    line(g, [-1, -36, 0, 29], shade2(a, .38), 1.7);
+    for (const y of [-34, -12, 16, 24]) pg(g, [-5, y, 5, y + 2, 5, y + 6, -5, y + 4], c, 1);
+    pg(g, [-5, 23, -19, 36, -17, 62, -3, 56, -9, 49, -11, 39, 1, 29], b, 1.4);
+    pg(g, [0, 23, 15, 33, 23, 51, 19, 68, 7, 78, 11, 61, 11, 49, 7, 39], b, 1.5);
+    line(g, [13, 40, 19, 51, 16, 64, 9, 74], shade2(b, .45), 2.3);
+    bloom(g, 0, 47, 28, trim, .68);
+    pg(g, [-8, 45, -2, 56, 6, 52, 9, 44, 2, 35, -4, 37], trim, 1.35);
+    pg(g, [-5, 45, 0, 53, 3, 50, 1, 40], mixHex(trim, "#ffffff", .65), 0);
+    dot(g, 2, 49, 1.7 + .5 * Math.sin(t * .18), "#ffffff");
+    return;
+  }
+  pg(g, [-5.5, -19, 5.5, -19, 5.5, 19, -5.5, 19], grip, 1.4);
+  for (const y of [-12, -7, -2, 3, 8]) line(g, [-4, y, 4, y + 1], shade2(grip, .48), 1.8);
+  for (const [dir, color] of [[1, a], [-1, b]]) {
+    g.save();
+    if (dir < 0) g.rotate(Math.PI);
+    if (d.wp == "dualenergy") {
+      bloom(g, 0, 42, 28, color, .55);
+      pg(g, [-6, 18, 6, 18, 5, 62, 2, 69, -2, 69, -5, 62], color, 0);
+      pg(g, [-2.5, 20, 2.5, 20, 2, 63, 0, 67, -2, 63], mixHex(color, "#ffffff", .78), 0);
+      pg(g, [-8, 12, 8, 12, 9, 23, -9, 23], c, 1.4);
+      pg(g, [-8.5, 18, 8.5, 18, 9.5, 23, -9.5, 23], trim, 1);
+    } else {
+      pg(g, [-8, 17, 10, 17, 13, 48, 8, 65, -4, 72, -10, 68, -13, 55, -10, 30], color, 1.6);
+      pg(g, [5, 23, 8, 25, 10, 48, 6, 64, -4, 70, 2, 58], shade2(color, .45), 0);
+      pg(g, [-5, 25, 1, 27, 3, 46, -3, 60, -6, 53], c, 0);
+      pg(g, [-15, 13, -9, 11, 9, 11, 15, 13, 10, 21, -10, 21], trim, 1.4);
+    }
+    g.restore();
+  }
+};
+
 // Third light attack in a row: each weapon ends its combo its own way
 const FINISH = {
+  crescent: { d: 1.22, la: -8, r: 5, p: "swing", w: "upW" },
+  twinsteel: { multi: 2, ev: 6, a: 13, d: .82, re: 12, p: "swing", w: "upW" },
+  dualenergy: { multi: 3, ev: 4, a: 13, d: .62, re: 9, p: "swing", w: "upW" },
   sword: { multi: 2, ev: 6, a: 12, d: .75, p: "swing", w: "upW" }, great: { la: -10, d: 1.35, r: 10, w: "upW", p: "swing" }, hammer: { la: -11, d: 1.35, r: 10, w: "upW", p: "asmash", quake: 1 }, axe: { la: -9, d: 1.3, p: "swing", w: "upW" },
   trident: { go: 8, a: 9, d: 1.2, re: 30 }, spear: { go: 10, a: 9, d: 1.15, re: 30 }, katana: { go: 11, a: 9, d: 1.25, p: "swing", w: "hvW" }, saber: { multi: 3, ev: 5, a: 16, d: .6, p: "swing", w: "upW", spin: 1 },
   staff: { multi: 3, ev: 5, a: 18, d: .55, re: 16, p: "swing", w: "hvW", spin: 1 }, crowbar: { multi: 2, ev: 7, a: 14, d: .78, st: 26, la: -7, p: "swing", w: "upW" }, baton: { st: 34, d: 1.15, el: "bolt", p: "swing", w: "hvW" }, knife: { multi: 4, ev: 3, a: 14, d: .5, go: 3 }, claws: { multi: 3, ev: 4, a: 13, d: .6, go: 5 },
