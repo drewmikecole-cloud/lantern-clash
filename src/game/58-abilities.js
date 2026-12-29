@@ -51,7 +51,11 @@ const ABILITIES = {
 };
 const cast = (f, id) => {
   let a = ABILITIES[id];
-  const c = ((f.c.custom || {}).pcol || {})[id] || (a.ember ? fireCol(f.c.custom) : "");
+  const c = ((f.c.custom || {}).pcol || {})[id] || (a.ember ? fireCol(f.c.custom) : a.gunner ? gunnerColor(f.c.custom) : "");
+  if (a.gunner) {
+    const handSlot = f.c.custom?.hand == "left" ? 1 : 0;
+    a = { ...a, move: { ...a.move, handSlot }, shot: { ...a.shot, handSlot } };
+  }
   if (a.ember) a = { ...a, move: { ...a.move, el: "fire" } };
   if (c) a = { ...a, move: { ...a.move, col: c, tint: c }, shot: a.shot && { ...a.shot, c, tint: c } };
   const was = f.mv, k = powBal(id) * (a.kind == "spell" ? 1 : wornK(f, id)); KINDS[a.kind](f, a);

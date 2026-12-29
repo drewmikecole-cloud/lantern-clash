@@ -88,6 +88,13 @@ function shoot2(f, o) {
   if (o.from) { if (o.from == "eyes") { const [a, b] = eyesOf(f); at = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; } else at = [15 * f.c.s, -82 * f.c.s]; spark2(f.x + f.dir * at[0], f.y + at[1], 7, o.c || f.c.glow, 3); }
   for (let i = 0; i < n; i++) fire({ s: f.side, x: f.x + f.dir * 44, y: f.y - (o.low ? o.kind == "tide" ? 34 : 18 : 82 * Math.min(f.c.s, 1.15) * 0.95), vx: o.vx * f.dir, vy: (o.vy || 0) + (o.fan ? (i - (n - 1) / 2) * o.fan : 0), g: o.g || 0, r: o.r, d: o.d, l: o.life, k: o.kind, tint: o.tint || "", c: o.c || f.c.glow, c2: f.c.b, t: 0, el: o.el, own: f.c.custom, tw: o.tw, tz: o.tz, h: o.h });
   if (f.c.custom && f.air) for (const p of pr.slice(-n)) { const e = opp(f), far = Math.abs(e.x - p.x) / Math.abs(p.vx) || 1; p.vy = clamp((e.y - 70 - p.y) / far, -6, 6); }
+  if (o.handSlot != null) {
+    const [hx, hy] = handOf2(f, o.handSlot), rival = opp(f);
+    const x = hx + f.dir * 9, far = Math.max(7, Math.abs((rival.x - x) / o.vx));
+    const aim = clamp((rival.y - 73 - hy) / far, -7, 7);
+    pr.slice(-n).forEach((p, i) => { p.x = x; p.y = hy; p.vy = aim + (i - (n - 1) / 2) * (o.fan || 0); });
+    spark2(x, hy, 6, o.c || f.c.glow, 3);
+  }
   // High blasts angle down to meet the rival
   if (at) for (const p of pr.slice(-n)) { const e = opp(f), x = f.x + f.dir * at[0], y = f.y + at[1], far = Math.abs(e.x - x) / Math.abs(p.vx) || 1; p.x = x; p.y = y; p.vy = clamp((e.y - 62 * e.c.s - y) / Math.max(6, far), -7, 7); }
   S.proj();
@@ -408,7 +415,7 @@ function pose2(f) {
   if (m) {
     const act = f.t >= m.s && f.t < m.s + m.a + 5; n = f.t < m.s ? m.w : act ? m.p : m.cr ? "crouch" : f.air ? "drop" : "idle";
     // Bare-handed taps alternate fists instead of repeating one jab
-    if (n == "jab" && m.rk == 1 && !m.hv && !m.sh && STRIKE3[f.ch]) n = STRIKE3[f.ch];
+    if (n == "jab" && m.handSlot == null && m.rk == 1 && !m.hv && !m.sh && STRIKE3[f.ch]) n = STRIKE3[f.ch];
   } else if (f.st == "jump") n = f.flying && Math.abs(f.vx) > 1.2 ? "fly" : f.vy < -4 ? "rise" : f.vy > 3.5 ? "drop" : "jump";
   else if (f.st == "hit") { n = f.big ? "reel" : f.low ? "gut" : "hit"; }
   else n = { walk: "idle", fall: "fall", down: "fall", crouch: "crouch", block: "block", win: "win" }[f.st] || "idle";
@@ -418,6 +425,7 @@ function pose2(f) {
   }
   n = poseFor(f, n);
   let q = [...(P[n == "idle" && f.c.stance || n] || P.idle)];
+  if (m?.handSlot == 1 && n != "idle" && n != "crouch") [q[1], q[2], q[3], q[4]] = [q[3], q[4], q[1], q[2]];
   if (n == "idle" || n == "crouch" || f.st == "win" || f.st == "jump") q = breathe(q, Math.floor((T + f.side * 31) / 9) * 9, n == "crouch" ? .6 : 1);
   if (f.st == "walk") {
     // A real step: the swinging leg bends at the knee, the planted leg straightens, shoulders counter
