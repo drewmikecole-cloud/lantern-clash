@@ -2,7 +2,44 @@
 
 const sst = (f, c) => ({ id: "", sup: true, c1: superTint(f) || c, c2: "#ffffff", trail: "none", portal: "swirl", ward: "bubble", ring: "spiral", rune: "waves", spark: "shard", impact: "burst", glow: 1 });
 
+const DRAIN_RANGE = 420;
+const DRAIN_BEATS = [14, 27, 40, 53];
+const drainRodTip = (f) => {
+  const far = f.c.custom?.hand == "left" ? 1 : 0;
+  const [hx, hy] = handOf2(f, far), angle = f.p[far ? 4 : 2];
+  const reach = 39 * (f.c.custom?.wsz || 1) * drawScale(f);
+  return [hx + Math.sin(angle) * reach * f.dir, FL + hy + Math.cos(angle) * reach];
+};
 const SUPERFX = {
+  energydrain: (f) => {
+    place(f, "sdrain", 72, { st: sst(f, f.c.custom?.bc || "#8e77ff"), drained: 0, step: (e, o) => {
+      const { t, dir } = e;
+      if (e.v && (e.v != o || o.hp <= 0)) { e.life = t; return; }
+      const reach = (o.x - f.x) * dir;
+      const close = reach >= -24 && reach <= DRAIN_RANGE && Math.abs(o.y - f.y) < 110;
+      if (t <= DRAIN_BEATS[3]) {
+        const aim = clamp(armTo(f, o.x, o.y - 72), .65, 2.4);
+        const arms = f.c.custom?.hand == "left" ? [-.65, 1.23, aim, aim] : [aim, aim, -.65, 1.23];
+        strike(f, [.13, ...arms, .72, -.05, -.62, -.8]);
+      }
+      if (!DRAIN_BEATS.includes(t)) return;
+      const last = t == DRAIN_BEATS[3];
+      const rival = teams[o.side], own = teams[f.side], before = rival.mt;
+      if (!close || rhit(e, o, last ? 98 : 38, { rk: 5, kb: last ? 9 : .35, la: last ? -8 : 0, st: 20 }) !== true) {
+        e.life = t + 8;
+        return;
+      }
+      e.v = o;
+      e.pulse = t;
+      const stolen = Math.min(20, before);
+      // This hit drains existing meter without feeding the rival fresh meter for taking damage.
+      rival.mt = before - stolen;
+      own.mt = Math.min(300, own.mt + stolen);
+      e.drained += stolen;
+      shake = Math.max(shake, last ? 12 : 5);
+      if (last && e.drained >= 1) shout("Drained " + Math.round(e.drained) + " meter", f.x, f.y - 135, e.st.c1, 45);
+    } });
+  },
   // Ten rings: pull them off, ring the rival in, strike from every side, then crash them all home
   tenrings: (f) => { const d = f.c.custom || {}; shake = 6; place(f, "sten", 132, { away: "rings", st: sst(f, d.gc || (d.wp == "rings" || d.wph == "rings" ? d.wc : "#ffcf3a")), step: (e, o) => {
     const t = e.t; 
@@ -180,6 +217,29 @@ const tenStorm = (g, e) => {
   if (t > 108) for (let i = 0; i < 3; i++) { const r = (t - 108) * (12 - i * 2); ringAt(g, cx, cy, r, r, c, Math.max(1, 8 - (t - 108) / 3)); }
 };
 Object.assign(GFX, {
+  sdrain: (g, e) => {
+    const [hx, y] = drainRodTip(e.f), t = e.t, c = e.st.c1;
+    g.globalAlpha *= Math.min(1, (e.life - t) / 12);
+    bloom(g, hx, y, e.v ? 58 : 32, c, .7);
+    if (!e.v) {
+      ringAt(g, hx, y, 8 + t * 1.3, 8 + t * 1.3, c, 2.6);
+      return;
+    }
+    const tx = e.v.x, ty = FL + e.v.y - 73;
+    const arc = (u) => [lerp(tx, hx, u), lerp(ty, y, u) - Math.sin(Math.PI * u) * 32];
+    for (const [width, color] of [[9, shade2(c, -.38)], [4, c], [1.6, "#f6efff"]]) {
+      curve(g, tx, ty, (tx + hx) / 2, (ty + y) / 2 - 64, hx, y, color, width);
+    }
+    bloom(g, tx, ty, 46, c, .54);
+    const age = t - e.pulse;
+    ringAt(g, tx, ty, 13 + age * 1.7, 18 + age * 1.7, c, 3);
+    for (let i = 0; i < 7; i++) {
+      const u = (t * .095 + i / 7) % 1;
+      const [x, yy] = arc(u), [px, py] = arc(Math.max(0, u - .07));
+      line(g, [px, py, x, yy], c, 4);
+      spark4(g, x, yy, 3 + 2 * Math.sin(Math.PI * u), i % 3 ? "#ffffff" : c);
+    }
+  },
   sten: tenStorm,
   sweb: webSlam,
   selectricweb: (g, e) => {

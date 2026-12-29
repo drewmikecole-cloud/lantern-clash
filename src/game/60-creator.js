@@ -10,7 +10,7 @@ const WEAPONS = { none: ["Bare hands"], crescent: ["Crescent Scepter", 28, 1.17,
 // Weapons that can be carried one or two at a time
 const PAIRED = { katana: 1, saber: 1, sword: 1, knife: 1, baton: 1, crowbar: 1 };
 const ELEM = { plain: ["Plain", ""], fire: ["Flaming", "#ff7a1f"], bolt: ["Electric", "#5ad0ff"], ice: ["Ice", "#a8f0ff"], water: ["Water", "#2f9bff"] };
-const SUPERS = { beam: "Mega beam", frenzy: "Feeding frenzy", maul: "Savage frenzy", phoenix: "Phoenix burst", nighthunt: "Night hunt", unmake: "Unmake", fullstretch: "Full stretch", polarstorm: "Polar storm", writhe: "Writhing storm", serpents: "Serpent throne", doubles: "Hall of doubles", duel: "Wizards' duel", rain: "Meteor storm", flurry: "Hyper combo", water: "Tsunami", quake: "Earth hurl", abyss: "Thing from the deep", wolfpack: "Wolf pack", shrinkstorm: "Tiny terror", fulldeck: "Full deck", webslam: "Web slam", electricweb: "Electric Web", furnace: "Furnace Barrage", tenrings: "Ten ring storm", mindstorm: "Mind storm", shieldstorm: "Shield barrage", cuts: "Thousand cuts", arrowstorm: "Arrow storm", stampede: "Stampede", rampage: "Rampage", blitz: "Speed blitz", ...Object.fromEntries(Object.entries(CINE).map(([k, v]) => [k, v[0]])) };
+const SUPERS = { beam: "Mega beam", frenzy: "Feeding frenzy", maul: "Savage frenzy", phoenix: "Phoenix burst", nighthunt: "Night hunt", unmake: "Unmake", fullstretch: "Full stretch", polarstorm: "Polar storm", writhe: "Writhing storm", serpents: "Serpent throne", doubles: "Hall of doubles", duel: "Wizards' duel", rain: "Meteor storm", flurry: "Hyper combo", water: "Tsunami", quake: "Earth hurl", abyss: "Thing from the deep", wolfpack: "Wolf pack", shrinkstorm: "Tiny terror", fulldeck: "Full deck", energydrain: "Energy Drain", webslam: "Web slam", electricweb: "Electric Web", furnace: "Furnace Barrage", tenrings: "Ten ring storm", mindstorm: "Mind storm", shieldstorm: "Shield barrage", cuts: "Thousand cuts", arrowstorm: "Arrow storm", stampede: "Stampede", rampage: "Rampage", blitz: "Speed blitz", ...Object.fromEntries(Object.entries(CINE).map(([k, v]) => [k, v[0]])) };
 const STYLES = {
   balanced: { n: "Balanced", t: "Even speed, strength and health.", spd: 3, hp: 1000, dmg: 1 },
   boxer: { n: "Boxer", t: "Fast light attacks and quick feet. Shorter reach.", spd: 3.3, hp: 980, dmg: 1, jab: 1, stance: "stBoxer" },
@@ -437,7 +437,7 @@ P.swing = [.45, 1.35, 1.2, -1, -.2, .95, .05, -.8, -.8];
 // Heavy attacks may carry a different weapon from Light
 const heavyWp = (d) => d.wph && d.wph != "same" ? d.wph : d.wp;
 // The weapon in the fighter's hands right now: it swaps for the length of a Heavy attack
-const armed = (f, d) => d && heavyWp(d) != d.wp && (f.hw || f.st == "atk" && f.mv && f.mv.hv) ? { ...d, wp: heavyWp(d) } : d;
+const armed = (f, d) => d && (f.rodCast || f.st == "atk" && f.mv?.sup == "energydrain") ? { ...d, wp: "rod" } : d && heavyWp(d) != d.wp && (f.hw || f.st == "atk" && f.mv && f.mv.hv) ? { ...d, wp: heavyWp(d) } : d;
 // Turn the standard moves into this fighter's own
 const tune = (f, m) => {
   const c = f.c; let d = c.custom; if (!d || c.beast) return m;
