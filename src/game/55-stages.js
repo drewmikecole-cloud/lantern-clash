@@ -7,12 +7,13 @@ const waiting = (w, h) => blanks[w + "x" + h] ||= (() => { const c = document.cr
 const port2 = (id, w, h) => {
   const k = id + "_" + w + "x" + h; if (pc[k]) return pc[k]; if (scene != "fight" && !editing && lazyMs > 5) return waiting(w, h); const from = performance.now(), c = document.createElement("canvas"), C = CH[id], g = c.getContext("2d"), s = Math.min(w, h) / 72; c.width = w; c.height = h;
   g.fillStyle = shade2(C.glow, -.86); g.fillRect(0, 0, w, h); glow(g, w * .5, h * .45, w * .75, rgb(C.glow), .75); g.fillStyle = shade2(C.glow, -.35); for (let i = 0; i < 9; i++) { g.save(); g.translate(w / 2, h * .45); g.rotate(i * .7 + .2); g.globalAlpha = .5; g.beginPath(); g.moveTo(w * .3, 0); g.lineTo(w, -w * .05); g.lineTo(w, w * .05); g.fill(); g.restore(); }
-  // Portraits use the same head art at every size, independent of the fighter's body proportions.
-  const portrait = { ...C, s: 1, look: C.look && { ...C.look, tall: 1, leg: 1, head: 1 } };
-  g.translate(w / 2, h / 2);
-  g.scale(s, s);
-  g.translate(-2, 13);
-  figure2(g, portrait, P.idle, 0, { only: "head" });
+  // Frame the face using its position in the full sprite, with the outfit visible below.
+  const scale = s / Math.max(1, C.look ? C.look.tall * C.look.head : C.s);
+  const art = sprite(C, P.relax, 0, { portrait: true }, clamp(Math.round(scale * 20) / 20, .2, 3));
+  const { m, S } = art.head;
+  const face = m.transformPoint({ x: 2, y: -13 });
+  g.imageSmoothingEnabled = false;
+  g.drawImage(art, Math.round(w / 2 - face.x / S), Math.round(h / 2 - face.y / S));
   pixelate(g, w, h);
   lazyMs += performance.now() - from;
   return pc[k] = c;

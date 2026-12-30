@@ -530,7 +530,7 @@ const bodyOf = (g, c, p, t, f) => {
     if (knees) { const e = D(knees.col.armor, d); kneeOf(g, kx, ky, r, e); }
     kd();
   };
-  const headSpace = (draw) => { g.save(); g.translate(cx + 3, cy - 1 + br); g.rotate(p[0] * .3); g.scale(HEADZ * L.head, HEADZ * L.head); if (headLit(L)) headAt = { m: g.getTransform(), L }; draw(); g.restore(); };
+  const headSpace = (draw) => { g.save(); g.translate(cx + 3, cy - 1 + br); g.rotate(p[0] * .3); g.scale(HEADZ * L.head, HEADZ * L.head); if (f.portrait || headLit(L)) headAt = { m: g.getTransform(), L }; draw(); g.restore(); };
   if (f.only == "hand") { hand(0, 0, f.ha || 0, 1, 0); g.restore(); return; }
   if (f.only == "head") { g.scale(HEADZ * L.head, HEADZ * L.head); hairBack(g, L, t, wind); drawHead(g, L, t, wind, f, true); g.restore(); return; }
   if (!gone.includes("h")) headSpace(() => hairBack(g, L, t, wind));
