@@ -443,7 +443,12 @@ function pose2(f) {
   // moves through two drawn in-betweens. No sliding between poses.
   const hit = m && f.t >= m.s && f.t < m.s + m.a, key = n + (hit ? "!" : "") + (m ? f.ai2 || "" : "");
   if (f.kfK != key) { f.kfK = key; f.kfN = 0; f.kfT = 0; }
-  if (f.st != "fall" && f.st != "down") q = mountPose(q, mountOf(f.c));
+  const ride = mountOf(f.c);
+  if (ride == "bike") f.cycleSpin = ((f.cycleSpin || 0) + f.vx * f.dir / 20) % TAU;
+  if (f.st != "fall" && f.st != "down") {
+    const steering = !m && ["idle", "walk", "jump", "crouch"].includes(f.st);
+    q = mountPose(q, ride, f.c, steering ? f : null);
+  }
   if (f.st == "walk" || m && m.multi) { f.p = q; f.kfT = 0; f.kfN = 9; }
   else if (--f.kfT <= 0) {
     const N = f.kfN++, set = (z) => { f.p = f.p.map((o, i) => o + (q[i] - o) * z); };

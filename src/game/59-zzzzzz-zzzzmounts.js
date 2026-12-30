@@ -2,18 +2,30 @@ const MOUNTS = {
   none: ["On foot", "Fight without a mount.", 0, 1, "", ""],
   glider: ["Razorwing Glider", "Jump and hold Up to fly. Steer in the air and use your weapons while riding.", 23, 1, "#6b70ae", "#70fbdb"],
   horse: ["Wraith Horse", "Ride a spectral horse at a quick gallop. Jump and attack from the saddle.", 31, 1.08, "#595674", "#9df3ee"],
-  bike: ["Ember Cycle", "Ride a fast motorcycle with glowing wheels. Jump and attack from the seat.", 6, 1.14, "#853b4c", "#ff973e"]
+  bike: ["Ember Cycle", "Ride a low-slung cruiser with flaming tires. Jump and attack from the saddle.", 15, 1.14, "#6f263c", "#ff7828"]
 };
 const mountOf = (c) => {
   const k = c?.custom?.mount;
   return k && k != "none" && Object.hasOwn(MOUNTS, k) ? k : "";
 };
 const mountPalette = (d, k) => [d.pcol?.mountBody || MOUNTS[k][4], d.pcol?.mountLight || MOUNTS[k][5]];
-const mountPose = (q, kind) => {
+const CYCLE_GRIPS = [[33, -96], [49, -101]];
+const mountPose = (q, kind, fighter, riding) => {
   if (!kind) return q;
   if (kind == "glider") return [...q.slice(0, 5), .24, -.16, -.29, .14];
   if (kind == "horse") return [...q.slice(0, 5), .82, -.30, .54, -.45];
-  return [...q.slice(0, 5), 1.04, -.44, .78, -.55];
+  const pose = [...q.slice(0, 5), 1.17, -.46, .92, -.52];
+  if (!riding || !fighter.look) return pose;
+  pose[0] = .18 + clamp(riding.vx * riding.dir / 40, -.14, .18);
+  const joints = jointsOf(fighter, pose), length = ARML * (fighter.look.armlen || 1) * joints.s;
+  for (const [i, [x, y]] of CYCLE_GRIPS.entries()) {
+    const [sx, sy] = i ? joints.far : joints.near;
+    const aim = Math.atan2(x - sx, y - sy);
+    const bend = Math.acos(clamp((Math.hypot(x - sx, y - sy) - 3) / (2 * length), .06, .98));
+    pose[1 + i * 2] = aim - bend;
+    pose[2 + i * 2] = aim + bend;
+  }
+  return pose;
 };
 
 const drawGlider = (g, c, light, t, speed) => {
@@ -58,29 +70,94 @@ const drawWraithHorse = (g, c, light, t, speed, air) => {
   pg(g, [-30, -77, -22, -81, 18, -81, 27, -75, 17, -59, -23, -61], "#2c273c", 1.5);
   line(g, [-26, -76, 19, -76, 21, -71], light, 2);
 };
-const drawEmberCycle = (g, c, light, t, speed) => {
-  const spin = t * (.045 + speed * .076);
-  for (const x of [-46, 50]) {
-    bloom(g, x, -17, 31, light, .5);
-    ringAt(g, x, -17, 17, 17, "#211929", 8);
-    ringAt(g, x, -17, 14, 14, shade2(light, -.26), 3.4);
-    ringAt(g, x, -17, 10.5, 10.5, light, 1.7);
-    for (let i = 0; i < 4; i++) {
-      const angle = spin + i * TAU / 4;
-      line(g, [x + Math.cos(angle) * 3, -17 + Math.sin(angle) * 3, x + Math.cos(angle) * 9, -17 + Math.sin(angle) * 9], light, 1.3);
-    }
-    dot(g, x, -17, 3.2, "#d5c6dc");
+const cycleWheel = (g, x, radius, colors, spin, rush, t, air) => {
+  const y = -radius, [dusk, hot, core, white] = colors;
+  bloom(g, x, y, radius * 2.2, hot, .62);
+  // Each flame has a steady root on the tire and flickers outward from the tread.
+  for (let i = 0; i < 8; i++) {
+    const a = Math.PI + i * Math.PI / 7, sx = Math.cos(a), sy = Math.sin(a);
+    const height = (12 + rush * 13 + (i % 3) * 5) * (.77 + .23 * Math.sin(t * .42 + i * 2.8));
+    g.save();
+    g.translate(x + sx * (radius - 2), y + sy * (radius - 2));
+    g.rotate((a + Math.PI / 2) * .56);
+    pg(g, [-7, 3, -9, -height * .32, -4, -height * .47, -6 - rush * 9, -height,
+      3, -height * .66, 8, -height * .42, 7, 2], dusk, 0);
+    pg(g, [-5, 3, -6, -height * .3, -2, -height * .43, -4 - rush * 7, -height * .84,
+      3, -height * .59, 6, -height * .31, 5, 2], hot, 0);
+    pg(g, [-3, 1, -2, -height * .25, -3 - rush * 4, -height * .57, 3, -height * .29, 3, 1], core, 0);
+    g.restore();
   }
-  line(g, [-46, -17, -19, -42, 23, -38, 50, -17], "#302738", 8);
-  pg(g, [-59, -38, -34, -45, -9, -46, 13, -55, 37, -46, 53, -32, 39, -30, 27, -37, 4, -23, -28, -25, -37, -34], c, 2);
-  pg(g, [-34, -44, -22, -49, 3, -48, 8, -43, -23, -41], "#2a2338", 1.4);
-  line(g, [50, -17, 32, -50, 23, -57, 14, -55], "#b4a9c7", 3.5);
-  line(g, [-38, -30, -8, -32, 4, -37, 28, -41], light, 2.4);
-  pg(g, [40, -41, 49, -39, 52, -34, 45, -35], light, 1);
-  const trail = 18 + Math.min(29, speed * 4);
-  for (let i = 0; i < 3; i++) {
-    const phase = (t * .08 + i / 3) % 1;
-    line(g, [-38 - phase * trail, -27 + i * 2, -52 - phase * trail, -24 + i * 4], i ? shade2(light, -.31) : light, 2 + phase);
+  ringAt(g, x, y, radius - 2, radius - 2, "#221b28", 7.5);
+  ringAt(g, x, y, radius - 5, radius - 5, "#655970", 2);
+  ringAt(g, x, y, radius - 8, radius - 8, core, 1.6);
+  for (let i = 0; i < 6; i++) {
+    const a = spin + i * TAU / 6, sx = Math.cos(a), sy = Math.sin(a);
+    line(g, [x + sx * 3, y + sy * 3, x + sx * (radius - 7), y + sy * (radius - 7)], i % 2 ? "#b7aebf" : "#737084", 1.65);
+    dot(g, x + sx * (radius - 2), y + sy * (radius - 2), 1.4, hot);
+  }
+  ringAt(g, x, y, 4.8, 4.8, "#bcb8c6", 2.8);
+  dot(g, x, y, 2.5, white);
+  const drift = .08 + rush * .10;
+  for (let i = 0; i < 5; i++) {
+    const u = (t * drift + i / 5) % 1, px = x - radius * .4 - u * (25 + rush * 49);
+    const py = y + radius * .42 - u * (air ? 30 : 16) + (i % 3) * 3;
+    line(g, [px, py, px - (3 + rush * 6) * (1 - u), py + u * 4], i % 2 ? core : hot, 1 + (1 - u) * 1.4);
+  }
+};
+const drawEmberCycle = (g, c, light, t, f) => {
+  const rush = clamp(Math.abs(f.vx || 0) / 6, 0, 1), chrome = "#b4a9c5", skin = shade2(c, .5);
+  const spin = f.cycleSpin ?? t * .12 * rush;
+  const pitch = f.air ? clamp((f.vy || 0) * .011, -.16, .14) : 0;
+  const rumble = Math.sin(t * 1.05) * (rush ? 1.3 : .65);
+  if (!f.air) {
+    g.save();
+    g.globalAlpha *= .38;
+    ringAt(g, -59 - rush * 12, 1, 24 + rush * 20, 3, light, 4);
+    ringAt(g, 65, 1, 17, 2, light, 3);
+    g.restore();
+  }
+  g.rotate(pitch);
+  const colors = fireSet(light);
+  cycleWheel(g, -59, 23, colors, spin, rush, t, f.air);
+  cycleWheel(g, 67, 20, colors, spin * 1.13, rush * .83, t + 6, f.air);
+  g.translate(0, rumble);
+  // Low frame, swept tank, V-twin and paired pipes.
+  line(g, [-59, -23, -34, -48, 15, -65, 40, -51, 25, -24, -19, -19, -44, -39], "#282131", 10);
+  line(g, [-59, -23, -32, -42, 14, -52, 40, -49], "#62516b", 4.4);
+  pg(g, [-82, -32, -74, -47, -60, -53, -45, -51, -34, -43, -41, -39, -52, -46, -67, -47, -75, -38], c, 1.8);
+  line(g, [-76, -39, -67, -48, -58, -49, -46, -46], skin, 2);
+  pg(g, [-35, -58, -26, -67, -8, -67, 5, -63, 12, -56, -7, -55, -25, -58], "#2b2030", 1.65);
+  line(g, [-27, -62, -13, -64, 3, -61], "#82708a", 1.6);
+  pg(g, [8, -60, 19, -70, 34, -70, 46, -64, 43, -55, 24, -48, 12, -49], c, 2);
+  line(g, [17, -62, 25, -66, 38, -65], skin, 2.9);
+  line(g, [17, -55, 33, -59, 40, -60], light, 1.7);
+  for (const [x, y, dir] of [[-3, -40, -1], [16, -42, 1]]) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(dir * .43);
+    pg(g, [-8, -11, 7, -11, 9, 6, 4, 11, -6, 10, -9, 2], "#5a5065", 1.65);
+    for (const y0 of [-7, -2, 3, 8]) line(g, [-8, y0, 8, y0], chrome, 2);
+    g.restore();
+  }
+  line(g, [11, -28, 2, -19, -26, -17, -63, -15, -78, -17], "#4a3e56", 9);
+  line(g, [10, -29, 1, -22, -32, -20, -74, -20], chrome, 4.2);
+  line(g, [16, -25, 8, -14, -31, -12, -62, -11], chrome, 4.2);
+  line(g, [26, -23, 37, -21], "#242035", 5);
+  line(g, [67, -20, 50, -55, 40, -60], "#51445f", 8);
+  line(g, [65, -20, 48, -55, 40, -61], chrome, 3.5);
+  pg(g, [44, -65, 58, -63, 61, -57, 54, -53, 46, -54], "#332736", 1.4);
+  pg(g, [56, -62, 61, -59, 59, -55, 55, -55], "#fff0bc", 0);
+  bloom(g, 58, -58, 19, light, .58);
+  for (const [i, [x, y]] of CYCLE_GRIPS.entries()) {
+    line(g, [43, -61, 41 + i * 9, -79, x + 4, y + 1, x, y], chrome, 3.7);
+    line(g, [x - 5, y + 1, x + 3, y], "#28202e", 5.3);
+  }
+  // The exposed tread spits flames in front of the fenders as well as behind them.
+  for (const [i, [x, y]] of [[-79, -28], [-69, -38], [83, -26], [75, -38]].entries()) {
+    const h = (15 + rush * 17) * (i % 2 ? 1.16 : .91);
+    tongue(g, x, y, h, 5.5 + rush * 2, -9 - rush * 13, colors, i + 4);
+    const rise = (t * .10 + i * .23) % 1;
+    spark4(g, x - rise * (18 + rush * 29), y - rise * h * 1.42, 3.3 * (1 - rise), colors[2]);
   }
 };
 const drawMount = (g, c, t, f) => {
@@ -90,6 +167,6 @@ const drawMount = (g, c, t, f) => {
   g.save();
   if (kind == "glider") drawGlider(g, body, light, t, speed);
   else if (kind == "horse") drawWraithHorse(g, body, light, t, speed, f.air);
-  else drawEmberCycle(g, body, light, t, speed);
+  else drawEmberCycle(g, body, light, t, f);
   g.restore();
 };
