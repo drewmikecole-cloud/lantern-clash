@@ -133,6 +133,25 @@ const Ed = (() => {
   const CLIP = "lanternclash.moves.v1"; let moveClip = null; try { const q = JSON.parse(localStorage.getItem(CLIP)); if (q && q.moves) moveClip = { from: String(q.from).slice(0, 40), moves: cleanC({ look: {}, moves: q.moves }).moves }; } catch (e) {}
   const copyMoveSet = () => { const d = D(); moveClip = { from: d.name + (d.fits ? ", " + d.fits[d.wear || 0].n : ""), moves: copyMoves(d.moves) }; try { localStorage.setItem(CLIP, JSON.stringify(moveClip)); } catch (e) {} say3("Moves copied. Switch outfit or fighter, then paste."); };
   const putMoves = (m, from) => { if (!m) return; change(() => { D().moves = copyMoves(m); }); say3("Moves pasted from " + from + ". Undo brings the old ones back."); refresh(); };
+  const LOOK_CLIP = "lanternclash.look.v1";
+  let lookClip = null;
+  try {
+    const clip = JSON.parse(localStorage.getItem(LOOK_CLIP));
+    if (clip?.look && typeof clip.look == "object") lookClip = { from: String(clip.from).slice(0, 60), look: cleanLook(clip.look) };
+  } catch (e) {}
+  const copyOutfitLook = () => {
+    const d = D(), from = d.name + ", " + (d.fits?.[d.wear || 0]?.n || "Outfit 1");
+    lookClip = { from: from.slice(0, 60), look: copyLook(d.look) };
+    try { localStorage.setItem(LOOK_CLIP, JSON.stringify(lookClip)); } catch (e) {}
+    say3("Look copied. Switch outfit or fighter, then paste.");
+    draw();
+  };
+  const pasteOutfitLook = () => {
+    if (!lookClip) return;
+    change(() => { D().look = copyLook(lookClip.look); });
+    say3("Look pasted from " + lookClip.from + ". Undo brings the old look back.");
+    refresh();
+  };
   // Which parts of the body burn. At least one always does.
   const tentRows = () => [...row("Tentacle type", "tstyle", (v) => TSTYLES[v]), ...row("How many tentacles", "tn", (v) => v), el("p", {}, "Want them on your back without fighting with them? Pick Tentacles under Look, Back.")];
   const firePane = () => {
@@ -211,6 +230,10 @@ const Ed = (() => {
       return [el("p", {}, "Each outfit keeps its own look and moves. Changes you make go to the outfit that is on."),
         el("div", { className: "cards" }, fits.map((q, i) => btn([q.n, el("small", {}, i == worn ? "Wearing now" : "Tap to wear")], () => { if (i == worn) return; change(() => wearFit(D(), i)); draw(); }, { id: "fit-" + i, "aria-pressed": i == worn }))),
         el("div", { className: "crow" }, btn("Add new outfit", () => { change(() => addFit(D())); say3("Copied. Changes to looks and moves now stay on this outfit."); draw(); }, { id: "fit-add", className: "go", disabled: fits.length >= MAXFITS }), d.fits && fits.length > 1 ? btn("Delete this outfit", () => { change(() => dropFit(D())); say3("Deleted. Undo brings it back."); draw(); }, { id: "fit-drop" }) : null),
+        el("h3", {}, "Look"), el("div", { className: "crow" },
+          btn("Copy outfit look", copyOutfitLook, { id: "fit-lcopy" }),
+          btn("Paste look", pasteOutfitLook, { id: "fit-lpaste", disabled: !lookClip })),
+        lookClip ? el("p", {}, "Copied look from " + lookClip.from) : null,
         el("h3", {}, "Moves"), el("div", { className: "crow" }, btn("Copy this outfit's moves", () => { copyMoveSet(); draw(); }, { id: "fit-mcopy" }), btn(moveClip ? "Paste moves from " + moveClip.from : "Paste moves", () => putMoves(moveClip.moves, moveClip.from), { id: "fit-mpaste", disabled: !moveClip })),
         d.fits ? el("h3", {}, "Name of this outfit") : null, d.fits ? el("input", { type: "text", id: "fit-name", value: d.fits[worn].n, "aria-label": "Outfit name", autocomplete: "off", maxLength: 18, oninput: (e) => change(() => { D().fits[D().wear].n = e.target.value.trim() || "Outfit"; }, "fit-name") }) : null];
     },
