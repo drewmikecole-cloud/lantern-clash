@@ -227,7 +227,7 @@ function ctl2(f) {
   }
   const rk = free || f.st == "jump" ? 0 : can ? f.rk : 99;
   if (rk == 99) return;
-  if (b.u > 0 && t.mt >= 100 && rk < 5 && !f.air) {
+  if (b.u > 0 && f.c.su.k != "none" && t.mt >= 100 && rk < 5 && !f.air) {
     b.u = 0;
     return superM2(f);
   }
@@ -243,7 +243,7 @@ function ctl2(f) {
     b.l = b.h = 0;
     return start2(f, M.TH);
   }
-  if (b.s > 0 && rk < 4 && (!f.air || f.c.custom && f.st != "fall")) {
+  if (b.s > 0 && rk < 4 && (!f.c.custom || f.c.act.some(Boolean)) && (!f.air || f.c.custom && f.st != "fall")) {
     b.s = 0;
     if (f.c.custom) return power(f, i.y > 0 ? 2 : i.x * f.dir > 0 ? 1 : i.x * f.dir < 0 ? 3 : 0);
     return special2(f, i.y > 0 || i.x * f.dir > 0);

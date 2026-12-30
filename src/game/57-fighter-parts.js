@@ -439,7 +439,8 @@ const bodyOf = (g, c, p, t, f) => {
   if (!f.only) {
   if (xf) formBehind(g, c, cx, cy, hy, t);
   if (rigEquipped(c.custom) || f.rigOut) drawRig(g, c.custom, cx, cy, t, f);
-  worn(L, "tail").forEach((V, i) => { if (V.tail != "none") tailFx(g, V, -HB * .7 - i * 2, hy - 2 - i * 5, t + i * 23, wind + i * 5); });
+  if (tailArmed(c.custom) && !f.stingOut) curlTail(g, c.custom, -3, hy - 8, t);
+  worn(L, "tail").forEach((V, i) => { if (V.tail != "none" && !(V.tail == "scorpion" && tailArmed(c.custom))) tailFx(g, V, -HB * .7 - i * 2, hy - 2 - i * 5, t + i * 23, wind + i * 5); });
   for (const V of worn(L, "back")) { const L = V, C = V.col;
   if (BACKS[L.back]) { g.save(); g.translate(cx - 5, cy + 9 + L.backy); BACKS[L.back](g, C, t, Math.sin(t * (f.flying ? .4 : .11)) * (f.flying ? .34 : .1), L.backz); g.restore(); }
   if (L.back == "wings" || L.back == "jetpack") customBack(g, { back: L.back, c2: C.back, c3: C.belt }, cx, cy + 6, t, f); }
@@ -460,7 +461,7 @@ const bodyOf = (g, c, p, t, f) => {
       g.scale(d0.wsz || 1, d0.wsz || 1);
       drawWeapon(g, { ...d0, wp: heldWeapon }, t, f);
       g.restore();
-    } else if (!carrying && !salvo && d0 && d0.wp != "none" && !["relic", "claws", "arms", "rings", "tentw"].includes(d0.wp) && (front == main || d0.wp == "twin" || d0.wp == "webshot" || d0.wp == "armblast" || d0.wp == "spellbolt" || d0.wp == "metalw" || d0.wp == "sigilw" || FIREWP[d0.wp] || d0.wp == "shrinker" || d0.wp == "grower" || d0.wq == 2 && PAIRED[d0.wp])) { const z = d0.wsz || 1, keep = MATS; if (d0.wfin && d0.wfin != "none") { MATS = new Map(MATS || []); const q = { m: d0.wfin }; for (const v of [d0.wc, shade22(d0.wc), shade2(d0.wc, -.1), shade2(d0.wc, .5)]) MATS.set(v, q); } g.save(); g.scale(z, z); drawWeapon(g, d0, t, f); g.restore(); MATS = keep; }
+    } else if (!carrying && !salvo && d0 && d0.wp != "none" && !["relic", "claws", "arms", "rings", "tentw"].includes(d0.wp) && (front == main || d0.wp == "twin" || d0.wp == "flamechain" || d0.wp == "webshot" || d0.wp == "armblast" || d0.wp == "spellbolt" || d0.wp == "metalw" || d0.wp == "sigilw" || FIREWP[d0.wp] || d0.wp == "shrinker" || d0.wp == "grower" || d0.wq == 2 && PAIRED[d0.wp])) { const z = d0.wsz || 1, keep = MATS; if (d0.wfin && d0.wfin != "none") { MATS = new Map(MATS || []); const q = { m: d0.wfin }; for (const v of [d0.wc, shade22(d0.wc), shade2(d0.wc, -.1), shade2(d0.wc, .5)]) MATS.set(v, q); } g.save(); g.scale(z, z); drawWeapon(g, d0, t, f); g.restore(); MATS = keep; }
     const HK = handKind(L, d), rk = d ? L.armF : L.armN, z = (5.4 + m * 1.7 + (HK == "gaunt" ? 1.6 : HK == "mechg" ? 3.4 : 0)) * L.handz, col = HK == "bare" || HK == "fingerless" || HK == "bracers" ? C.skin : HK == "wraps" ? mixHex(C.hands, "#f0e8d8", .5) : C.hands;
     const armedHand = heldWeapon ? heldWeapon != "none" : d0 && d0.wp != "none" && !["relic", "claws", "arms", "rings", "cards", "onecard", "tentw", "sigilw"].includes(d0.wp) && front == main; const grip = armedHand ? 0 : f.hd || 0; if (rk != "none") roboHand(g, rk, z * .92, C, grip, d); else if (HK == "mechg") roboHand(g, "mech", z * .92, C, grip, d); else { fistOf(g, z * .92, D(col, d), grip); handMore(g, HK, z, C, d, D); }
     if (rk == "none" && HK == "gaunt") pg(g, [-z, -z * 1.3, z, -z * 1.3, z * .9, -z * .4, -z * .9, -z * .4], D(C.armor, d), 1.2);
