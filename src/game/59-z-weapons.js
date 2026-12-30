@@ -66,7 +66,7 @@ const FINISH = {
   staff: { multi: 3, ev: 5, a: 18, d: .55, re: 16, p: "swing", w: "hvW", spin: 1 }, crowbar: { multi: 2, ev: 7, a: 14, d: .78, st: 26, la: -7, p: "swing", w: "upW" }, baton: { st: 34, d: 1.15, el: "bolt", p: "swing", w: "hvW" }, knife: { multi: 4, ev: 3, a: 14, d: .5, go: 3 }, claws: { multi: 3, ev: 4, a: 13, d: .6, go: 5 },
   rod: { multi: 2, ev: 6, a: 13, d: .72, re: 14, la: -7, p: "swing", w: "upW", spin: 1 },
   rings: { multi: 5, ev: 3, a: 18, d: .45, re: 26, p: "swing", w: "upW", spin: 1 },
-  arms: { re: 40, kb: 9, d: 1.3, p: "asmash", w: "upW" }, relic: { kb: 12, d: 1.4, la: -7, r: 10 }
+  relic: { kb: 12, d: 1.4, la: -7, r: 10 }
 };
 const finisher = (f, n) => {
   const d = f.c.custom, F = d && FINISH[d.wp]; if (!F) return n;
@@ -236,13 +236,4 @@ const drawClaws = (g, d, z) => {
 const drawRings = (g, d, z, t, live) => {
   for (let i = 0; i < 5; i++) { const y = -z + 1 - i * 4.8; for (const [w, c] of [[4.6, "#160d14"], [2.4, d.wc]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, y, z * 1.05, 2.2, 0, -.3, Math.PI + .3); g.stroke(); } }
   if (live) bloom(g, 0, -z - 9, 20, d.wc, .8);
-};
-// Extra robot arms that reach over the shoulders
-const mechArms = (g, d, cx, cy, t, f) => {
-  const hit = f.st == "atk" && f.mv && !f.mv.spell && f.t >= f.mv.s && f.t < f.mv.s + f.mv.a + 4 ? 1 : 0;
-  for (const [i, q] of [[0, -1], [1, 1]]) {
-    const sway = Math.sin(t * .09 + i * 2) * 4, ex = cx - 30 + i * 8 + hit * 16, ey = cy - 34 - i * 6 + sway, hx = cx + (hit ? 62 + i * 14 : 6 + i * 30) + sway, hy = cy - (hit ? 8 - i * 30 : 46 - i * 4);
-    tube(g, cx - 8, cy + 10, 4.4, ex, ey, 3.8, d.wc, 1.6); tube(g, ex, ey, 3.8, hx, hy, 3.2, d.wc, 1.6); orb3(g, ex, ey, 5, d.c3);
-    pg(g, [hx - 4, hy - 7, hx + 12, hy - 9, hx + 5, hy - 2, hx + 12, hy + 7, hx - 4, hy + 6], d.c3, 1.6);
-  }
 };

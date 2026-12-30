@@ -438,7 +438,7 @@ const bodyOf = (g, c, p, t, f) => {
   // Behind the body. f.only draws a single piece (a hand or the head) for limbs that stretch.
   if (!f.only) {
   if (xf) formBehind(g, c, cx, cy, hy, t);
-  if (d0 && d0.wp == "arms") mechArms(g, d0, cx, cy, t, f);
+  if (rigEquipped(c.custom) || f.rigOut) drawRig(g, c.custom, cx, cy, t, f);
   worn(L, "tail").forEach((V, i) => { if (V.tail != "none") tailFx(g, V, -HB * .7 - i * 2, hy - 2 - i * 5, t + i * 23, wind + i * 5); });
   for (const V of worn(L, "back")) { const L = V, C = V.col;
   if (BACKS[L.back]) { g.save(); g.translate(cx - 5, cy + 9 + L.backy); BACKS[L.back](g, C, t, Math.sin(t * (f.flying ? .4 : .11)) * (f.flying ? .34 : .1), L.backz); g.restore(); }
