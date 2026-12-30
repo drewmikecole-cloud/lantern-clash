@@ -4,6 +4,8 @@ const sst = (f, c) => ({ id: "", sup: true, c1: superTint(f) || c, c2: "#ffffff"
 
 const DRAIN_RANGE = 420;
 const DRAIN_BEATS = [14, 27, 40, 53];
+const THUNDERFALL_LOCK = 35, THUNDERFALL_HIT = 58, THUNDERFALL_END = 93;
+const THUNDERFALL_RADIUS = 74;
 const drainRodTip = (f) => {
   const far = f.c.custom?.hand == "left" ? 1 : 0;
   const [hx, hy] = handOf2(f, far), angle = f.p[far ? 4 : 2];
@@ -11,6 +13,33 @@ const drainRodTip = (f) => {
   return [hx + Math.sin(angle) * reach * f.dir, FL + hy + Math.cos(angle) * reach];
 };
 const SUPERFX = {
+  thunderfall: (f) => {
+    place(f, "sthunderfall", THUNDERFALL_END, {
+      st: sst(f, "#88a9ff"), x: A(1 - f.side).x, step: (e, o) => {
+        const t = e.t;
+        if (t < THUNDERFALL_LOCK) e.x = o.x;
+        if (t < THUNDERFALL_HIT && (A(e.side) != f || hurtNow(f))) { e.life = t; return; }
+        if (t <= 78 && A(e.side) == f && !hurtNow(f)) {
+          const rise = clamp(t / 24, 0, 1), down = clamp((t - 65) / 13, 0, 1);
+          f.air = true;
+          f.y = -Math.max(1, 122 * (1 - (1 - rise) ** 2) * (1 - down ** 2));
+          f.vx = f.vy = 0;
+          strike(f, t < THUNDERFALL_HIT
+            ? [-.17, 2.8, 2.87, 2.34, 2.8, .52, -.25, -.63, -.92]
+            : [.33, 1.12, 1.12, 1.75, 1.65, .52, -.25, -.63, -.92]);
+        }
+        if (t == THUNDERFALL_HIT) {
+          S.el("bolt");
+          shake = 17;
+          burst2(e.x, -12, e.st.c1, 55);
+          spark2(e.x, -25, 22, e.st.c2, 8);
+          if (Math.abs(o.x - e.x) < THUNDERFALL_RADIUS) {
+            rhit(e, o, 207, { rk: 5, kb: 9, la: -10, st: 27, el: "bolt", vx: Math.sign(o.x - e.x) || e.dir });
+          }
+        }
+      }
+    });
+  },
   energydrain: (f) => {
     place(f, "sdrain", 72, { st: sst(f, f.c.custom?.bc || "#8e77ff"), drained: 0, step: (e, o) => {
       const { t, dir } = e;
@@ -217,6 +246,48 @@ const tenStorm = (g, e) => {
   if (t > 108) for (let i = 0; i < 3; i++) { const r = (t - 108) * (12 - i * 2); ringAt(g, cx, cy, r, r, c, Math.max(1, 8 - (t - 108) / 3)); }
 };
 Object.assign(GFX, {
+  sthunderfall: (g, e) => {
+    const t = e.t, c = e.st.c1, x = e.x, f = e.f;
+    const cloudY = FL - 252, cloud = clamp((t - 14) / 25, 0, 1);
+    const life = 1 - clamp((t - 73) / 20, 0, 1), age = t - THUNDERFALL_HIT;
+    if (t < 27) {
+      const u = t / 27;
+      ringAt(g, f.x, FL + 2, 20 + 36 * u, 7 + 7 * u, c, 3 * (1 - u) + 1);
+      for (let i = 0; i < 6; i++) {
+        const y = FL - ((t * 7 + i * 23) % 132);
+        line(g, [f.x + Math.cos(i * 2.1) * 24, y, f.x + Math.cos(i * 2.1) * 26, y - 14], c, 2);
+      }
+    }
+    if (!cloud || !life) return;
+    g.globalAlpha *= life;
+    veil(g, "#121634", .32 * cloud);
+    g.save();
+    g.globalAlpha *= cloud;
+    stormCloud(g, x, cloudY, 1.28, "#626989", "#20263e", t);
+    stormCloud(g, x - 68, cloudY + 15, .79, "#495374", "#1b2038", t + 11);
+    stormCloud(g, x + 66, cloudY + 7, .88, "#596282", "#242844", t + 19);
+    g.restore();
+    if (t >= THUNDERFALL_LOCK && age < 0) {
+      const p = clamp((t - THUNDERFALL_LOCK) / (THUNDERFALL_HIT - THUNDERFALL_LOCK), 0, 1);
+      ringAt(g, x, FL + 3, THUNDERFALL_RADIUS, 14, c, 2.5 + p * 2);
+      ringAt(g, x, FL + 3, 10 + p * 40, 4 + p * 6, "#e9efff", 1.8);
+      bloom(g, x, cloudY + 15, 51, c, .36 + p * .33);
+      if (t % 9 < 4) bolt2(g, x - 39, cloudY + 7, x + 37, cloudY + 19, e.st, t >> 1);
+    }
+    if (age < 0 || age > 22) return;
+    const light = 1 - age / 23;
+    g.globalAlpha *= light;
+    if (age < 13) {
+      for (let i = 0; i < 3; i++) {
+        const dx = (i - 1) * 22;
+        bolt2(g, x + dx, cloudY + 6, x + dx * .32, FL + 1, e.st, i * 12 + Math.floor(age / 3));
+      }
+      bloom(g, x, cloudY + 36, 83, c, .9);
+      bloom(g, x, FL - 71, 113, c, .9);
+    }
+    ringAt(g, x, FL + 1, 26 + age * 6.2, 8 + age * 1.2, c, 4);
+    ringAt(g, x, FL + 1, 16 + age * 3.4, 6 + age, e.st.c2, 2.2);
+  },
   sdrain: (g, e) => {
     const [hx, y] = drainRodTip(e.f), t = e.t, c = e.st.c1;
     g.globalAlpha *= Math.min(1, (e.life - t) / 12);
