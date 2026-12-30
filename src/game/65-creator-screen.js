@@ -73,6 +73,14 @@ const Ed = (() => {
     ...colors.flatMap(([key, label, base]) => [el("h3", {}, label), el("label", { className: "csl" }, el("span", {}, "Color"), el("input", { type: "color", id: key + "-color", value: (M1().pcol || {})[key] || (key == "tent" && L().back == "tentacles" ? L().col.back : base), oninput: (e) => change(() => { M1().pcol = { ...M1().pcol, [key]: e.target.value }; }, key + "c") }))]),
     ...(weapons.length ? [el("h3", {}, "Weapon"), el("div", { className: "crow" }, weapons.map(([w, n]) => btn(n, () => { change(() => { M1().wp = w; }); draw(); }, { id: tag + "-" + w, "aria-pressed": M1().wp == w })))] : []),
     el("h3", {}, "Super"), el("div", { className: "crow" }, supers.map(([su, name], i) => btn(name, () => { change(() => { M1().su = su; }); draw(); }, { id: tag + "-super" + (i || ""), "aria-pressed": M1().su == su })))];
+  const stingerColors = () => [
+    el("h3", {}, "Scorpion Tail colors"),
+    ...[["stingPlate", "Tail plates", stingerPlate], ["stingJoint", "Tail joints", stingerJoint], ["stingtail", "Stinger glow", (m) => lashColor(m, "stingtail")]].map(([key, label, resolve]) =>
+      colorRow(label, () => ({
+        get [key]() { return resolve(M1()); },
+        set [key](value) { M1().pcol[key] = value; }
+      }), key, "any"))
+  ];
   const lashClass = (weapon) => {
     const [name, className, su, superName, color, text] = LASH_WEAPONS[weapon];
     return [
@@ -88,7 +96,8 @@ const Ed = (() => {
         });
         draw();
       }, { id: weapon + "-equip", className: "go" }),
-      ...classTab(weapon, text, [[weapon, "Effect color", color]], [[weapon, name]], [[su, superName]])
+      ...(weapon == "stingtail" ? stingerColors() : []),
+      ...classTab(weapon, text, weapon == "stingtail" ? [] : [[weapon, "Effect color", color]], [[weapon, name]], [[su, superName]])
     ];
   };
   const row = (title, key, names) => [el("h3", {}, title), el("div", { className: "crow" }, OPTS[key].map((v) => btn(names(v), () => { change(() => { M1()[key] = v; }); if (key == "wp" || key == "wph" || key == "shand") showHv = key == "wph" || key == "shand" && M1().wp != "spellbolt"; draw(); }, { id: "m-" + key + "-" + v, "aria-pressed": M1()[key] == v })))];
@@ -417,7 +426,8 @@ const Ed = (() => {
           el("p", {}, sideName + " hand (Light): " + WEAPONS[w][0] + ". " + otherName + " hand (Heavy): " + WEAPONS[heavyWp(m)][0] + "."),
           btn("Swap hands", () => { change(() => { m.hand = m.hand == "left" ? "right" : "left"; }); draw(); }, { id: "wp-swap-hands" }),
           ...(!carriesBoth(m) ? [el("p", {}, "Choose a hand-held weapon or Bare hands in each slot to use Hold both weapons.")] : [])
-        ] : [])
+        ] : []),
+        ...(tailArmed(m) ? stingerColors() : [])
       ]; const oneHand = !LASH_WEAPONS[w] && w != "prismeyes" && w != "none" && w != "webshot" && w != "armblast" && w != "spellbolt" && w != "metalw" && w != "sigilw" && !FIREWP[w] && w != "tentw" && w != "shrinker" && w != "grower" && w != "twin" && w != "claws" && w != "rings" && w != "arms" && !(PAIRED[w] && M1().wq == 2); const side = oneHand && !both ? [el("h3", {}, "Which hand holds it"), el("div", { className: "crow" }, OPTS.hand.map((v) => btn(v == "right" ? "Right hand" : "Left hand", () => { change(() => { M1().hand = v; }); draw(); }, { id: "m-hand-" + v, "aria-pressed": M1().hand == v }))), el("p", {}, "The other hand stays empty, or holds your shield.")] : []; const pair = PAIRED[w] && !both ? [el("h3", {}, "How many"), el("div", { className: "crow" }, [1, 2].map((n) => btn(n == 1 ? "One" : "Two", () => { change(() => { M1().wq = n; }); draw(); }, { id: "m-wq-" + n, "aria-pressed": M1().wq == n })))] : [];
       const glow = ["saber", "relic", "staff", "baton", "rod", "wand"].includes(w) || ["rod", "wand"].includes(heavyWp(M1())) ? [mcolor(w == "wand" || heavyWp(M1()) == "wand" ? "Wand light" : w == "rod" || !["saber", "relic", "staff", "baton"].includes(w) ? "Star color" : w == "saber" ? "Blade color" : w == "relic" ? "Crystal color" : "Energy color", "bc")] : [];
       const gun = w == "none" || WEAPONS[w][5];

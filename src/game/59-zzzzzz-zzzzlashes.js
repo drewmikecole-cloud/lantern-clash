@@ -11,6 +11,8 @@ const LASH_SKILLS = {
   chainlift: ["Chain Uppercut", "Catch and launch the rival in a rising arc.", "flamechain", "lift", 70, 177]
 };
 const lashColor = (d, weapon) => d?.pcol?.[weapon] || LASH_WEAPONS[weapon][4];
+const stingerPlate = (d) => d?.pcol?.stingPlate || d?.wc || "#b9acc4";
+const stingerJoint = (d) => d?.pcol?.stingJoint || shade2(d?.wc || "#b9acc4", -.46);
 const tailArmed = (d) => d && (d.wp == "stingtail" || heavyWp(d) == "stingtail");
 const lashStinger = (g, x, y, angle, color, shell) => {
   g.save();
@@ -21,9 +23,9 @@ const lashStinger = (g, x, y, angle, color, shell) => {
   bloom(g, 12, 0, 17, color, .5);
   g.restore();
 };
-const drawLash = (g, pts, weapon, color, shell, t) => {
+const drawLash = (g, pts, weapon, color, shell, t, joints) => {
   if (weapon == "stingtail") {
-    line(g, pts.flat(), shade2(shell, -.46), 15);
+    line(g, pts.flat(), joints, 15);
     line(g, pts.flat(), shell, 8);
   }
   for (let i = 1; i < pts.length; i++) {
@@ -35,6 +37,7 @@ const drawLash = (g, pts, weapon, color, shell, t) => {
     if (weapon == "stingtail") {
       pg(g, [-len, -6, len * .62, -5, len, 2, len * .58, 5, -len, 6], shell, 1.2);
       line(g, [-len * .75, -3.5, len * .5, -3.8], shade2(shell, .55), 1.6);
+      line(g, [len * .51, -4.4, len * .76, 3.7], joints, 1.55);
     } else {
       ringAt(g, 0, 0, len * 1.42, i % 2 ? 4.5 : 2.5, "#241a25", 5.3);
       ringAt(g, 0, 0, len * 1.42, i % 2 ? 4.5 : 2.5, shell, 2.5);
@@ -55,7 +58,7 @@ const drawLash = (g, pts, weapon, color, shell, t) => {
 const curlTail = (g, d, x, y, t) => {
   const pts = [[x, y], [x - 18, y + 6], [x - 37, y + 2], [x - 52, y - 8], [x - 61, y - 25], [x - 62, y - 43], [x - 53, y - 59], [x - 38, y - 68], [x - 20, y - 65], [x - 8, y - 58]];
   const sway = Math.sin(t * .1) * 6;
-  drawLash(g, pts.map(([x0, y0], i) => [x0, y0 + sway * i / pts.length]), "stingtail", lashColor(d, "stingtail"), d.wc, t);
+  drawLash(g, pts.map(([x0, y0], i) => [x0, y0 + sway * i / pts.length]), "stingtail", lashColor(d, "stingtail"), stingerPlate(d), t, stingerJoint(d));
 };
 const chainInHand = (g, d, t) => {
   const pts = [[0, 4], [3, 10], [10, 16], [15, 24], [13, 31], [6, 34], [-1, 30], [-4, 23]];
@@ -117,7 +120,8 @@ const lashPaths = (g, e, endX, endY, amount, pair) => {
       const u = j / n, bend = Math.sin(u * Math.PI) * (chain ? (i ? 36 : -44) : -55);
       return [lerp(hx, x, u), lerp(FL + hy, y, u) + bend];
     });
-    drawLash(g, pts, e.weapon, color, f.c.custom?.wc || "#b9acc4", e.t + i * 7);
+    const d = f.c.custom;
+    drawLash(g, pts, e.weapon, color, chain ? d?.wc || "#b9acc4" : stingerPlate(d), e.t + i * 7, chain ? undefined : stingerJoint(d));
   }
 };
 GFX.lashweapon = (g, e) => {
