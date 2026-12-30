@@ -111,7 +111,7 @@ const metalRing = (g, c, front) => {
 AURAFX.metal = () => { };
 // ---------- Riding a slab ----------
 // Anyone who bends metal stands on a piece of it to fly, unless they picked some other way through the air
-const metalRider = (c) => { const d = c.custom; if (!d || c.beast) return false; if (c.gear == "slab" || d.air == "metal") return true; return (!d.air || ["none", "flight", "levitate"].includes(d.air)) && (d.fx == "metal" || d.wp == "metalw" || heavyWp(d) == "metalw" || d.pw.some((k) => ABILITIES[k] && ABILITIES[k].metal)); };
+const metalRider = (c) => { const d = c.custom; if (!d || c.beast || mountOf(c)) return false; if (c.gear == "slab" || d.air == "metal") return true; return (!d.air || ["none", "flight", "levitate"].includes(d.air)) && (d.fx == "metal" || d.wp == "metalw" || heavyWp(d) == "metalw" || d.pw.some((k) => ABILITIES[k] && ABILITIES[k].metal)); };
 P.slab = [.1, -.75, -.25, 1.05, 1.75, .62, -.16, -.62, -.72];
 const slabAt = (g, c, f) => {
   const d = c.custom || {}, mc = d.wp == "metalw" ? d.wc : (d.pcol || {}).metal2 || STEELC, pc = (d.pcol || {}).metal || pulseC(c), s = c.look ? 1.1 * (c.look.tall || 1) : 1, tilt = clamp((f.vx || 0) * (f.dir || 1) * .025, -.2, .2), lo = shade2(mc, -.42), hi = mixHex(mc, "#ffffff", .5); g.save(); g.scale(s, s);

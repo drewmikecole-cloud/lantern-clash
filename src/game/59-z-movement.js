@@ -29,14 +29,14 @@ const DASHES = {
   portal: ["Portal hop", "Step through to the other side of the rival.", "#ff9a20"]
 };
 const moveColor = (f, table, k) => (f.c.custom || {}).mvc || table[k][2];
-const airOf = (f) => { const k = (f.c.custom || {}).air; return AIRS[k] && k != "none" ? k : ""; };
+const airOf = (f) => { if (mountOf(f.c) == "glider") return "flight"; const k = (f.c.custom || {}).air; return AIRS[k] && k != "none" ? k : ""; };
 const dashOf = (f) => { const k = (f.c.custom || {}).dash; return DASHES[k] && k != "none" ? k : ""; };
 
 // Flying kinds: speed, climb, turn sharpness, fuel used per step
 const WINGS = { flight: [1.3, 4.2, .2, 1], rocket: [2.4, 6.4, .07, 2.2], blaze: [1.6, 4.6, .16, 1.5], energy: [1.7, 5, .45, 1.4], levitate: [.65, 2, .2, .45], metal: [1.4, 4.4, .24, 1.1] };
 
 // Web swinging is its own trait. "Auto" gives it to anyone holding webs who has no other air power.
-const swings = (f) => { const m = f.c.custom; return !!m && (m.swing == "on" || m.swing == "auto" && [m.wp, heavyWp(m)].some((w) => w == "webshot" || w == "webline") && (!airOf(f) || airOf(f) == "web")); };
+const swings = (f) => { const m = f.c.custom; return !!m && mountOf(f.c) != "glider" && (m.swing == "on" || m.swing == "auto" && [m.wp, heavyWp(m)].some((w) => w == "webshot" || w == "webline") && (!airOf(f) || airOf(f) == "web")); };
 const ROPE_Y = -330, ROPE_MIN = 180, ROPE_MAX = 262, SWING_TOP = -132; // at full length the low point touches the ground
 const swingMove = (f, i, o, up) => {
   const down = i.y > 0 && !f.downWas; f.downWas = i.y > 0;

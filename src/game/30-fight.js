@@ -88,8 +88,9 @@ function shoot2(f, o) {
   if (o.from) { if (o.from == "eyes") { const [a, b] = eyesOf(f); at = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; } else at = [15 * f.c.s, -82 * f.c.s]; spark2(f.x + f.dir * at[0], f.y + at[1], 7, o.c || f.c.glow, 3); }
   for (let i = 0; i < n; i++) fire({ s: f.side, x: f.x + f.dir * 44, y: f.y - (o.low ? o.kind == "tide" ? 34 : 18 : 82 * Math.min(f.c.s, 1.15) * 0.95), vx: o.vx * f.dir, vy: (o.vy || 0) + (o.fan ? (i - (n - 1) / 2) * o.fan : 0), g: o.g || 0, r: o.r, d: o.d, l: o.life, k: o.kind, tint: o.tint || "", c: o.c || f.c.glow, c2: f.c.b, t: 0, el: o.el, own: f.c.custom, tw: o.tw, tz: o.tz, h: o.h });
   if (f.c.custom && f.air) for (const p of pr.slice(-n)) { const e = opp(f), far = Math.abs(e.x - p.x) / Math.abs(p.vx) || 1; p.vy = clamp((e.y - 70 - p.y) / far, -6, 6); }
-  if (o.handSlot != null) {
-    const [hx, hy] = handOf2(f, o.handSlot), rival = opp(f);
+  const shotHand = o.handSlot ?? (!o.from && mountOf(f.c) ? Number(f.c.custom.hand == "left") : null);
+  if (shotHand != null) {
+    const [hx, hy] = handOf2(f, shotHand), rival = opp(f);
     const x = hx + f.dir * 9, far = Math.max(7, Math.abs((rival.x - x) / o.vx));
     const aim = clamp((rival.y - 73 - hy) / far, -7, 7);
     pr.slice(-n).forEach((p, i) => { p.x = x; p.y = hy; p.vy = aim + (i - (n - 1) / 2) * (o.fan || 0); });
@@ -442,6 +443,7 @@ function pose2(f) {
   // moves through two drawn in-betweens. No sliding between poses.
   const hit = m && f.t >= m.s && f.t < m.s + m.a, key = n + (hit ? "!" : "") + (m ? f.ai2 || "" : "");
   if (f.kfK != key) { f.kfK = key; f.kfN = 0; f.kfT = 0; }
+  if (f.st != "fall" && f.st != "down") q = mountPose(q, mountOf(f.c));
   if (f.st == "walk" || m && m.multi) { f.p = q; f.kfT = 0; f.kfN = 9; }
   else if (--f.kfT <= 0) {
     const N = f.kfN++, set = (z) => { f.p = f.p.map((o, i) => o + (q[i] - o) * z); };
