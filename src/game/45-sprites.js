@@ -165,6 +165,14 @@ const spriteC = {}, UP = PX, SPW = 258, SPH = 243, AX = 129, AY = 192;
 const drawHero = (g, c, p, t, f) => {
   const K = c.alt ? altLook(c.id) : LOOK[c.id], s = c.s * 1.1, T = LEGL, A = ARML, L = TORL, sl = SLIM[c.id], big = c.id == "kettle" || c.id == "grobb", wl = c.w * .5 + .5, m = sl ? .84 : big ? 1.2 : 1;
   const g0 = g; g.save(); g.scale(s, s);
+  if (f.only == "head") {
+    g.scale(HEADZ, HEADZ);
+    faceMood = "";
+    faceBlink = false;
+    MANE[c.id](g, K, t, 0);
+    g.restore();
+    return;
+  }
   const lg = (u, l) => [Math.sin(u) * T, Math.cos(u) * T, Math.sin(u) * T + Math.sin(l) * T, Math.cos(u) * T + Math.cos(l) * T, l], F = lg(p[5], p[6]), N = lg(p[7], p[8]);
   const br = f.air ? 0 : Math.sin(t * .09), hy = -Math.max(F[3], N[3], f.air ? 46 : 0) - 5 + br * .8;
   if (f.rot) { g.translate(0, -48 + Math.min(1, Math.abs(f.rot) / 1.5) * (f.air ? 0 : 34)); g.rotate(f.rot); g.translate(0, 48); }
